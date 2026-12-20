@@ -39,13 +39,22 @@ test('stock tunes carry their own meter and pickup, and their bars are complete'
   for(const id of ['S005','S010','S015','S017','S018'])assert.equal(song(id).practice.meter,'3/4',id);
   for(const id of ['S019','S024'])assert.equal(song(id).practice.meter,'6/8',id);
   assert.equal(song('S007').practice.pickup,2,'a gavotte starts on a half-bar upbeat');
-  assert.equal(song('S012').withheld,'melody-unverified');
+  // Caprice No. 24 is back: the 12-bar theme read from the Mutopia (Ricordi 1836) source, not a scale.
+  const caprice=song('S012');assert.equal(caprice.withheld,undefined);assert.equal(caprice.practice.meter,'2/4');
+  assert.match(caprice.melody,/^A4:0\.5 R:0\.25 A4:0\.25 A4:0\.25 C5:0\.25 B4:0\.25 A4:0\.25 E5:0\.5 R:0\.25 E4:0\.25 /);
+  assert.match(caprice.melody,/ F4:0\.5 R:0\.25 D#5:0\.25 E4:0\.25 E5:0\.25 D5:0\.25 B4:0\.25 A4:1 A3:0\.5 R:0\.5$/,'augmented sixth F-D# opens to the E octave');
+  assert.equal(model.createScore(caprice,{numerator:2,denominator:4}).totalTicks/(2*960),12);
+  assert.match(caprice.source.url,/mutopiaproject\.org\/cgibin\/piece-info\.cgi\?id=2000$/);
   execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/validate-catalog.cjs',import.meta.url))],{stdio:'ignore'});
 });
 
 test('corrected melodies, keys and spellings',()=>{
   assert.match(song('S003').melody,/^E5:1 C#5:1 C#5:2 D5:1 B4:1 B4:2 A4:1 B4:1 C#5:1 D5:1 E5:1 E5:1 E5:2 /,'Lightly Row');
   assert.match(song('S001').melody,/^A4:1 A4:1 E5:1 E5:1 F#5:1 F#5:1 E5:2/,'Twinkle starts on the open A string');
+  assert.match(song('S009').melody,/^G4:1 R:0\.5 D4:0\.5 G4:1 R:0\.5 D4:0\.5 G4:0\.5 D4:0\.5 G4:0\.5 B4:0\.5 D5:2 /,'Eine kleine Nachtmusik: the D lies below the G');
+  assert.match(song('S008').melody,/^E5:0\.5 G#5:0\.5 G#5:0\.5 G#5:0\.5 F#5:0\.25 E5:0\.25 B5:1\.5 /,'Spring leaps up to B5');
+  assert.equal(song('S008').practice.pickup,0.5);
+  for(const id of ['S008','S009','S010','S012'])assert.match(song(id).source.url,/^https:\/\/www\.mutopiaproject\.org\//,id+' records the score it was checked against');
   const dMajor=new Set(['D','E','F#','G','A','B','C#']);
   for(const id of ['S002','S004','S060','S063'])for(const n of names(song(id)))assert.ok(dMajor.has(n),id+' uses '+n+' outside D major');
   assert.ok(names(song('S032')).has('Bb')&&!names(song('S032')).has('A#'));

@@ -21,8 +21,13 @@ for(const entry of corrections.songs){
     const practice=song.practice||{kind:'excerpt',label:corrections.stockLabel};
     practice.meter=entry.meter;
     if(entry.pickup)practice.pickup=entry.pickup;else delete practice.pickup;
+    // Tunes checked note by note against a score carry the same label as the sourced catalog excerpts.
+    if(entry.label==='verified')practice.label=corrections.verifiedLabel;
     song.practice=practice;
   }
+  if(entry.adaptation&&!entry.transpose)song.practice.adaptation=entry.adaptation;
+  // Where a tune was checked against a score, record which edition so its attribution travels with the data.
+  if(entry.source)song.source=entry.source;
   if(entry.withheld)song.withheld=entry.withheld;else delete song.withheld;
   if(JSON.stringify(song)!==before)changed.push(entry.id);
 }
