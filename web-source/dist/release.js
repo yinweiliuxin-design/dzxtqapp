@@ -1,2 +1,2 @@
 'use strict';
-window.SVRelease=Object.freeze({"version":"0.29.2","label":"V29.2","date":"2026-11-03","assetsVersion":"20261220-v29-2-content-3","reportPath":"reports/release-current.html"});
+window.SVRelease=Object.freeze({"version":"0.29.3","label":"V29.3","date":"2026-12-20","assetsVersion":"20261220-v29-3-apple-1","reportPath":"reports/release-current.html"});
