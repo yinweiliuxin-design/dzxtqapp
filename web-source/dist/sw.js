@@ -1,9 +1,9 @@
 /* Same-origin app assets only. User records, media, accounts and API traffic are never cached. */
 'use strict';
-const VERSION='20261220-v29-3-warm-wood-1',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
+const VERSION='20261220-v29-3-apple-1',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
 const FILES=Object.freeze([
-  "theme-warm-wood.css",
+  "theme-apple.css",
   "reliability-v29.css",
   "reliability-ui.js",
   "lesson-progress-cloud.js",

@@ -1,0 +1,93 @@
+/* V29.3 · Apple 风格：按 Apple 人机界面指南统一字体、颜色、圆角、材质与动效。
+   令牌集中在这里；毛玻璃和连续曲率圆角放在 @supports 里，不支持的浏览器回到实色和普通圆角。
+   只用设备自带字体（苹方 / SF Pro；其他系统回退到思源黑体、微软雅黑），不加载网络字体。必须是最后加载的样式表。 */
+:root {
+ --bg:#f2f2f7; --paper:#ffffff; --ink:#000000; --muted:#6c6c70;
+ --line:#e5e5ea; --line-strong:#c7c7cc;
+ --accent:#bb422d; --accent-soft:#f7e8e6; --accent-ink:#a63a27;
+ --am-solid:#bb422d; --am-solid-hover:#a63a27; --am-action:#a63a27;
+ --am-soft:#f7e8e6; --am-surface:#f2f2f7; --am-focus:#bb422d;
+ --green:#248a3d; --green-soft:#e3f3e7; --red:#d70015; --red-soft:#fde7e9;
+ --purple:#6c6c70; --purple-soft:#f2f2f7; --pink-soft:#f7e8e6;
+ --v27-maple:#e5e5ea; --v27-maple-soft:#f2f2f7; --v27-maple-ink:#6c6c70;
+ --v27-shadow:0 1px 3px #0000000d; --shadow:0 1px 3px #0000000d;
+ --sv-card-radius:22px; --sv-control-radius:10px;
+ --sv-signal:#248a3d; --sv-signal-soft:#e3f3e7; --sv-signal-ink:#1d7032;
+ --sv-off:#c93400; --sv-off-soft:#fdebe2; --sv-off-ink:#a32a00;
+ --sv-glass:#ffffffb8; --sv-separator:#3c3c434a;
+ --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+}
+/* Dark mode is a recolour, not an inversion: layers step from #1C1C1E to #2C2C2E, never pure black. */
+:root[data-theme=dark] {
+ --bg:#1c1c1e; --paper:#2c2c2e; --ink:#ffffff; --muted:#98989f;
+ --line:#38383a; --line-strong:#48484a;
+ --accent:#ff8f78; --accent-soft:#3d2a26; --accent-ink:#ff8f78;
+ --am-solid:#c9472f; --am-solid-hover:#d9553d; --am-action:#ff8f78;
+ --am-soft:#3d2a26; --am-surface:#2c2c2e; --am-focus:#ff8f78;
+ --green:#30d158; --green-soft:#1f3a26; --red:#ff6961; --red-soft:#3d2422;
+ --purple:#98989f; --purple-soft:#2c2c2e; --pink-soft:#3d2a26;
+ --v27-maple:#3a3a3c; --v27-maple-soft:#2c2c2e; --v27-maple-ink:#98989f;
+ --v27-shadow:none; --shadow:none;
+ --sv-signal:#30d158; --sv-signal-soft:#1f3a26; --sv-signal-ink:#7ee69a;
+ --sv-off:#ff9f0a; --sv-off-soft:#3d2c12; --sv-off-ink:#ffc266;
+ --sv-glass:#2c2c2ec7; --sv-separator:#54545899;
+}
+@media (prefers-contrast:more) {
+ :root { --muted:#3c3c43; --line:#c7c7cc; --line-strong:#8e8e93; --accent:#9c3322; --accent-ink:#9c3322; --am-solid:#9c3322; --am-action:#9c3322; }
+ :root[data-theme=dark] { --muted:#c7c7cc; --line:#545458; --line-strong:#8e8e93; --accent:#ffb09f; --accent-ink:#ffb09f; --am-solid:#a63a27; --am-action:#ffb09f; }
+}
+:root:lang(ja) { --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo","Segoe UI",system-ui,sans-serif; }
+
+/* Type: system fonts, weights 400 and 600 only; hierarchy by size and weight, colour carries meaning. */
+body,button,input,select,textarea { font-family:var(--sv-font); }
+body { font-weight:400; -webkit-font-smoothing:antialiased; }
+/* Only two weights: every element inherits, and only the emphasis list below is semibold. */
+:where(#main,.app-header,.bottom-nav,.sidebar,.app-footer,dialog,#welcome-layer,#startup-layer,#instrument-layer) :where(*) { font-weight:inherit !important; }
+:where(#main,.app-header,.bottom-nav,.sidebar,.app-footer,dialog,#welcome-layer,#startup-layer,#instrument-layer) :is(h1,h2,h3,h4,h5,h6,strong,b,th,summary,legend,.button,.primary,.song-title,.eyebrow,.badge,.pill-tab.active,.collection-tab.active,.workspace-tab.is-active,.bottom-nav button.active,.sidebar .nav-item.active,.chord-pad,.price,.avatar,.track-color,.song-cover-cta,.lj-step-title,.lj-kicker,.lj-primary,.lp-kicker,.sl-course-number,.sl-eyebrow,.svcu-eyebrow,.svcu-level,.svcu-card-copy small,.sl-course-copy small,.rc-eyebrow,.rc-record-button,.rc-mode button.active,.svip-kicker,.svip-step-number,.sv-account-state,.v29-cents) { font-weight:600 !important; }
+/* Supporting text never goes below 11 px. */
+:where(#main,.app-header,.bottom-nav,.app-footer,dialog) :is(.badge,.eyebrow,.sl-eyebrow,.svcu-eyebrow,.rc-eyebrow,.svcu-level,.lj-step-state,.lp-demo-label,.concept-label,.effect-number,.wave-empty,.week-day span,.note-card small,.track-title small,.track-level span,.track-controls small,.v29-strings .string-button small,.rc-steps li,.rc-steps li>span,.rc-meter-copy,.rc-status-help,.rc-storage-note p),.app-footer,.app-footer * { font-size:11px !important; }
+.course-banner .button,.course-banner .button span { font-size:15px !important; }
+.svip-change { font-weight:600 !important; }
+.page-heading h2,.workspace-header h2,.v29-tuner .page-heading h1 { font-size:clamp(28px,4.2vw,34px); line-height:1.27; letter-spacing:0; }
+.page-heading p,.workspace-header p { font-size:15px; line-height:1.47; }
+.home-violin-hero :is(h2,.feature-title) { font-size:clamp(24px,3.6vw,28px); line-height:1.25; letter-spacing:0; word-break:keep-all; overflow-wrap:anywhere; }
+#main :is(.panel-header,.section-header) h3 { font-size:17px; line-height:1.3; letter-spacing:0; }
+.eyebrow { letter-spacing:.04em; }
+
+/* Shape: cards 22, controls 10, buttons and tags as capsules; one soft shadow; no wood-tone panels. */
+.panel,.sv-account-card,.tool-tile,.home-tuner-card,.journey-entry,.home-feature-card,.svc-post,#main .sl-cloud-progress,.song-list-item,.home-violin-hero { border-radius:var(--sv-card-radius); }
+.button,.badge,.pill-tab { border-radius:999px; }
+.collection-tab,#main :is(input[type=text],input[type=search],input[type=number],select,textarea) { border-radius:var(--sv-control-radius); }
+.home-violin-hero { background:var(--paper); border-color:var(--line); }
+.home-violin-hero .eyebrow { color:var(--am-action); }
+@supports (corner-shape:squircle) {
+ .panel,.sv-account-card,.tool-tile,.home-tuner-card,.journey-entry,.home-feature-card,.svc-post,.song-list-item,.home-violin-hero,.collection-tab { corner-shape:squircle; }
+}
+
+/* Materials: the header and the tab bar are the only translucent layers; elsewhere content is opaque. */
+.app-header { border-bottom:0.5px solid var(--sv-separator); }
+.bottom-nav { border-top:0.5px solid var(--sv-separator); box-shadow:none; }
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
+ .app-header,.bottom-nav { background:var(--sv-glass); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
+}
+.bottom-nav button { font-size:11px; }
+.bottom-nav button.active,.sidebar .nav-item.active { background:transparent; color:var(--am-action); }
+.lucide { stroke-width:1.75; }
+
+/* Tuner: green with its label means in tune; orange with its label means low or high. */
+.v29-strings .string-button strong,.v29-target>strong { font-family:var(--sv-font); font-weight:600; }
+.v29-target>small,.v29-cents,#tuner-hz,.v29-strings .string-button small { font-variant-numeric:tabular-nums; }
+.v29-tuner-main:is([data-tuner-state=in-tune],[data-tuner-state=low],[data-tuner-state=high]) .tuner-feedback { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:fit-content; max-width:100%; min-height:44px; margin-inline:auto; padding:8px 16px; border-radius:999px; font-weight:600; }
+.v29-tuner-main[data-tuner-state=in-tune] .tuner-feedback { background:var(--sv-signal-soft); color:var(--sv-signal-ink); }
+.v29-tuner-main[data-tuner-state=in-tune] :is(.tuner-needle) { background:var(--sv-signal); }
+.v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) .tuner-feedback { background:var(--sv-off-soft); color:var(--sv-off-ink); }
+.v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) :is(.tuner-needle) { background:var(--sv-off); }
+.v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) .v29-cents { color:var(--sv-off-ink); }
+
+/* Motion: light feedback 120 ms ease-out; nothing loops; reduce motion turns it off. */
+.button,.tool-tile,.home-feature-card,.pill-tab,.collection-tab,.bottom-nav button { transition:background-color .12s ease-out,color .12s ease-out,transform .12s ease-out; }
+.button:active:enabled { transform:scale(.97); }
+@media (prefers-reduced-motion:reduce) {
+ .button,.tool-tile,.home-feature-card,.pill-tab,.collection-tab,.bottom-nav button { transition:none; }
+ .button:active:enabled { transform:none; }
+}
