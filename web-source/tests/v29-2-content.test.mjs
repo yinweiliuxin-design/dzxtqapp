@@ -102,3 +102,17 @@ test('visible version text comes from the release manifest',()=>{
   assert.match(report,/src="\.\.\/release\.js"/);assert.match(report,new RegExp(release.label.replace('.','\\.')));
   assert.doesNotMatch(client,/feasibility-20261015/);
 });
+
+test('settings saved before V29.2 move to the tune\'s own meter once; a meter the user chose stays',()=>{
+  const line=client.match(/  if\(prefs\.meterSource===undefined\)\{.*\n/)?.[0];
+  assert.ok(line,'shipped migration line');
+  const run=prefs=>{const box={prefs,window:{SV_SEED:{songs}}};vm.runInNewContext(line,box);return {...box.prefs};};
+  assert.deepEqual(run({song:'S005',meter:'4/4',from:3,to:5}),{song:'S005',meter:'3/4',from:1,to:0,meterSource:'song'});
+  assert.equal(run({song:'S019',meter:'4/4'}).meter,'6/8');
+  assert.equal(run({song:'S005',meter:'2/4'}).meter,'2/4','a non-default meter was a user choice');
+  assert.equal(run({song:'S005',meter:'4/4',meterSource:'user'}).meter,'4/4');
+  assert.equal(run({song:'S005',meter:'4/4',meterSource:'song'}).meter,'4/4','runs only once');
+  assert.deepEqual(run({song:'CUSTOM_1',meter:'4/4'}),{song:'CUSTOM_1',meter:'4/4',meterSource:'song'});
+  assert.match(client,/if\(key==='meter'\)\{prefs\.meterSource='user';/);
+  assert.match(client,/prefs\.meter=practiceMeter\(selected\);prefs\.meterSource='song';/);
+});

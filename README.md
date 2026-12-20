@@ -32,12 +32,13 @@
    - 曲库“全部”改为“本地区全部”；
    - 伴奏页指法说明补上第 4 指；
    - 补齐英、日、德文的漏翻译和中文界面里的英文小标题。
-6. **版本号**：页脚、更新说明页和一键预览启动提示都读取 `web-source/release.json`。资源版本升级为 `20261103-v29-2-content-1`。
+6. **版本号**：页脚、更新说明页和一键预览启动提示都读取 `web-source/release.json`。资源版本升级为 `20261220-v29-2-content-2`。
+   - 老用户的拍号设置：如果保存的还是原来的默认 4/4，而所选曲目现在有自己的拍号（例如小步舞曲 3/4），打开时会改成曲目的拍号，只改一次；用户自己选过的拍号不变。
 7. **新增检查**：
-   - `tests/v29-2-content.test.mjs` 共 8 项；
+   - `tests/v29-2-content.test.mjs` 共 9 项；
    - `tools/text-audit.cjs` 检查 15 个页面 × 4 种语言 × 2 种乐器的漏翻译、过期版本号、内部说明和术语，最近一次结果见 [`docs/文字检查结果.json`](docs/文字检查结果.json)，0 处问题。
 
-测试：723 项全部通过；功能验收 37/37；在线预览验证 21/21。
+测试：724 项全部通过；功能验收 37/37；在线预览验证 21/21。
 
 ### V29.1 修改（2026-11-02）
 
@@ -120,7 +121,7 @@ node tools/text-audit.cjs     # 界面文字检查（漏翻译、过期版本号
 ```sh
 cd web-source
 node scripts/build-worker.cjs   # 生成 dist/server/index.js，打包 149 个静态资源
-node --test tests/*.test.mjs    # 723 项自动化测试
+node --test tests/*.test.mjs    # 724 项自动化测试
 node scripts/preview.mjs        # http://127.0.0.1:18912
 ```
 
