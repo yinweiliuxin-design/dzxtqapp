@@ -41,6 +41,16 @@ const fill=text=>text.replace(/\{\{((?:name|operator|filings|providers|consent)(
 });
 for(const page of legal){const file=path.join(out,page.file);fs.writeFileSync(file,fill(fs.readFileSync(file,'utf8')));}
 
+/* Phone sign-in page (mainland server). Admin and preset pages link to it instead of the overseas sign-in. */
+const loginPages=['login.html','login.js','login.css'].filter(file=>fs.existsSync(path.join(editionDir,file)));
+if(loginPages.length&&loginPages.length!==3)throw Error('login.html, login.js and login.css go together');
+for(const file of loginPages){const text=fs.readFileSync(path.join(editionDir,file),'utf8');fs.writeFileSync(path.join(out,file),file.endsWith('.html')?fill(text):text);}
+if(loginPages.length)for(const name of ['admin.js','preset-cloud.js']){
+  const file=path.join(out,name),text=fs.readFileSync(file,'utf8');
+  if(!text.includes('/signin-with-chatgpt?return_to='))throw Error(name+': sign-in link not found');
+  fs.writeFileSync(file,text.replaceAll('/signin-with-chatgpt?return_to=','/login.html?return_to='));
+}
+
 /* App pages: name, edition styles after the theme, edition scripts before the app scripts. */
 const v=release.assetsVersion;
 for(const name of ['index.html','client.html']){
@@ -70,5 +80,5 @@ sw=sw.replace("PREFIX='smartvio-static-v1-'",`PREFIX='smartvio-${id}-static-v1-'
 fs.writeFileSync(swFile,sw);
 
 const missing=Object.entries({...Object.fromEntries(Object.entries(config.operator||{}).map(([k,v])=>['operator.'+k,v])),...Object.fromEntries(Object.entries(config.filings||{}).filter(([k])=>k!=='miniProgram'&&k!=='psbCode').map(([k,v])=>['filings.'+k,v])),...Object.fromEntries(Object.entries(config.providers||{}).map(([k,v])=>['providers.'+k,v]))}).filter(([,v])=>!v).map(([k])=>k);
-console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length,unfilled:missing}));
+console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length+loginPages.length,unfilled:missing}));
 if(missing.length)console.warn('上线前需要在 editions/'+id+'/edition.json 填写：'+missing.join('、'));

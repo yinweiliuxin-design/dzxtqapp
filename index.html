@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Silvio V29.6 App</title>
+<title>Silvio V29.7 App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.6（基于 V29）：页面截图、功能、代码结构与版本记录。">
+<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.7（基于 V29）：页面截图、功能、代码结构与版本记录。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -237,7 +237,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
 <body>
 <header class="top"><div class="wrap">
   <div class="mark"><b>Silvio</b><span>电子小提琴 App · 当前代码版本</span></div>
-  <span class="chip cur">V29.6 · 0.29.6</span>
+  <span class="chip cur">V29.7 · 0.29.7</span>
 </div></header>
 
 <main>
@@ -411,8 +411,9 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
         <tr><td>离线与发布</td><td><span class="mono">sw.js · offline.js · release.js · reliability-ui.js · viewport.js</span></td><td class="kb">18 KB</td></tr>
         <tr><td>后台管理</td><td><span class="mono">admin.html · admin.js</span>，路径 <span class="mono">/admin</span>，管理员白名单</td><td class="kb">82 KB</td></tr>
         <tr><td>服务端</td><td><span class="mono">worker/community.mjs · lessons.mjs · video-inspection.mjs</span></td><td class="kb">—</td></tr>
+        <tr><td>大陆版</td><td><span class="mono">editions/cn/</span> 配置、隐私同意、协议页面、手机号登录页；<span class="mono">server-cn/</span> 国内服务端（短信登录、注销、导出、日志）</td><td class="kb">—</td></tr>
         <tr><td>数据库</td><td><span class="mono">db/schema.ts</span> 13 张表，<span class="mono">drizzle/</span> 迁移 0000–0005</td><td class="kb">—</td></tr>
-        <tr><td>测试</td><td><span class="mono">tests/</span> 42 个测试文件，共 709 项</td><td class="kb">—</td></tr>
+        <tr><td>测试</td><td><span class="mono">tests/</span> 47 个测试文件，共 749 项</td><td class="kb">—</td></tr>
         <tr><td>Android 壳</td><td><span class="mono">android-source/</span> Java WebView，包名 <span class="mono">com.smartvio.studio.test</span> 0.27.1，minSdk 26 / target 35</td><td class="kb">—</td></tr>
       </tbody>
     </table></div>
@@ -437,33 +438,34 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
 <section id="history"><div class="wrap">
   <div class="sec-head">
     <h2>版本记录</h2>
-    <p>右侧条形为该版本完整源码的文件数（按 285 等比例绘制），取自各版本的源码清单；V12 未单独备份。</p>
+    <p>右侧条形为该版本完整源码的文件数（按 300 等比例绘制），取自各版本的源码清单；V12 未单独备份。</p>
   </div>
   <div class="tl-head" aria-hidden="true"><span>版本</span><span>日期</span><span>主要变化</span><span>源码文件</span></div>
   <ol class="tl">
-    <li class="now"><span class="v">V29.6</span><span class="date">2026-12-21</span><span class="what">中国大陆版第一步：同一套源码另打大陆版，固定中文与中国地区、68 首曲库、隐藏产品页、隐私同意与权限说明、七份协议页面和备案号；国际版不变；736 项测试</span><span class="bar"><i style="width:100%"></i><b>285</b></span></li>
-    <li><span class="v">V29.5</span><span class="date">2026-12-21</span><span class="what">应用图标改为雾蓝：保留三弦与波浪标志并重新绘制；桌面、主屏幕、标签页和安卓图标一起更新；各语言安装清单的主题色统一为浅蓝灰；730 项测试</span><span class="bar"><i style="width:95.8%"></i><b>273</b></span></li>
-    <li><span class="v">V29.4</span><span class="date">2026-12-21</span><span class="what">雾蓝淡色配色：浅蓝灰底、白卡片、深蓝按钮、中蓝进度；深色改为蓝灰层次；修正录音模式切换看不清的问题；729 项测试</span><span class="bar"><i style="width:95.4%"></i><b>272</b></span></li>
-    <li><span class="v">V29.3</span><span class="date">2026-12-20</span><span class="what">Apple 风格界面：系统字体、两档字重、胶囊按钮、毛玻璃标签栏、深色重新配色；728 项测试</span><span class="bar"><i style="width:95.4%"></i><b>272</b></span></li>
-    <li><span class="v">V29.2</span><span class="date">2026-11-03</span><span class="what">内容复核修正：曲谱旋律、调性、升降号、拍号与弱起小节；经典曲目对照原谱逐音核对，随想曲按原谱补回；调音器读数不稳时的提示；四种语言的文字与版本号；724 项测试</span><span class="bar"><i style="width:94.7%"></i><b>270</b></span></li>
-    <li><span class="v">V29.1</span><span class="date">2026-11-02</span><span class="what">视频投稿权属确认提示、四轨循环按小节数自动停止、设备报错本地化</span><span class="bar"><i style="width:93.7%"></i><b>267</b></span></li>
-    <li><span class="v">V29</span><span class="date">2026-10-26</span><span class="what">可靠性：调音判准、作品包备份恢复、弱网课程、可选云进度；709 项测试</span><span class="bar"><i style="width:93.3%"></i><b>266</b></span></li>
-    <li><span class="v">V28.1</span><span class="date">2026-10-25</span><span class="what">手机商标、同步陪练控件、曲目封面入口与缓存版本热修</span><span class="bar"><i style="width:89.1%"></i><b>254</b></span></li>
-    <li><span class="v">V28</span><span class="date">2026-10-25</span><span class="what">原声 / 电子示范一致、教学音画同步、录制画幅修复</span><span class="bar"><i style="width:88.1%"></i><b>251</b></span></li>
-    <li><span class="v">V27</span><span class="date">2026-10-25</span><span class="what">明亮小提琴设计，主导航改为五项；Android 测试壳</span><span class="bar"><i style="width:83.9%"></i><b>239</b></span></li>
-    <li><span class="v">V26</span><span class="date">2026-10-24</span><span class="what">设计扩展到全部 15 个功能页；WebKit / Chrome 适配，录音中断修复</span><span class="bar"><i style="width:80.7%"></i><b>230</b></span></li>
-    <li><span class="v">V25</span><span class="date">2026-10-24</span><span class="what">Safari 视窗与安全区布局，真实比例的两种小提琴插图</span><span class="bar"><i style="width:80%"></i><b>228</b></span></li>
-    <li><span class="v">V24</span><span class="date">2026-10-23</span><span class="what">电子 / 原声小提琴双入口</span><span class="bar"><i style="width:77.9%"></i><b>222</b></span></li>
-    <li><span class="v">V23</span><span class="date">2026-10-23</span><span class="what">Canva 六页视觉落地到真实组件</span><span class="bar"><i style="width:76.1%"></i><b>217</b></span></li>
-    <li><span class="v">V22</span><span class="date">2026-10-23</span><span class="what">八阶段分级学习，22 项公开教学参考</span><span class="bar"><i style="width:75.4%"></i><b>215</b></span></li>
-    <li><span class="v">V21</span><span class="date">2026-10-22</span><span class="what">B+C 同步陪练六课，后台教学 CMS</span><span class="bar"><i style="width:73%"></i><b>208</b></span></li>
-    <li><span class="v">V20</span><span class="date">2026-10-20</span><span class="what">公开访客客户端，受保护后台</span><span class="bar"><i style="width:67.7%"></i><b>193</b></span></li>
-    <li><span class="v">V19</span><span class="date">2026-10-16</span><span class="what">完整客户端、后台与服务端源码；441 项测试</span><span class="bar"><i style="width:67.4%"></i><b>192</b></span></li>
-    <li><span class="v">V18</span><span class="date">2026-10-16</span><span class="what">访客为默认身份，账号可选；原创白色电小提琴动画；388 项测试</span><span class="bar"><i style="width:64.9%"></i><b>185</b></span></li>
-    <li><span class="v">V17.1</span><span class="date">2026-10-16</span><span class="what">iPhone / iPad 音频恢复修复；341 项测试</span><span class="bar"><i style="width:61.4%"></i><b>175</b></span></li>
-    <li><span class="v">V17</span><span class="date">2026-10-16</span><span class="what">修复播放无声，六步动画学习入口；296 项测试</span><span class="bar"><i style="width:60%"></i><b>171</b></span></li>
-    <li><span class="v">V16</span><span class="date">2026-10-15</span><span class="what">六步动画学习、CC0 小提琴示范音、社区短视频</span><span class="bar"><i style="width:58.2%"></i><b>166</b></span></li>
-    <li><span class="v">V15</span><span class="date">2026-10-14</span><span class="what">原创弦乐音色、伴奏、MIDI 编辑、私人预设云备份</span><span class="bar"><i style="width:46.3%"></i><b>132</b></span></li>
+    <li class="now"><span class="v">V29.7</span><span class="date">2026-12-21</span><span class="what">中国大陆版第二步：国内服务端，手机号 + 图形验证码 + 短信验证码登录，年龄段确认，“账号与数据”里退出、导出和注销（15 天冷静期），手机号加密存储，6 个月网络日志，后台按手机号白名单；国际版不变；749 项测试</span><span class="bar"><i style="width:100%"></i><b>300</b></span></li>
+    <li><span class="v">V29.6</span><span class="date">2026-12-21</span><span class="what">中国大陆版第一步：同一套源码另打大陆版，固定中文与中国地区、68 首曲库、隐藏产品页、隐私同意与权限说明、七份协议页面和备案号；国际版不变；736 项测试</span><span class="bar"><i style="width:95%"></i><b>285</b></span></li>
+    <li><span class="v">V29.5</span><span class="date">2026-12-21</span><span class="what">应用图标改为雾蓝：保留三弦与波浪标志并重新绘制；桌面、主屏幕、标签页和安卓图标一起更新；各语言安装清单的主题色统一为浅蓝灰；730 项测试</span><span class="bar"><i style="width:91%"></i><b>273</b></span></li>
+    <li><span class="v">V29.4</span><span class="date">2026-12-21</span><span class="what">雾蓝淡色配色：浅蓝灰底、白卡片、深蓝按钮、中蓝进度；深色改为蓝灰层次；修正录音模式切换看不清的问题；729 项测试</span><span class="bar"><i style="width:90.7%"></i><b>272</b></span></li>
+    <li><span class="v">V29.3</span><span class="date">2026-12-20</span><span class="what">Apple 风格界面：系统字体、两档字重、胶囊按钮、毛玻璃标签栏、深色重新配色；728 项测试</span><span class="bar"><i style="width:90.7%"></i><b>272</b></span></li>
+    <li><span class="v">V29.2</span><span class="date">2026-11-03</span><span class="what">内容复核修正：曲谱旋律、调性、升降号、拍号与弱起小节；经典曲目对照原谱逐音核对，随想曲按原谱补回；调音器读数不稳时的提示；四种语言的文字与版本号；724 项测试</span><span class="bar"><i style="width:90%"></i><b>270</b></span></li>
+    <li><span class="v">V29.1</span><span class="date">2026-11-02</span><span class="what">视频投稿权属确认提示、四轨循环按小节数自动停止、设备报错本地化</span><span class="bar"><i style="width:89%"></i><b>267</b></span></li>
+    <li><span class="v">V29</span><span class="date">2026-10-26</span><span class="what">可靠性：调音判准、作品包备份恢复、弱网课程、可选云进度；709 项测试</span><span class="bar"><i style="width:88.7%"></i><b>266</b></span></li>
+    <li><span class="v">V28.1</span><span class="date">2026-10-25</span><span class="what">手机商标、同步陪练控件、曲目封面入口与缓存版本热修</span><span class="bar"><i style="width:84.7%"></i><b>254</b></span></li>
+    <li><span class="v">V28</span><span class="date">2026-10-25</span><span class="what">原声 / 电子示范一致、教学音画同步、录制画幅修复</span><span class="bar"><i style="width:83.7%"></i><b>251</b></span></li>
+    <li><span class="v">V27</span><span class="date">2026-10-25</span><span class="what">明亮小提琴设计，主导航改为五项；Android 测试壳</span><span class="bar"><i style="width:79.7%"></i><b>239</b></span></li>
+    <li><span class="v">V26</span><span class="date">2026-10-24</span><span class="what">设计扩展到全部 15 个功能页；WebKit / Chrome 适配，录音中断修复</span><span class="bar"><i style="width:76.7%"></i><b>230</b></span></li>
+    <li><span class="v">V25</span><span class="date">2026-10-24</span><span class="what">Safari 视窗与安全区布局，真实比例的两种小提琴插图</span><span class="bar"><i style="width:76%"></i><b>228</b></span></li>
+    <li><span class="v">V24</span><span class="date">2026-10-23</span><span class="what">电子 / 原声小提琴双入口</span><span class="bar"><i style="width:74%"></i><b>222</b></span></li>
+    <li><span class="v">V23</span><span class="date">2026-10-23</span><span class="what">Canva 六页视觉落地到真实组件</span><span class="bar"><i style="width:72.3%"></i><b>217</b></span></li>
+    <li><span class="v">V22</span><span class="date">2026-10-23</span><span class="what">八阶段分级学习，22 项公开教学参考</span><span class="bar"><i style="width:71.7%"></i><b>215</b></span></li>
+    <li><span class="v">V21</span><span class="date">2026-10-22</span><span class="what">B+C 同步陪练六课，后台教学 CMS</span><span class="bar"><i style="width:69.3%"></i><b>208</b></span></li>
+    <li><span class="v">V20</span><span class="date">2026-10-20</span><span class="what">公开访客客户端，受保护后台</span><span class="bar"><i style="width:64.3%"></i><b>193</b></span></li>
+    <li><span class="v">V19</span><span class="date">2026-10-16</span><span class="what">完整客户端、后台与服务端源码；441 项测试</span><span class="bar"><i style="width:64%"></i><b>192</b></span></li>
+    <li><span class="v">V18</span><span class="date">2026-10-16</span><span class="what">访客为默认身份，账号可选；原创白色电小提琴动画；388 项测试</span><span class="bar"><i style="width:61.7%"></i><b>185</b></span></li>
+    <li><span class="v">V17.1</span><span class="date">2026-10-16</span><span class="what">iPhone / iPad 音频恢复修复；341 项测试</span><span class="bar"><i style="width:58.3%"></i><b>175</b></span></li>
+    <li><span class="v">V17</span><span class="date">2026-10-16</span><span class="what">修复播放无声，六步动画学习入口；296 项测试</span><span class="bar"><i style="width:57%"></i><b>171</b></span></li>
+    <li><span class="v">V16</span><span class="date">2026-10-15</span><span class="what">六步动画学习、CC0 小提琴示范音、社区短视频</span><span class="bar"><i style="width:55.3%"></i><b>166</b></span></li>
+    <li><span class="v">V15</span><span class="date">2026-10-14</span><span class="what">原创弦乐音色、伴奏、MIDI 编辑、私人预设云备份</span><span class="bar"><i style="width:44%"></i><b>132</b></span></li>
     <li><span class="v">V12</span><span class="date">2026-10-12</span><span class="what">手机浏览器入口、四语与国家商标、开机动画、图文教学、离线模式</span><span class="bar na"><i></i><b>—</b></span></li>
   </ol>
 </div></section>
@@ -495,7 +497,7 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
 </div></section>
 </main>
 
-<footer><div class="wrap"><span>Silvio Studio · V29.6 · 0.29.6</span><span>整理于 2026-10-27，2026-12-21 更新，依据 GitHub 现存源码</span></div></footer>
+<footer><div class="wrap"><span>Silvio Studio · V29.7 · 0.29.7</span><span>整理于 2026-10-27，2026-12-21 更新，依据 GitHub 现存源码</span></div></footer>
 
 <dialog class="lb" id="lightbox" aria-label="截图大图">
   <img id="lb-img" alt="">

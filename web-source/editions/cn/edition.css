@@ -10,6 +10,7 @@
 .sve-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .sve-button{min-height:46px;border-radius:999px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;border:1px solid transparent}
 .sve-button.primary{background:var(--am-solid,#2e5a8c);color:#fff}
+.sve-button.primary.danger{background:#c4161c}
 .sve-button.secondary{background:transparent;color:var(--am-action,#2e5a8c);border-color:var(--line-strong,#c5cfdb)}
 .sve-button:focus-visible,.sve-body a:focus-visible{outline:3px solid var(--am-focus,#2e5a8c);outline-offset:2px}
 .sve-about .sve-legal-links{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
@@ -19,3 +20,9 @@
 .sve-filings dd{margin:0;text-align:right}
 .sve-filings a,.app-footer .sve-icp{color:var(--muted,#5d6878)}
 @media (forced-colors:active){.sve-button.primary{background:ButtonText;color:ButtonFace}.sve-card{border:1px solid CanvasText}}
+
+/* Account and data panel */
+.sve-account .sve-filings{margin-bottom:10px}
+.sve-account-warning{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--red-soft,#fde7e9);color:var(--text,#1d1d1f);font-size:14px;line-height:1.5}
+.sve-account-message{margin-top:6px}
+.sve-danger{color:var(--red,#d70015)}

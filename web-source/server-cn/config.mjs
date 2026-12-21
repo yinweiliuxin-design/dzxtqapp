@@ -1,0 +1,61 @@
+/* Reads the server settings from environment variables (see README.md in this folder). */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+
+export function readEdition(staticDir){
+  const file=path.join(staticDir,'edition-config.js');
+  if(!fs.existsSync(file))throw Error('找不到 '+file+'：请先运行 node scripts/build-edition.cjs cn');
+  const box={window:{}};vm.runInNewContext(fs.readFileSync(file,'utf8'),box,{timeout:1000});
+  const edition=box.window.SVEditionConfig;if(!edition?.id)throw Error('edition-config.js 内容无效');
+  return edition;
+}
+
+function int(value,fallback,min,max,name){
+  if(value===undefined||value==='')return fallback;
+  const n=Number(value);if(!Number.isInteger(n)||n<min||n>max)throw Error(`${name} 必须是 ${min}–${max} 之间的整数`);return n;
+}
+
+export function loadConfig(env=process.env){
+  const dev=env.SV_CN_DEV==='1';
+  const staticDir=path.resolve(env.SV_CN_STATIC_DIR||path.join(here,'..','..','build','cn'));
+  const dataDir=path.resolve(env.SV_CN_DATA_DIR||path.join(here,'data'));
+  const port=int(env.SV_CN_PORT,8787,1,65535,'SV_CN_PORT');
+  const publicOrigin=(env.SV_CN_PUBLIC_ORIGIN||(dev?`http://127.0.0.1:${port}`:'')).replace(/\/$/,'');
+  let origin;try{origin=new URL(publicOrigin);}catch{throw Error('请设置 SV_CN_PUBLIC_ORIGIN，例如 https://app.example.cn');}
+  if(origin.origin!==publicOrigin)throw Error('SV_CN_PUBLIC_ORIGIN 只填协议和域名，例如 https://app.example.cn');
+  if(!dev&&origin.protocol!=='https:')throw Error('正式环境的 SV_CN_PUBLIC_ORIGIN 必须使用 https');
+  const secret=env.SV_CN_SECRET||(dev?'development-only-secret-do-not-use-in-production':'');
+  if(secret.length<32)throw Error('请设置至少 32 个字符的随机 SV_CN_SECRET（例如 openssl rand -base64 48）');
+  const edition=readEdition(staticDir);
+  const provider=env.SV_CN_SMS_PROVIDER||(dev?'console':'');
+  if(provider&&!['aliyun','tencent','console'].includes(provider))throw Error('SV_CN_SMS_PROVIDER 只能是 aliyun、tencent 或 console');
+  if(provider==='console'&&!dev)throw Error('console 短信只能在 SV_CN_DEV=1 时使用');
+  const storage=env.SV_CN_STORAGE||'file';
+  if(!['file','s3'].includes(storage))throw Error('SV_CN_STORAGE 只能是 file 或 s3');
+  return {
+    dev,staticDir,dataDir,port,host:env.SV_CN_HOST||'127.0.0.1',publicOrigin,secret,
+    trustProxy:env.SV_CN_TRUST_PROXY==='1',
+    appName:edition.name,consentVersion:edition.consent?.version||'',edition,
+    adminPhones:(env.SV_CN_ADMIN_PHONES||'').split(',').map(s=>s.trim()).filter(Boolean),
+    sessionDays:int(env.SV_CN_SESSION_DAYS,30,1,90,'SV_CN_SESSION_DAYS'),
+    coolingDays:15,
+    logRetentionDays:int(env.SV_CN_LOG_RETENTION_DAYS,183,180,3650,'SV_CN_LOG_RETENTION_DAYS'),
+    smsDailyLimit:int(env.SV_CN_SMS_DAILY_LIMIT,2000,1,1000000,'SV_CN_SMS_DAILY_LIMIT'),
+    sms:{
+      provider,allowConsole:dev,
+      accessKeyId:env.SV_CN_SMS_ACCESS_KEY_ID,accessKeySecret:env.SV_CN_SMS_ACCESS_KEY_SECRET,
+      secretId:env.SV_CN_SMS_SECRET_ID,secretKey:env.SV_CN_SMS_SECRET_KEY,sdkAppId:env.SV_CN_SMS_SDK_APP_ID,
+      signName:env.SV_CN_SMS_SIGN_NAME,templateCode:env.SV_CN_SMS_TEMPLATE_CODE,templateId:env.SV_CN_SMS_TEMPLATE_ID,
+      templateParam:env.SV_CN_SMS_TEMPLATE_PARAM,minutesParam:env.SV_CN_SMS_MINUTES_PARAM==='1',region:env.SV_CN_SMS_REGION,
+    },
+    storage:{
+      kind:storage,dir:path.join(dataDir,'media'),
+      endpoint:env.SV_CN_S3_ENDPOINT,bucket:env.SV_CN_S3_BUCKET,region:env.SV_CN_S3_REGION,
+      accessKeyId:env.SV_CN_S3_ACCESS_KEY_ID,secretAccessKey:env.SV_CN_S3_SECRET_ACCESS_KEY,pathStyle:env.SV_CN_S3_PATH_STYLE==='1',
+    },
+  };
+}

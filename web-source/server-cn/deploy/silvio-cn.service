@@ -1,0 +1,21 @@
+# systemd 服务示例：复制到 /etc/systemd/system/silvio-cn.service 后按实际路径修改。
+[Unit]
+Description=Silvio 小提琴（大陆版）服务
+After=network.target
+
+[Service]
+Type=simple
+User=silvio
+WorkingDirectory=/srv/silvio/web-source
+# 密钥等配置放在 /etc/silvio-cn.env（权限 600），不要写进代码仓库。
+EnvironmentFile=/etc/silvio-cn.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server-cn/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/silvio/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

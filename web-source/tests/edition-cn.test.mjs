@@ -108,3 +108,34 @@ test('the edition runtime asks before the microphone or camera, and asks for con
   const client=read('dist/client.js'),init=client.slice(client.indexOf('async function init(){'));
   assert.ok(init.indexOf('edition.consent.ready()')<init.indexOf('await connectApi()'));
 });
+
+test('phone sign-in page ships with the cn build and replaces the overseas sign-in links',()=>{
+  const b=build();
+  for(const file of ['login.html','login.js','login.css'])assert.ok(b.has(file),file);
+  const html=b.read('login.html');
+  assert.match(html,/<title>手机号登录 · Silvio 小提琴<\/title>/);assert.doesNotMatch(html,/\{\{|<script>/,'no placeholders or inline scripts (the server CSP forbids them)');
+  for(const page of ['legal/terms.html','legal/privacy.html','legal/children.html'])assert.ok(html.includes(`href="${page}"`),page);
+  assert.match(html,/id="agree"(?![^>]*checked)/,'the agreement box starts unchecked');
+  for(const value of ['adult','teen','child'])assert.ok(html.includes(`value="${value}"`),value);
+  const js=b.read('login.js');
+  for(const path of ['/api/auth/captcha','/api/auth/sms','/api/auth/verify','/api/auth/age'])assert.ok(js.includes(path),path);
+  assert.match(js,/if\(!\$\('agree'\)\.checked\)/);assert.match(js,/ageGroup==='child'&&!\$\('guardian'\)\.checked/);
+  assert.match(js,/function safeReturn\(value\)/);
+  for(const file of ['admin.js','preset-cloud.js']){assert.ok(!b.read(file).includes('/signin-with-chatgpt'),file);assert.ok(b.read(file).includes('/login.html?return_to='),file);}
+  assert.ok(read('dist/admin.js').includes('/signin-with-chatgpt?return_to='),'the global build keeps its sign-in');
+  assert.ok(!b.read('sw.js').includes('"login.html"'),'the sign-in page always comes from the network');
+});
+
+test('account sheet understands the mainland phone sign-in without changing the overseas one',()=>{
+  const account=read('dist/account.js');
+  assert.match(account,/value\.identityAuthority==='phone'/);assert.match(account,/\['sites','phone'\]\.includes\(values\[0\]\.identityAuthority\)/);
+  assert.match(account,/config\.identityAuthority==='phone'\?'\/login\.html':'\/signin-with-chatgpt'/);
+  assert.match(account,/env\.SVEdition\?\.accountCopy/);
+  assert.match(account,/\$\{config\.providers\.length\?`<div class="sv-account-divider">/,'no reserved Google/Apple rows when signing in by phone');
+  const edition=read('editions/cn/edition.js');
+  assert.match(edition,/const accountCopy=Object\.freeze\(\{/);assert.match(edition,/consent,aboutPanel,legalHref,accountCopy/);
+  for(const action of ['account-export','account-logout','account-delete','account-cancel-deletion'])assert.ok(edition.includes(`data-sve-action="${action}"`),action);
+  assert.match(edition,/if\(choice\)\{record\('declined'\);signOutQuietly\(\);\}/,'withdrawing consent also signs out');
+  assert.match(edition,/consentState\(\)!=='accepted'\|\|appMode==='offline'/,'basic mode never contacts the account service');
+  assert.match(read('dist/client.js'),/edition\.aboutPanel\(\{appMode:prefs\.appMode\}\)/);
+});

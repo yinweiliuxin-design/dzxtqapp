@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-/* Checks a built edition (default build/cn) in a phone-sized Chromium, served as static files
-   with no server API, the way it runs on static hosting before the mainland backend exists.
-   Usage: node tools/edition-check.cjs [--dir build/cn] [--shots <dir>]
+/* Checks a built edition (default build/cn) in a phone-sized Chromium, in two parts:
+   1. served as static files with no server API (basic mode, consent, settings, legal pages);
+   2. served by the mainland server (web-source/server-cn) with a test SMS outbox: phone
+      sign-in, age declaration, account panel, export, deletion cooling-off, sign-out, admin.
+   Usage: node tools/edition-check.cjs [--dir build/cn] [--shots <dir>] [--static-only]
    Needs Playwright (NODE_PATH="$(npm root -g)"). Writes <tmp>/edition-check.json. */
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -29,7 +31,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const base=`http://127.0.0.1:${server.address().port}/`;
   const browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
   const errors=[];
-  const newPage=async()=>{const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,locale:'en-US',permissions:['microphone','camera']});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));return p;};
+  const newPage=async(options={})=>{const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,locale:'en-US',permissions:['microphone','camera'],...options});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(/Content Security Policy|Refused to/i.test(m.text()))errors.push('CSP: '+m.text());});return p;};
   const shot=async(p,name)=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,name+'.png')});}};
   const prefs=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs')||'{}'));
   const go=async(p,id)=>{await p.evaluate(h=>{location.hash=h;},id);await wait(900);};
@@ -135,9 +137,110 @@ server.listen(0,'127.0.0.1',async()=>{
   });
   await step('页面没有报错',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
 
+  if(!args.includes('--static-only'))await serverPart(browser,newPage,shot,prefs,go,errors);
   await browser.close();server.close();
   const report={dir,at:new Date().toISOString(),passed:results.length-failed,total:results.length,results};
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'silvio-edition-'));fs.writeFileSync(path.join(out,'edition-check.json'),JSON.stringify(report,null,2));
   console.log(`\n${report.passed}/${report.total} passed\n结果：${path.join(out,'edition-check.json')}`);
   process.exit(failed?1:0);
 });
+
+/* Part 2: the mainland server, in this process, with a test SMS outbox and fresh storage. */
+async function serverPart(browser,newPage,shot,prefs,go,errors){
+  const {pathToFileURL}=require('node:url');
+  const serverDir=path.join(__dirname,'..','web-source','server-cn');
+  const {createApp}=await import(pathToFileURL(path.join(serverDir,'server.mjs')).href);
+  const {createSms}=await import(pathToFileURL(path.join(serverDir,'sms.mjs')).href);
+  const {loadConfig}=await import(pathToFileURL(path.join(serverDir,'config.mjs')).href);
+  const data=fs.mkdtempSync(path.join(os.tmpdir(),'silvio-cn-data-'));
+  let app;const srv=http.createServer((q,r)=>app.handle(q,r));
+  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+  const port=srv.address().port,origin=`http://127.0.0.1:${port}`,ADMIN='13900000001',PHONE='13800138000';
+  app=await createApp(loadConfig({SV_CN_DEV:'1',SV_CN_STATIC_DIR:dir,SV_CN_DATA_DIR:data,SV_CN_PORT:String(port),SV_CN_ADMIN_PHONES:ADMIN}),{sms:createSms({provider:'mock'}),testHooks:true});
+  const latestCaptcha=()=>[...app.captchaAnswers.values()].at(-1);
+  async function signIn(p,phone,age){
+    await p.waitForSelector('#captcha-image[src^="data:image/svg+xml"]');
+    await p.fill('#phone',phone);await p.fill('#captcha',latestCaptcha());await p.check('#agree');
+    await p.click('#send');await p.waitForFunction(()=>/验证码已发送/.test(document.querySelector('#status').textContent));
+    await p.fill('#code',app.sms.outbox.at(-1).code);await p.click('#submit');
+    await p.waitForSelector('#step-age:not([hidden])');
+    if(age){await p.check(`input[name=age][value=${age}]`);await p.click('#age-submit');}
+  }
+  const p=await newPage();
+  await step('国内服务端：同意隐私政策后进入完整模式，并请你选择是否登录',async()=>{
+    await p.goto(origin+'/',{waitUntil:'domcontentloaded'});
+    await p.waitForSelector('#sve-consent');await p.click('#sve-consent [data-sve-choice="0"]');
+    await p.waitForSelector('#startup-layer',{timeout:10000});await p.click('[data-action="skip-startup"]');await wait(900);
+    await p.locator('[data-action="choose-instrument"]').first().click();await p.click('[data-action="commit-instrument"]');
+    await p.waitForSelector('.sv-account-dialog[open] .sv-account-site',{timeout:10000});
+    const link=await p.getAttribute('.sv-account-dialog .sv-account-site','href'),label=(await p.textContent('.sv-account-dialog .sv-account-site')).trim();
+    ok(link.startsWith('/login.html?return_to='),'登录链接：'+link);ok(label.includes('手机号登录'),'按钮文字：'+label);
+    ok(await p.locator('.sv-account-dialog .sv-account-provider').count()===0,'仍显示海外登录方式');
+    ok((await prefs(p)).appMode==='full','不是完整模式');
+    await shot(p,'server-account-dialog');
+    return {link,label};
+  });
+  await step('手机号登录页：要求勾选协议，图形验证码 + 短信验证码登录，新账号确认年龄段',async()=>{
+    await p.click('.sv-account-dialog .sv-account-site');await p.waitForURL(/\/login\.html/);
+    await p.waitForSelector('#captcha-image[src^="data:image/svg+xml"]');
+    await p.fill('#phone',PHONE);await p.fill('#captcha',latestCaptcha());await p.click('#send');
+    ok(/勾选同意/.test(await p.textContent('#status')),'没勾选协议也能获取验证码');
+    await shot(p,'server-login');
+    await signIn(p,PHONE,null);
+    await p.check('input[name=age][value=child]');ok(await p.isVisible('#child-note'),'选未满 14 周岁时没有监护人说明');
+    await p.click('#age-submit');ok(/监护人/.test(await p.textContent('#age-status')),'没有要求监护人同意');
+    await shot(p,'server-age');
+    await p.check('input[name=age][value=adult]');await p.click('#age-submit');
+    await p.waitForURL(u=>!u.pathname.endsWith('login.html'),{timeout:10000});
+    return {returnedTo:new URL(p.url()).pathname+new URL(p.url()).hash};
+  });
+  await step('设置页“账号与数据”显示已登录的手机号和年龄段',async()=>{
+    const skip=p.locator('[data-action="skip-startup"]');if(await skip.isVisible().catch(()=>false)){await skip.click();await wait(900);}
+    for(let i=0;i<4&&await p.locator('.tutorial-layer,.sv-account-dialog[open]').count();i++){await p.keyboard.press('Escape');await wait(400);}
+    await go(p,'profile');
+    await p.waitForFunction(()=>/138\*\*\*\*8000/.test(document.querySelector('[data-sve-account]')?.textContent||''),null,{timeout:10000});
+    const text=await p.textContent('[data-sve-account]');ok(text.includes('已满 18 周岁'),'年龄段：'+text);
+    const card=await p.textContent('#account-host');ok(card.includes('已登录'),'账号卡片：'+card.trim().slice(0,80));
+    await p.locator('[data-sve-account]').scrollIntoViewIfNeeded();await shot(p,'server-account-panel');
+    return {panel:text.replace(/\s+/g,' ').trim().slice(0,80)};
+  });
+  await step('导出我的数据：下载 JSON，包含手机号和登录记录',async()=>{
+    const download=p.waitForEvent('download',{timeout:15000});download.catch(()=>{});await p.click('[data-sve-action="account-export"]',{timeout:10000});
+    const file=await (await download).path(),json=JSON.parse(fs.readFileSync(file,'utf8'));
+    ok(json.account.phone===PHONE,'导出的手机号：'+json.account.phone);ok(json.loginHistory.some(e=>e.kind==='register'),'没有注册记录');
+    await p.waitForFunction(()=>/已导出/.test(document.querySelector('[data-sve-account]').textContent));
+    return {format:json.format,name:(await download).suggestedFilename()};
+  });
+  await step('注销账号：确认后进入 15 天冷静期，冻结提交，可以撤销',async()=>{
+    await p.click('[data-sve-action="account-delete"]');await p.waitForSelector('#sve-delete-account');
+    ok(/15 天冷静期/.test(await p.textContent('#sve-delete-account')),'说明里没有冷静期');await shot(p,'server-delete-confirm');
+    await p.click('#sve-delete-account [data-sve-choice="0"]');
+    await p.waitForSelector('.sve-account-warning');const warning=await p.textContent('.sve-account-warning');ok(/注销/.test(warning),'没有注销提示');
+    const frozen=await p.evaluate(async()=>(await fetch('/api/presets',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status);ok(frozen===403,'冷静期内仍能提交：'+frozen);
+    await p.locator('[data-sve-account]').scrollIntoViewIfNeeded();await shot(p,'server-deletion');
+    await p.click('[data-sve-action="account-cancel-deletion"]');await p.waitForFunction(()=>/已撤销注销/.test(document.querySelector('[data-sve-account]').textContent));
+    ok(await p.locator('.sve-account-warning').count()===0,'撤销后仍有注销提示');
+    return {warning:warning.trim().slice(0,40)};
+  });
+  await step('退出登录后回到未登录状态',async()=>{
+    await p.click('[data-sve-action="account-logout"]');await p.waitForLoadState('domcontentloaded');await go(p,'profile');
+    await p.waitForSelector('[data-sve-account] a[href^="/login.html"]',{timeout:10000});
+    const session=await p.evaluate(async()=>(await (await fetch('/api/auth/session')).json()).authenticated);ok(session===false,'退出后仍是登录状态');
+    return {authenticated:session};
+  });
+  await step('后台：未登录跳到登录页；白名单手机号登录后能打开，普通账号不能',async()=>{
+    const a=await newPage();
+    await a.goto(origin+'/admin');await a.waitForURL(/\/login\.html\?return_to=%2Fadmin/);
+    await signIn(a,ADMIN,'adult');await a.waitForURL(u=>u.pathname==='/admin',{timeout:10000});
+    await a.waitForLoadState('networkidle');const title=await a.title();ok(title.includes('管理'),'后台标题：'+title);
+    await shot(a,'server-admin');
+    const anonymous=await p.evaluate(async()=>{const page=await fetch('/admin.html'),script=await fetch('/admin.js');return {page:new URL(page.url).pathname,script:script.status};});
+    ok(anonymous.page==='/login.html'&&anonymous.script===401,'未登录访问后台：'+JSON.stringify(anonymous));
+    await a.goto(origin+'/auth/signout?return_to=%2F');const user=await newPage();await user.goto(origin+'/login.html?return_to=%2Fadmin');await signIn(user,'13800138001','adult');
+    await user.waitForURL(u=>u.pathname==='/admin',{timeout:10000});const denied=(await user.textContent('body')).trim();ok(/不是管理员/.test(denied),'普通账号打开后台：'+denied.slice(0,60));
+    await a.context().close();await user.context().close();
+    return {title,anonymous,user:denied};
+  });
+  await step('国内服务端部分没有页面报错或安全策略拦截',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
+  await new Promise(r=>srv.close(r));app.close();fs.rmSync(data,{recursive:true,force:true});
+}
