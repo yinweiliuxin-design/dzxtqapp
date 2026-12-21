@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {inflateSync} from 'node:zlib';
 
-// V29.3 Apple-style theme, recoloured in V29.4 with the Mist palette: checks the shipped stylesheet and how it is loaded.
+// V29.3 Apple-style theme, recoloured in V29.4 with the Mist palette (app icon in V29.5): checks the shipped stylesheet and how it is loaded.
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
 const css=read('theme-apple.css');
 
@@ -81,4 +82,37 @@ test('V29.4 Mist palette: pale blue page, deep blue actions, no warm accent left
   const android=readFileSync(new URL('../../android-source/res/values/styles.xml',import.meta.url),'utf8');
   assert.match(android,/colorAccent">#2E5A8C</);
   assert.match(android,/statusBarColor">#F4F7FB</);
+});
+
+test('V29.5 Mist icon: every manifest, the favicon and the PNG icons use the blue mark, no dark green left',()=>{
+  const manifests=readdirSync(new URL('../dist/',import.meta.url)).filter(name=>/^manifest.*\.webmanifest$/.test(name));
+  assert.equal(manifests.length,9);
+  for(const name of manifests){
+    const manifest=JSON.parse(read(name));
+    assert.equal(manifest.background_color,'#f4f7fb',name);
+    assert.equal(manifest.theme_color,'#f4f7fb',name);
+  }
+  const favicon=read('favicon.svg'),source=readFileSync(new URL('../assets-src/app-icon.svg',import.meta.url),'utf8');
+  for(const svg of [favicon,source]){
+    assert.doesNotMatch(svg,/#17634e/i);
+    assert.match(svg,/stop-color="#4576ad"/);
+    assert.match(svg,/stop-color="#2b5486"/);
+  }
+  // Top-left pixel of an 8-bit RGB PNG: every PNG row filter leaves the first pixel of the first row unchanged.
+  const corner=file=>{
+    const png=readFileSync(new URL(file,import.meta.url)),idat=[];let size,offset=8;
+    while(offset<png.length){
+      const length=png.readUInt32BE(offset),type=png.toString('latin1',offset+4,offset+8),data=png.subarray(offset+8,offset+8+length);
+      if(type==='IHDR')size=[data.readUInt32BE(0),data.readUInt32BE(4),data[8],data[9]];
+      if(type==='IDAT')idat.push(data);
+      offset+=12+length;
+    }
+    return {size,rgb:[...inflateSync(Buffer.concat(idat)).subarray(1,4)]};
+  };
+  for(const [file,width] of [['../dist/icons/icon-512.png',512],['../dist/icons/icon-192.png',192],['../dist/icons/apple-touch-icon.png',180],['../../android-source/res/drawable/app_icon.png',192]]){
+    const {size,rgb}=corner(file);
+    assert.deepEqual(size,[width,width,8,2],file);
+    [0x45,0x76,0xad].forEach((channel,i)=>assert.ok(Math.abs(rgb[i]-channel)<=3,file+' '+rgb));
+  }
+  assert.deepEqual(readFileSync(new URL('../../android-source/res/drawable/app_icon.png',import.meta.url)),readFileSync(new URL('../dist/icons/icon-192.png',import.meta.url)));
 });
