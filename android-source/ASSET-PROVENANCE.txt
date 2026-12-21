@@ -1,10 +1,12 @@
 Silvio Android test build 0.27.1 / 2701
 
 res/drawable/app_icon.png
-Source: existing first-party SmartVio V27 client asset
-E:/codex/Documents/亚马逊图片/sites/smartvio-mobile/dist/icons/icon-192.png
-SHA256: EFE59C3E46191AA85FFCFB607B1D4B5EE0AF84ADAE30C5636CC86F17C6E92ACB
-Action: copied without visual modification; no third-party image downloaded.
+Source: first-party SmartVio icon, redrawn for V29.5 (Mist palette)
+Vector source: web-source/assets-src/app-icon.svg, rendered at 192x192
+Same file as web-source/dist/icons/icon-192.png
+SHA256: B3CF06CE2D5A14A71953C528A8FB5D1B1C89E1AC84DA659E4C20EA8AD68EF377
+Action: recoloured from dark green to Mist blue and redrawn from the existing mark;
+no third-party image downloaded.
 
 Online client source:
 https://smartvio-studio-mobile.politecalf5.chatgpt.site/?v=20261025-v27-workspaces-1
