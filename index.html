@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Silvio V29.3 App</title>
+<title>Silvio V29.4 App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.3（基于 V29）：页面截图、功能、代码结构与版本记录。">
+<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.4（基于 V29）：页面截图、功能、代码结构与版本记录。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: an instrument maker's spec sheet. Left-aligned editorial header with a violin "label" of version facts,
-   then real screens from the running code, then the code itself. Palette is the app's own V27+ tokens. */
+   then real screens from the running code, then the code itself. Palette follows the app's V29.4 Mist tokens (pale blue-grey page, white cards, deep blue accent). */
 :root{
-  --bg:#faf8f2; --paper:#fffefa; --ink:#282b27; --muted:#656a60; --line:#e7e3d8; --line-strong:#cfc9ba;
-  --accent:#bb422d; --accent-hover:#a13625; --accent-soft:#fbece3; --on-accent:#fffefa;
-  --maple:#edddbd; --maple-soft:#f6ecda; --maple-ink:#76552e;
-  --ok:#486844; --ok-soft:#eef2e8; --part:#8a5a12; --part-soft:#f8ecd2; --todo:#656a60; --todo-soft:#efede6;
-  --phone-edge:#1f221f; --shadow:0 18px 40px rgba(81,69,44,.10);
+  --bg:#f4f7fb; --paper:#ffffff; --ink:#1e2733; --muted:#5d6878; --line:#e2e8f0; --line-strong:#c5cfdb;
+  --accent:#2e5a8c; --accent-hover:#264d78; --accent-soft:#e3ecf8; --on-accent:#ffffff;
+  --maple:#b7cde8; --maple-soft:#eef3f9; --maple-ink:#3d5f8a;
+  --ok:#1e7b36; --ok-soft:#e3f3e7; --part:#8a5a12; --part-soft:#f8ecd2; --todo:#5d6878; --todo-soft:#eef2f8;
+  --phone-edge:#1e2733; --shadow:0 18px 40px rgba(30,39,51,.08);
   --f-display:'Bodoni Moda','Noto Serif SC','Songti SC','STSong',Georgia,serif;
   --f-head:'Noto Serif SC','Songti SC','STSong','Bodoni Moda',Georgia,serif;
   --f-body:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
@@ -26,18 +26,18 @@
   --radius:18px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#181b18; --paper:#222620; --ink:#f4f2e9; --muted:#b9beb1; --line:#3c4037; --line-strong:#656a5e;
-  --accent:#ffad94; --accent-hover:#ffc2ad; --accent-soft:#422a24; --on-accent:#2a1712;
-  --maple:#4a3d27; --maple-soft:#2c2820; --maple-ink:#e8c993;
-  --ok:#a9c9a2; --ok-soft:#24301f; --part:#efc27a; --part-soft:#3a2f1c; --todo:#b9beb1; --todo-soft:#2c302a;
-  --phone-edge:#050605; --shadow:0 18px 40px rgba(0,0,0,.35); color-scheme:dark;
+  --bg:#13171d; --paper:#1e242c; --ink:#f1f4f8; --muted:#9ca7b6; --line:#2d3540; --line-strong:#3f4a57;
+  --accent:#9cc0ec; --accent-hover:#bcd5f5; --accent-soft:#22324a; --on-accent:#13171d;
+  --maple:#3d5f8a; --maple-soft:#1b2430; --maple-ink:#9cc0ec;
+  --ok:#8fd6a0; --ok-soft:#1f3a26; --part:#efc27a; --part-soft:#3a2f1c; --todo:#9ca7b6; --todo-soft:#252d38;
+  --phone-edge:#050608; --shadow:0 18px 40px rgba(0,0,0,.35); color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#181b18; --paper:#222620; --ink:#f4f2e9; --muted:#b9beb1; --line:#3c4037; --line-strong:#656a5e;
-  --accent:#ffad94; --accent-hover:#ffc2ad; --accent-soft:#422a24; --on-accent:#2a1712;
-  --maple:#4a3d27; --maple-soft:#2c2820; --maple-ink:#e8c993;
-  --ok:#a9c9a2; --ok-soft:#24301f; --part:#efc27a; --part-soft:#3a2f1c; --todo:#b9beb1; --todo-soft:#2c302a;
-  --phone-edge:#050605; --shadow:0 18px 40px rgba(0,0,0,.35); color-scheme:dark;
+  --bg:#13171d; --paper:#1e242c; --ink:#f1f4f8; --muted:#9ca7b6; --line:#2d3540; --line-strong:#3f4a57;
+  --accent:#9cc0ec; --accent-hover:#bcd5f5; --accent-soft:#22324a; --on-accent:#13171d;
+  --maple:#3d5f8a; --maple-soft:#1b2430; --maple-ink:#9cc0ec;
+  --ok:#8fd6a0; --ok-soft:#1f3a26; --part:#efc27a; --part-soft:#3a2f1c; --todo:#9ca7b6; --todo-soft:#252d38;
+  --phone-edge:#050608; --shadow:0 18px 40px rgba(0,0,0,.35); color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:var(--step-0);line-height:1.7;-webkit-font-smoothing:antialiased}
@@ -200,9 +200,9 @@ footer .wrap{padding-block:22px 34px;display:flex;justify-content:space-between;
 
 /* lightbox */
 dialog.lb{border:0;padding:0;background:transparent;max-width:min(94vw,1200px);max-height:92vh;margin:auto}
-dialog.lb::backdrop{background:rgba(20,22,20,.78)}
+dialog.lb::backdrop{background:rgba(19,23,29,.78)}
 dialog.lb img{display:block;max-width:100%;max-height:84vh;width:auto;height:auto;border-radius:14px;margin:0 auto}
-dialog.lb p{color:#f4f2e9;text-align:center;margin-top:10px;font-size:var(--step--1)}
+dialog.lb p{color:#f1f4f8;text-align:center;margin-top:10px;font-size:var(--step--1)}
 dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;border-radius:22px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.3rem;cursor:pointer}
 
 @media (max-width:900px){
@@ -237,7 +237,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
 <body>
 <header class="top"><div class="wrap">
   <div class="mark"><b>Silvio</b><span>电子小提琴 App · 当前代码版本</span></div>
-  <span class="chip cur">V29.3 · 0.29.3</span>
+  <span class="chip cur">V29.4 · 0.29.4</span>
 </div></header>
 
 <main>
@@ -303,7 +303,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
 <section id="screens"><div class="wrap">
   <div class="sec-head">
     <h2>App 页面</h2>
-    <p>在 390×844 手机视口下运行 V29 源码截取。首次打开依次经过开机动画、国家语言、乐器、账号四步；之后底部导航为首页、练习中心、学习、创作、社区，其余工具从菜单进入。点任一截图可放大。</p>
+    <p>在 390×844 手机视口下运行 V29.4 源码截取（雾蓝配色，2026-12-21 重拍）。首次打开依次经过开机动画、国家语言、乐器、账号四步；之后底部导航为首页、练习中心、学习、创作、社区，其余工具从菜单进入。点任一截图可放大。</p>
   </div>
 
   <div class="group">
@@ -441,7 +441,8 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
   </div>
   <div class="tl-head" aria-hidden="true"><span>版本</span><span>日期</span><span>主要变化</span><span>源码文件</span></div>
   <ol class="tl">
-    <li class="now"><span class="v">V29.3</span><span class="date">2026-12-20</span><span class="what">Apple 风格界面：系统字体、两档字重、胶囊按钮、毛玻璃标签栏、深色重新配色；728 项测试</span><span class="bar"><i style="width:100%"></i><b>272</b></span></li>
+    <li class="now"><span class="v">V29.4</span><span class="date">2026-12-21</span><span class="what">雾蓝淡色配色：浅蓝灰底、白卡片、深蓝按钮、中蓝进度；深色改为蓝灰层次；修正录音模式切换看不清的问题；729 项测试</span><span class="bar"><i style="width:100%"></i><b>272</b></span></li>
+    <li><span class="v">V29.3</span><span class="date">2026-12-20</span><span class="what">Apple 风格界面：系统字体、两档字重、胶囊按钮、毛玻璃标签栏、深色重新配色；728 项测试</span><span class="bar"><i style="width:100%"></i><b>272</b></span></li>
     <li><span class="v">V29.2</span><span class="date">2026-11-03</span><span class="what">内容复核修正：曲谱旋律、调性、升降号、拍号与弱起小节；经典曲目对照原谱逐音核对，随想曲按原谱补回；调音器读数不稳时的提示；四种语言的文字与版本号；724 项测试</span><span class="bar"><i style="width:99.3%"></i><b>270</b></span></li>
     <li><span class="v">V29.1</span><span class="date">2026-11-02</span><span class="what">视频投稿权属确认提示、四轨循环按小节数自动停止、设备报错本地化</span><span class="bar"><i style="width:98.2%"></i><b>267</b></span></li>
     <li><span class="v">V29</span><span class="date">2026-10-26</span><span class="what">可靠性：调音判准、作品包备份恢复、弱网课程、可选云进度；709 项测试</span><span class="bar"><i style="width:97.8%"></i><b>266</b></span></li>
@@ -492,7 +493,7 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
 </div></section>
 </main>
 
-<footer><div class="wrap"><span>Silvio Studio · V29.3 · 0.29.3</span><span>整理于 2026-10-27，2026-12-20 更新，依据 GitHub 现存源码</span></div></footer>
+<footer><div class="wrap"><span>Silvio Studio · V29.4 · 0.29.4</span><span>整理于 2026-10-27，2026-12-21 更新，依据 GitHub 现存源码</span></div></footer>
 
 <dialog class="lb" id="lightbox" aria-label="截图大图">
   <img id="lb-img" alt="">

@@ -1,40 +1,45 @@
-/* V29.3 · Apple 风格：按 Apple 人机界面指南统一字体、颜色、圆角、材质与动效。
+/* V29.4 · Apple 风格 + 雾蓝淡色：按 Apple 人机界面指南统一字体、颜色、圆角、材质与动效。
+   配色：底色 #F4F7FB、卡片白、浅色块 #E3ECF8、点缀 #8FB2DE（只做装饰）、图形 #6D93C1（进度，对白卡 ≥3:1）、深色 #2E5A8C（按钮、链接、选中）。
    令牌集中在这里；毛玻璃和连续曲率圆角放在 @supports 里，不支持的浏览器回到实色和普通圆角。
    只用设备自带字体（苹方 / SF Pro；其他系统回退到思源黑体、微软雅黑），不加载网络字体。必须是最后加载的样式表。 */
 :root {
- --bg:#f2f2f7; --paper:#ffffff; --ink:#000000; --muted:#6c6c70;
- --line:#e5e5ea; --line-strong:#c7c7cc;
- --accent:#bb422d; --accent-soft:#f7e8e6; --accent-ink:#a63a27;
- --am-solid:#bb422d; --am-solid-hover:#a63a27; --am-action:#a63a27;
- --am-soft:#f7e8e6; --am-surface:#f2f2f7; --am-focus:#bb422d;
- --green:#248a3d; --green-soft:#e3f3e7; --red:#d70015; --red-soft:#fde7e9;
- --purple:#6c6c70; --purple-soft:#f2f2f7; --pink-soft:#f7e8e6;
- --v27-maple:#e5e5ea; --v27-maple-soft:#f2f2f7; --v27-maple-ink:#6c6c70;
- --v27-shadow:0 1px 3px #0000000d; --shadow:0 1px 3px #0000000d;
+ --bg:#f4f7fb; --paper:#ffffff; --ink:#1e2733; --muted:#5d6878;
+ --line:#e2e8f0; --line-strong:#c5cfdb;
+ --accent:#2e5a8c; --accent-soft:#e3ecf8; --accent-ink:#2e5a8c;
+ --am-solid:#2e5a8c; --am-solid-hover:#264d78; --am-action:#2e5a8c;
+ --am-soft:#e3ecf8; --am-surface:#f4f7fb; --am-focus:#2e5a8c;
+ --green:#1e7b36; --green-soft:#e3f3e7; --red:#d70015; --red-soft:#fde7e9;
+ --purple:#5d6878; --purple-soft:#eef2f8; --pink-soft:#e3ecf8;
+ --v27-maple:#e2e8f0; --v27-maple-soft:#f4f7fb; --v27-maple-ink:#5d6878;
+ --v27-shadow:0 1px 3px #1e27330f; --shadow:0 1px 3px #1e27330f;
  --sv-card-radius:22px; --sv-control-radius:10px;
+ --sv-pale:#8fb2de; --sv-graphic:#6d93c1; --sv-track:#e3ecf8;
+ --sv-cover-a:#e3ecf8; --sv-cover-b:#d2e0f1; --sv-cover-c:#e9eef5;
  --sv-signal:#248a3d; --sv-signal-soft:#e3f3e7; --sv-signal-ink:#1d7032;
  --sv-off:#c93400; --sv-off-soft:#fdebe2; --sv-off-ink:#a32a00;
- --sv-glass:#ffffffb8; --sv-separator:#3c3c434a;
+ --sv-glass:#ffffffb8; --sv-separator:#1e27332e;
  --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
 }
-/* Dark mode is a recolour, not an inversion: layers step from #1C1C1E to #2C2C2E, never pure black. */
+/* Dark mode is a recolour, not an inversion: blue-grey layers step from #13171D to #1E242C, never pure black. */
 :root[data-theme=dark] {
- --bg:#1c1c1e; --paper:#2c2c2e; --ink:#ffffff; --muted:#98989f;
- --line:#38383a; --line-strong:#48484a;
- --accent:#ff8f78; --accent-soft:#3d2a26; --accent-ink:#ff8f78;
- --am-solid:#c9472f; --am-solid-hover:#d9553d; --am-action:#ff8f78;
- --am-soft:#3d2a26; --am-surface:#2c2c2e; --am-focus:#ff8f78;
+ --bg:#13171d; --paper:#1e242c; --ink:#f1f4f8; --muted:#9ca7b6;
+ --line:#2d3540; --line-strong:#3f4a57;
+ --accent:#9cc0ec; --accent-soft:#22324a; --accent-ink:#9cc0ec;
+ --am-solid:#3a6aa0; --am-solid-hover:#4677ae; --am-action:#9cc0ec;
+ --am-soft:#22324a; --am-surface:#1e242c; --am-focus:#9cc0ec;
  --green:#30d158; --green-soft:#1f3a26; --red:#ff6961; --red-soft:#3d2422;
- --purple:#98989f; --purple-soft:#2c2c2e; --pink-soft:#3d2a26;
- --v27-maple:#3a3a3c; --v27-maple-soft:#2c2c2e; --v27-maple-ink:#98989f;
+ --purple:#9ca7b6; --purple-soft:#1e242c; --pink-soft:#22324a;
+ --v27-maple:#323b47; --v27-maple-soft:#1e242c; --v27-maple-ink:#9ca7b6;
  --v27-shadow:none; --shadow:none;
+ --sv-pale:#3d5f8a; --sv-graphic:#7fa6d6; --sv-track:#2a3646;
+ --sv-cover-a:#22324a; --sv-cover-b:#2a3d57; --sv-cover-c:#252d38;
  --sv-signal:#30d158; --sv-signal-soft:#1f3a26; --sv-signal-ink:#7ee69a;
  --sv-off:#ff9f0a; --sv-off-soft:#3d2c12; --sv-off-ink:#ffc266;
- --sv-glass:#2c2c2ec7; --sv-separator:#54545899;
+ --sv-glass:#1e242cc7; --sv-separator:#5a667599;
 }
 @media (prefers-contrast:more) {
- :root { --muted:#3c3c43; --line:#c7c7cc; --line-strong:#8e8e93; --accent:#9c3322; --accent-ink:#9c3322; --am-solid:#9c3322; --am-action:#9c3322; }
- :root[data-theme=dark] { --muted:#c7c7cc; --line:#545458; --line-strong:#8e8e93; --accent:#ffb09f; --accent-ink:#ffb09f; --am-solid:#a63a27; --am-action:#ffb09f; }
+ :root { --muted:#3d4756; --line:#c5cfdb; --line-strong:#8794a5; --accent:#234a75; --accent-ink:#234a75; --am-solid:#234a75; --am-action:#234a75; }
+ :root[data-theme=dark] { --muted:#c9d1dc; --line:#4a5563; --line-strong:#8794a5; --accent:#bcd5f5; --accent-ink:#bcd5f5; --am-solid:#2e5a8c; --am-action:#bcd5f5; }
 }
 :root:lang(ja) { --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo","Segoe UI",system-ui,sans-serif; }
 
@@ -64,6 +69,39 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
  .panel,.sv-account-card,.tool-tile,.home-tuner-card,.journey-entry,.home-feature-card,.svc-post,.song-list-item,.home-violin-hero,.collection-tab { corner-shape:squircle; }
 }
 
+/* Mist palette: modules that kept their own greens, creams and pinks now draw from the tokens.
+   Wood colours inside the violin drawings, the red favourite heart and the per-track colours stay as they are. */
+.badge { background:var(--am-soft); color:var(--am-action); }
+.song-cover,.song-card.has-artwork .song-cover { background:linear-gradient(130deg,var(--sv-cover-a),var(--sv-cover-b)); color:var(--am-action); }
+.song-card:nth-child(4n+2) .song-cover { background:linear-gradient(130deg,var(--sv-cover-c),var(--sv-cover-b)); color:var(--am-action); }
+.song-card:nth-child(4n+3) .song-cover { background:linear-gradient(130deg,var(--sv-cover-b),var(--sv-cover-c)); color:var(--am-action); }
+.song-card:nth-child(4n) .song-cover { background:linear-gradient(130deg,var(--sv-cover-c),var(--sv-cover-a)); color:var(--am-action); }
+.sl-course:nth-child(n) .sl-course-number { background:var(--am-soft); color:var(--am-action); }
+.svcu-art { background:linear-gradient(125deg,#cddcf0,#eef3f9); color:#234a75; }
+.svcu-theme-beginner .svcu-art { background:linear-gradient(125deg,#c4d6f0,#e3ecf8); color:#234a75; }
+.svcu-theme-intermediate .svcu-art { background:linear-gradient(125deg,#c5dde6,#e4eff3); color:#1d4e5e; }
+.svcu-theme-advanced .svcu-art { background:linear-gradient(125deg,#34465e,#7f96b5); color:#e3ecf8; }
+:root :is(.svt-violin-figure,.beginner-violin-art) { border-color:var(--line); background:radial-gradient(ellipse at 50% 45%,var(--sv-track),var(--paper) 76%); }
+/* The first versions used green as the brand colour. Those brand uses (icon tiles, avatar, hints, empty bars)
+   move to blue; green now only means "in tune" or "done". */
+:is(.tile-icon,.lesson-icon,.avatar,.avatar-button),.preset-card:nth-child(n) .preset-icon { background:var(--am-soft); color:var(--am-action); }
+.capability>svg { color:var(--am-action); }
+.studio-track:nth-child(n) .waveform { background:var(--sv-track); color:var(--am-action); }
+.week-bar { background:var(--sv-graphic); }
+.score-live,.preset-preview p { color:var(--am-action); }
+.v29-tuner-main .tuner-feedback { color:var(--ink); }
+.collection-tab.active { box-shadow:inset 0 0 0 1px var(--am-action); }
+.sv-account-text-button:focus-visible,.sv-account-dialog :is(button,a):focus-visible { outline-color:var(--am-focus); }
+/* Progress reads in the mid blue on a pale track; the deep blue stays for buttons and links. */
+.goal-ring { background:conic-gradient(var(--sv-graphic) var(--progress,0deg),var(--sv-track) 0); }
+.lj-progress,.lp-progress { background:var(--sv-track); }
+.lj-progress>span,.lp-progress>span,.recording-center .rc-meter>span { background:var(--sv-graphic); }
+/* Recording mode switch as a segmented control: the selected segment is the card colour with blue text
+   (it used to be text and fill in the same accent, so the selected label could not be read). */
+.recording-center .rc-mode { background:var(--am-soft); border-color:transparent; }
+.recording-center .rc-mode button[aria-pressed=true] { background:var(--paper); color:var(--am-action); box-shadow:0 1px 3px #1e27331f; }
+@media (forced-colors:active) { .lj-progress>span,.lp-progress>span,.recording-center .rc-meter>span { background:Highlight; } }
+
 /* Materials: the header and the tab bar are the only translucent layers; elsewhere content is opaque. */
 .app-header { border-bottom:0.5px solid var(--sv-separator); }
 .bottom-nav { border-top:0.5px solid var(--sv-separator); box-shadow:none; }
@@ -78,10 +116,13 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
 .v29-strings .string-button strong,.v29-target>strong { font-family:var(--sv-font); font-weight:600; }
 .v29-target>small,.v29-cents,#tuner-hz,.v29-strings .string-button small { font-variant-numeric:tabular-nums; }
 .v29-tuner-main:is([data-tuner-state=in-tune],[data-tuner-state=low],[data-tuner-state=high]) .tuner-feedback { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:fit-content; max-width:100%; min-height:44px; margin-inline:auto; padding:8px 16px; border-radius:999px; font-weight:600; }
+.v29-strings .string-button.active small { color:inherit; }
 .v29-tuner-main[data-tuner-state=in-tune] .tuner-feedback { background:var(--sv-signal-soft); color:var(--sv-signal-ink); }
 .v29-tuner-main[data-tuner-state=in-tune] :is(.tuner-needle) { background:var(--sv-signal); }
+.v29-tuner-main[data-tuner-state=in-tune] .tuner-needle::before { background:var(--sv-signal); }
 .v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) .tuner-feedback { background:var(--sv-off-soft); color:var(--sv-off-ink); }
 .v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) :is(.tuner-needle) { background:var(--sv-off); }
+.v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) .tuner-needle::before { background:var(--sv-off); }
 .v29-tuner-main:is([data-tuner-state=low],[data-tuner-state=high]) .v29-cents { color:var(--sv-off-ink); }
 
 /* Motion: light feedback 120 ms ease-out; nothing loops; reduce motion turns it off. */

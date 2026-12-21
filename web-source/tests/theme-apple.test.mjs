@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
-// V29.3 Apple-style theme: checks the shipped stylesheet and how it is loaded.
+// V29.3 Apple-style theme, recoloured in V29.4 with the Mist palette: checks the shipped stylesheet and how it is loaded.
 const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
 const css=read('theme-apple.css');
 
@@ -28,7 +28,7 @@ test('glass and continuous corners degrade through @supports, dark mode is recol
   assert.match(css,/@supports \(corner-shape:squircle\)/);
   assert.match(css,/@supports \(\(-webkit-backdrop-filter:blur\(1px\)\) or \(backdrop-filter:blur\(1px\)\)\)/);
   const dark=css.slice(css.indexOf(':root[data-theme=dark] {'),css.indexOf('@media (prefers-contrast:more)'));
-  assert.match(dark,/--bg:#1c1c1e; --paper:#2c2c2e;/);
+  assert.match(dark,/--bg:#13171d; --paper:#1e242c;/);
   assert.doesNotMatch(dark,/--bg:#000000|--paper:#000000/);
   assert.match(css,/@media \(prefers-contrast:more\)/);
   assert.match(css,/@media \(prefers-reduced-motion:reduce\)/);
@@ -50,4 +50,35 @@ test('text colour pairs meet 4.5:1 in light, dark and increased contrast',()=>{
   }
   const more=block('@media (prefers-contrast:more)',':root:lang(ja)');
   assert.ok(ratio(token(more,'muted'),'#ffffff')>=7,'increased contrast secondary text');
+  for(const [b,label] of [[light,'light'],[dark,'dark']]){
+    assert.ok(ratio(token(b,'green'),token(b,'paper'))>=4.5,label+' green text on cards');
+    assert.ok(ratio(token(b,'sv-graphic'),token(b,'paper'))>=3,label+' progress fill on cards');
+    assert.ok(ratio(token(b,'ink'),token(b,'sv-pale'))>=4.5,label+' glyphs on the pale accent');
+  }
+});
+
+test('V29.4 Mist palette: pale blue page, deep blue actions, no warm accent left in the theme',()=>{
+  const light=css.slice(css.indexOf(':root {'),css.indexOf(':root[data-theme=dark] {'));
+  for(const pair of ['--bg:#f4f7fb','--paper:#ffffff','--ink:#1e2733','--muted:#5d6878','--am-solid:#2e5a8c','--am-action:#2e5a8c','--am-soft:#e3ecf8','--sv-pale:#8fb2de','--sv-graphic:#6d93c1'])
+    assert.ok(light.includes(pair+';'),pair);
+  assert.doesNotMatch(css,/#bb422d|#a63a27|#9c3322|#ff8f78|#c9472f/i,'no terracotta left');
+  // Modules that kept their own greens and creams now use the tokens.
+  assert.match(css,/\.badge \{ background:var\(--am-soft\); color:var\(--am-action\); \}/);
+  assert.match(css,/\.sl-course:nth-child\(n\) \.sl-course-number \{ background:var\(--am-soft\); color:var\(--am-action\); \}/);
+  assert.match(css,/\.goal-ring \{ background:conic-gradient\(var\(--sv-graphic\)/);
+  // The selected recording mode is readable: card colour behind accent text, not accent on accent.
+  assert.match(css,/\.recording-center \.rc-mode button\[aria-pressed=true\] \{ background:var\(--paper\); color:var\(--am-action\);/);
+  assert.match(css,/\.v29-strings \.string-button\.active small \{ color:inherit; \}/);
+  // Green is kept for "in tune" and "done"; the old brand-green icon tiles, hints and bars are blue.
+  assert.match(css,/:is\(\.tile-icon,\.lesson-icon,\.avatar,\.avatar-button\),\.preset-card:nth-child\(n\) \.preset-icon \{ background:var\(--am-soft\); color:var\(--am-action\); \}/);
+  assert.match(css,/\.v29-tuner-main \.tuner-feedback \{ color:var\(--ink\); \}/);
+  assert.match(css,/\.v29-tuner-main\[data-tuner-state=in-tune\] \.tuner-needle::before \{ background:var\(--sv-signal\); \}/);
+  // Browser bar, install splash and the Android shell match the page colour.
+  for(const file of ['index.html','client.html']) assert.match(read(file),/<meta name="theme-color" content="#f4f7fb">/,file);
+  const manifest=JSON.parse(read('manifest.webmanifest'));
+  assert.equal(manifest.background_color,'#f4f7fb');
+  assert.equal(manifest.theme_color,'#f4f7fb');
+  const android=readFileSync(new URL('../../android-source/res/values/styles.xml',import.meta.url),'utf8');
+  assert.match(android,/colorAccent">#2E5A8C</);
+  assert.match(android,/statusBarColor">#F4F7FB</);
 });
