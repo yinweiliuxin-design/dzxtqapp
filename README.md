@@ -4,7 +4,7 @@
 
 打开 [`index.html`](index.html) 查看 App 页面：首次引导与全部功能页截图、V29 改进项状态、功能一览、代码结构和 V12–V29.10 版本记录。
 
-## 中国大陆版（进行中）
+## 中国大陆版（代码已完成，待上线准备）
 
 同一套源码，另外打包一个中国大陆版：固定简体中文和中国地区，应用名称“Silvio 小提琴”，曲库显示已和公开乐谱核对过的全部曲目（现在 68 首里有 46 首），隐藏产品页，加入个人信息保护和备案要求的内容。国际版不受影响。方案按四步实施：① 构建配置和前端（V29.6，已完成）；② 国内后端（V29.7，已完成：手机号短信登录、云同步、注销和导出、日志）；③ 社区合规（V29.8，已完成：未满 14 周岁只读、关键词和内容安全服务筛查后人工审核、屏蔽、视频开关、合规管理页）；④ 安卓、微信小程序、iOS 外壳（V29.9，已完成：外壳源码和打包脚本，首次启动的隐私弹窗，微信手机号一键登录）。另外核对了 35 首曲目的谱源（V29.10）。
 
@@ -14,6 +14,7 @@
 - 打包：`node web-source/scripts/build-edition.cjs cn`，输出到 `build/cn/`。
 - 服务端：`web-source/server-cn/`，在境内服务器上运行（Node.js 22.13+，不需要第三方依赖）。它提供大陆版网页、手机号登录（图形验证码 + 短信验证码，支持阿里云和腾讯云短信）、会话、年龄段确认、注销冷静期、数据导出和 6 个月网络日志，并原样运行社区、课程和预设同步接口，外面再加上大陆的社区规则和管理员用的“合规管理”页（`/admin-cn.html`）；数据在 SQLite，图片和视频在本机目录或阿里云 OSS / 腾讯云 COS。配置和部署步骤见 [`web-source/server-cn/README.md`](web-source/server-cn/README.md)。
 - 检查：`node tools/edition-check.cjs`（需要 Playwright）在手机尺寸浏览器里检查大陆版：先按静态网页检查，再连上服务端走一遍登录、导出、注销、退出、后台权限，以及社区的关键词拦截、人工审核、屏蔽、未满 14 周岁只读、视频开关和合规管理页，结果见 `docs/大陆版检查结果.json`；单元测试见 `web-source/tests/edition-cn.test.mjs` 和 `cn-server.test.mjs`。
+- 上线清单：[`docs/大陆版上线清单.md`](docs/大陆版上线清单.md)，列出已完成的内容和检查结果、上线前需要提供或办理的事项（主体和备案、律师审核、云服务、服务器密钥、小程序、安卓签名、iPhone）以及建议的真机和真实账号测试。
 - 外壳：`node web-source/scripts/build-shells.cjs cn --host 你的域名`，输出到 `build/cn-shells/`（安卓工程、微信小程序工程、iOS 工程）。安卓沿用 `android-source/build.ps1` 打包；小程序用微信开发者工具导入；iOS 在 Mac 上用 XcodeGen 生成 Xcode 工程。各自的说明见 [`android-source/README.md`](android-source/README.md)、[`miniprogram-source/README.md`](miniprogram-source/README.md)、[`ios-source/README.md`](ios-source/README.md)。
 - 共享代码里的开关都写成 `edition?.…`：国际版没有 `window.SVEdition`，行为不变。
 - 曲库：35 首早期曲目已逐首和公开乐谱比对（结果见 `web-source/catalog/source-check-20261221.json`）。13 首核对一致，标为“来源已核对”；22 首没有找到可比对的乐谱、或旋律和乐谱不一致，大陆版暂不打包这些曲目（`edition.json` 的 `"songSources": "verified"`），国际版不变。核对一首、记入该文件并运行 `node web-source/scripts/apply-source-check.cjs` 后，下次打包就会包含它。
