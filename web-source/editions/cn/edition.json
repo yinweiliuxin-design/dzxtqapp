@@ -9,6 +9,7 @@
     "lang": "zh"
   },
   "library": "all",
+  "songSources": "verified",
   "features": {
     "shop": false,
     "community": true,

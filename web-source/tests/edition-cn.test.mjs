@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import vm from 'node:vm';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -21,16 +22,33 @@ function build(){
   return built;
 }
 
-test('the cn edition fixes mainland China and simplified Chinese, lists every song and hides the product page',()=>{
+test('the cn edition fixes mainland China and simplified Chinese, lists every checked song and hides the product page',()=>{
   assert.equal(config.id,'cn');
   assert.equal(config.name,'Silvio 小提琴');
   assert.deepEqual(config.locale,{region:'cn',lang:'zh'});
   assert.equal(config.library,'all');
+  assert.equal(config.songSources,'verified');
   assert.equal(config.features.shop,false);
   assert.equal(config.features.community,true);
   assert.match(config.consent.version,/^\d{4}-\d{2}-\d{2}$/);
   for(const key of ['icp','app','psb'])assert.ok(key in config.filings,key);
   assert.deepEqual(config.legal.map(p=>p.id),['terms','privacy','children','community','permissions','collection','sharing']);
+});
+
+test('the cn build ships only tunes checked against a public score, and its server catalog follows',async()=>{
+  const {loadSources}=await import('../server-cn/server.mjs');
+  const seedOf=text=>{const box={window:{}};vm.runInNewContext(text,box);return JSON.parse(JSON.stringify(box.window.SV_SEED));};
+  const full=seedOf(read('dist/seed.js')),cn=seedOf(build().read('seed.js'));
+  const check=JSON.parse(read('catalog/source-check-20261221.json'));
+  const unverified=check.songs.filter(e=>e.result!=='verified').map(e=>e.id);
+  assert.equal(full.songs.length,68);
+  assert.equal(cn.songs.length,68-unverified.length);
+  assert.ok(cn.songs.every(s=>s.rights.status==='verified-source'&&s.source.url.startsWith('https://')));
+  for(const id of unverified)assert.ok(!cn.songs.some(s=>s.id===id),id+' must stay out of the cn build');
+  for(const id of ['S030','S026','S035'])assert.ok(unverified.includes(id),id);
+  assert.ok(cn.songs.some(s=>s.id==='S001'),'the default tune stays');
+  const {songs,...rest}=cn,{songs:_,...fullRest}=full;assert.deepEqual(rest,fullRest,'only the song list changes');
+  assert.deepEqual([...loadSources(build().out).CATALOG_SOURCE.map(s=>s.id)],cn.songs.map(s=>s.id));
 });
 
 test('legal pages exist and cover what PIPL and the app stores ask for',()=>{

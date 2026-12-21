@@ -74,10 +74,12 @@ server.listen(0,'127.0.0.1',async()=>{
     await shot(p,'home');
     return info;
   });
-  await step('曲库显示全部 68 首',async()=>{
+  await step('曲库显示已核对来源的全部曲目',async()=>{
+    const box={window:{}};require('node:vm').runInNewContext(fs.readFileSync(path.join(dir,'seed.js'),'utf8'),box);
+    const shipped=box.window.SV_SEED.songs;ok(shipped.every(s=>s.rights.status==='verified-source'),'打包的曲库里有未核对来源的曲目');
     await go(p,'library');
     const sub=await p.evaluate(()=>document.querySelector('#main')?.textContent||'');
-    const m=/(\d+)\s*首曲目/.exec(sub);ok(m&&Number(m[1])===68,'曲目数：'+(m?m[1]:'未找到'));
+    const m=/(\d+)\s*首曲目/.exec(sub);ok(m&&Number(m[1])===shipped.length,'曲目数：'+(m?m[1]:'未找到')+'，应为 '+shipped.length);
     const tab=await p.textContent('[data-action="library-scope"][data-id="all"]');ok(tab.includes('全部曲目'),'范围标签：'+tab);
     await shot(p,'library');
     return {songs:Number(m[1]),tab:tab.trim()};

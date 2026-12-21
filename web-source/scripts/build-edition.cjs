@@ -3,7 +3,7 @@
    dist/ stays the single source; the edition only adds its config, runtime, styles and legal pages,
    renames the app and adds those files to the offline cache list. */
 'use strict';
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const args=process.argv.slice(2);
 const id=args.find(a=>!a.startsWith('--'))||'cn';
@@ -22,6 +22,19 @@ const dist=path.join(root,'dist');
 const skip=new Set(['server','.openai']);
 fs.rmSync(out,{recursive:true,force:true});
 fs.cpSync(dist,out,{recursive:true,filter:src=>{const rel=path.relative(dist,src);return !rel||!skip.has(rel.split(path.sep)[0]);}});
+
+/* Catalog: "songSources": "verified" ships only tunes checked against a public score (rights.status
+   "verified-source"); the rest stay out of the edition, including its server's catalog, until they are checked. */
+if(!['all','verified'].includes(config.songSources||'all'))throw Error('edition.json songSources must be "all" or "verified"');
+let hiddenSongs=[];
+if(config.songSources==='verified'){
+  const seedFile=path.join(out,'seed.js'),box={window:{}};vm.runInNewContext(fs.readFileSync(seedFile,'utf8'),box);
+  const seed=box.window.SV_SEED;if(!seed||!Array.isArray(seed.songs))throw Error('seed.js: catalog not found');
+  hiddenSongs=seed.songs.filter(s=>s.rights?.status!=='verified-source').map(s=>s.id);
+  seed.songs=seed.songs.filter(s=>s.rights?.status==='verified-source');
+  if(!seed.songs.some(s=>s.id==='S001'))throw Error('The default tune S001 must stay in the catalog');
+  fs.writeFileSync(seedFile,'window.SV_SEED='+JSON.stringify(seed)+';\n');
+}
 
 /* Edition runtime and pages. */
 const runtime=['edition.js','edition.css'];
@@ -85,5 +98,5 @@ sw=sw.replace("PREFIX='smartvio-static-v1-'",`PREFIX='smartvio-${id}-static-v1-'
 fs.writeFileSync(swFile,sw);
 
 const missing=Object.entries({...Object.fromEntries(Object.entries(config.operator||{}).map(([k,v])=>['operator.'+k,v])),...Object.fromEntries(Object.entries(config.filings||{}).filter(([k])=>k!=='miniProgram'&&k!=='psbCode').map(([k,v])=>['filings.'+k,v])),...Object.fromEntries(Object.entries(config.providers||{}).map(([k,v])=>['providers.'+k,v]))}).filter(([,v])=>!v).map(([k])=>k);
-console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length+loginPages.length+adminPages.length,unfilled:missing}));
+console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length+loginPages.length+adminPages.length,hiddenSongs,unfilled:missing}));
 if(missing.length)console.warn('上线前需要在 editions/'+id+'/edition.json 填写：'+missing.join('、'));

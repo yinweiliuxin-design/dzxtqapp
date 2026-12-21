@@ -18,6 +18,9 @@ const checks=[];for(const song of seed.songs){
     // Stock tunes: every bar is complete, or the last bar completes the pickup bar.
     const tail=score.totalTicks%score.ticksPerBar;
     assert(tail===0||tail===score.leadTicks,'Unfinished last bar '+song.id);
+    // Stock tunes checked note by note against a public score (catalog/source-check-*.json) carry that score.
+    assert(['pending','verified-source'].includes(song.rights.status),'Unexpected rights status '+song.id);
+    if(song.rights.status==='verified-source'){assert(song.source.url.startsWith('https://')&&song.rights.evidence===song.source.url,'Verified tune needs its source '+song.id);assert(song.source.edition&&song.source.attribution&&song.source.license&&song.source.licenseUrl&&song.practice.adaptation,'Incomplete source '+song.id);}
     continue;
   }
   assert(['global','regional'].includes(song.collection));assert(['beginner','folk','classic'].includes(song.category));
@@ -30,6 +33,8 @@ const checks=[];for(const song of seed.songs){
   checks.push({id:song.id,title:song.titles.zh,group:song.collection,country:song.originCountry,notes:score.events.length,bars:Math.ceil(score.totalTicks/score.ticksPerBar),meter:song.practice.meter,melodySha256:crypto.createHash('sha256').update(song.melody).digest('hex')});
 }
 assert(newSongs.length>0,'Catalog expansion has not been applied');
+const sourceCheck=JSON.parse(fs.readFileSync(path.join(root,'catalog/source-check-20261221.json'),'utf8'));
+assert.deepEqual(sourceCheck.songs.filter(e=>e.result==='verified').map(e=>e.id),[...seed.songs.filter(s=>s.catalogVersion!==2&&s.rights.status==='verified-source').map(s=>s.id)],'Source check not applied: run scripts/apply-source-check.cjs');
 // Existing browser history/personal tunes must survive receiving the new stock catalog.
 const commonSource=fs.readFileSync(path.join(root,'dist/common.js'),'utf8'),stateKey='smartvio-mobile-state-v12-v1';
 const plain=value=>JSON.parse(JSON.stringify(value));

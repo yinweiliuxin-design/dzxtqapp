@@ -1,6 +1,6 @@
 /* Same-origin app assets only. User records, media, accounts and API traffic are never cached. */
 'use strict';
-const VERSION='20261221-v29-9-cn-4',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
+const VERSION='20261221-v29-10-cn-5',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
 const FILES=Object.freeze([
   "theme-apple.css",
