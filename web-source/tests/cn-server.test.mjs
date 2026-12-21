@@ -1,5 +1,6 @@
 // Mainland China edition server: phone sign-in, sessions, identity hand-off, admin
-// whitelist, deletion cooling-off, export, logs, static files and request signing.
+// whitelist, deletion cooling-off, export, logs, static files, request signing and
+// the community rules (age, keyword and content-safety checks, blocking, video switch, log search).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -13,6 +14,8 @@ import {createSms,aliyunSignature,tencentAuthorization} from '../server-cn/sms.m
 import {signV4,fileBucket} from '../server-cn/storage.mjs';
 import {captchaSvg,captchaAnswer,CAPTCHA_ALPHABET} from '../server-cn/captcha.mjs';
 import {normalisePhone,maskPhone,LIMITS} from '../server-cn/auth.mjs';
+import {normaliseText,chunks,createSafety,createKeywordList} from '../server-cn/moderation.mjs';
+import {randomUUID} from 'node:crypto';
 
 const web=join(dirname(fileURLToPath(import.meta.url)),'..');
 const DAY=86400000,ADMIN='13900000001';
@@ -23,13 +26,13 @@ test.before(()=>{
 });
 test.after(()=>{if(workDir)rmSync(workDir,{recursive:true,force:true});});
 
-async function harness(extra={}){
+async function harness(extra={},over={}){
   let app=null;const clock={now:Date.now()};
   const server=http.createServer((req,res)=>app.handle(req,res));
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const origin=`http://127.0.0.1:${server.address().port}`,dataDir=mkdtempSync(join(workDir,'data-'));
-  const config={dev:true,staticDir,dataDir,publicOrigin:origin,secret:'x'.repeat(40),trustProxy:false,appName:'Silvio 小提琴',consentVersion:'2026-12-21',adminPhones:[ADMIN],sessionDays:30,coolingDays:15,logRetentionDays:183,smsDailyLimit:2000,sms:{provider:'mock'},storage:{kind:'file',dir:join(dataDir,'media')},...extra};
-  app=await createApp(config,{sms:createSms({provider:'mock'}),testHooks:true,now:()=>clock.now});
+  const config={dev:true,staticDir,dataDir,publicOrigin:origin,secret:'x'.repeat(40),trustProxy:false,appName:'Silvio 小提琴',consentVersion:'2026-12-21',adminPhones:[ADMIN],sessionDays:30,coolingDays:15,logRetentionDays:183,smsDailyLimit:2000,sms:{provider:'mock'},keywordsFile:join(web,'server-cn','keywords.txt'),storage:{kind:'file',dir:join(dataDir,'media')},...extra};
+  app=await createApp(config,{sms:createSms({provider:'mock'}),testHooks:true,now:()=>clock.now,...over});
   let cookie='';
   async function call(path,{method='GET',body,headers={},raw=false,keepCookie=true}={}){
     const response=await fetch(origin+path,{method,redirect:'manual',headers:{...(cookie?{Cookie:cookie}:{}),...(body!==undefined?{'Content-Type':'application/json',Origin:origin}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
@@ -131,10 +134,14 @@ test('admin access follows the phone whitelist',async()=>{
     assert.equal((await h.call('/admin.js',{raw:true})).status,401);
     await h.login('13800000003');
     assert.equal((await h.call('/admin.html',{raw:true})).status,403);assert.equal((await h.call('/api/admin/state')).status,403);
+    assert.equal((await h.call('/admin-cn.html',{raw:true})).status,403);assert.equal((await h.call('/admin-cn.js',{raw:true})).status,403);
     await h.call('/api/auth/logout',{method:'POST',body:{}});
     const admin=await h.login(ADMIN);assert.equal(admin.account.isAdmin,true);
     r=await h.call('/admin.html',{raw:true});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');
     r=await h.call('/api/admin/state');assert.equal(r.status,200,r.text);
+    r=await h.call('/admin-cn.html',{raw:true});assert.equal(r.status,200);assert.match(await r.text(),/合规管理 · Silvio 小提琴/);
+    h.cookie='';r=await h.call('/admin-cn.html',{raw:true});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/login.html?return_to=%2Fadmin-cn.html');
+    assert.equal((await h.call('/admin-cn.js',{raw:true})).status,401);
   }finally{await h.close();}
 });
 
@@ -194,7 +201,10 @@ test('access log records API calls and is kept for at least 6 months',async()=>{
     const rows=h.app.db.all("SELECT * FROM cn_logs WHERE kind='api' AND path='/api/identity'");assert.equal(rows.length,1);assert.equal(rows[0].account_id,me.user.id);assert.equal(rows[0].status,200);assert.equal(rows[0].ip,'127.0.0.1');
     const old=new Date(h.clock.now-184*DAY).toISOString(),kept=new Date(h.clock.now-179*DAY).toISOString();
     h.app.db.run("INSERT INTO cn_logs (at,kind) VALUES (?,'old')",old);h.app.db.run("INSERT INTO cn_logs (at,kind) VALUES (?,'kept')",kept);
+    h.app.db.run("INSERT OR IGNORE INTO community_users (id,name,disabled,version,created_at,updated_at,mutation_token) VALUES (?,'琴友',0,1,?,?,'')",me.user.id,old,old);
+    for(const [id,status] of [['r-done','resolved'],['r-open','open']])h.app.db.run("INSERT INTO community_reports (id,user_id,target_type,target_id,reason,status,resolution,version,created_at,updated_at,mutation_token) VALUES (?,?,'post','p','r',?,'',1,?,?,'m')",id,me.user.id,status,old,old);
     await h.app.sweep();
+    assert.deepEqual(h.app.db.all('SELECT id FROM community_reports').map(r=>r.id),['r-open'],'handled reports go after 6 months; open ones stay');
     assert.equal(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='old'").n,0);assert.equal(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='kept'").n,1);
     assert.ok(!JSON.stringify(h.app.db.all('SELECT detail FROM cn_logs')).includes('13800000007'),'logs carry masked numbers only');
   }finally{await h.close();}
@@ -225,4 +235,173 @@ test('file storage keeps objects inside its folder and serves byte ranges',async
   const part=await bucket.get('community/a.bin',{range:{offset:1,length:3}});assert.deepEqual([...part.body],[2,3,4]);assert.deepEqual(part.range,{offset:1,length:3});
   await assert.rejects(()=>bucket.put('../x',new Uint8Array([1])),/Invalid object key/);
   await bucket.delete('community/a.bin');await bucket.delete('community/a.bin');assert.equal(await bucket.head('community/a.bin'),null);
+});
+
+/* ---- Community rules ---- */
+const act=(h,body)=>h.call('/api/community/action',{method:'POST',body});
+async function draft(h,title='今天练了音阶',text='换把还不稳，继续练。',extra={}){
+  const r=await act(h,{type:'post-save',clientRequestId:randomUUID(),title,text,topic:'practice',attachments:[],rightsConfirmed:false,...extra});
+  assert.equal(r.status,200,r.text);return r.data.result;
+}
+async function publish(h,adminCookie,userCookie,title){
+  const post=await draft(h,title);
+  let r=await act(h,{type:'post-submit',id:post.id,version:post.version});assert.equal(r.status,200,r.text);
+  const back=h.cookie;h.cookie=adminCookie;
+  r=await h.call('/api/admin/action',{method:'POST',body:{type:'moderate',targetType:'post',id:post.id,version:r.data.result.version,action:'approve'}});assert.equal(r.status,200,r.text);
+  h.cookie=userCookie??back;return post.id;
+}
+
+test('keyword matching ignores spacing, punctuation and width; long text is split for the cloud checks',()=>{
+  assert.equal(normaliseText(' 加 微·信 ＶＸ！'),'加微信vx');
+  const list=createKeywordList(join(web,'server-cn','keywords.txt'));
+  assert.ok(list.info().count>=20);
+  assert.deepEqual(list.match('练琴请加 微-信 abc'),['加微信']);
+  assert.deepEqual(list.match('今天练了《梁祝》的开头'),[],'ordinary practice notes pass');
+  assert.deepEqual(chunks('一二三四五',{chars:2}),['一二','三四','五']);
+  assert.deepEqual(chunks('ab一',{bytes:4}),['ab','一']);
+});
+
+test('content-safety services get the expected requests and their answers are mapped',async()=>{
+  const calls=[];
+  const tencent=createSafety({provider:'tencent',secretId:'id',secretKey:'key'},{now:()=>Date.parse('2026-12-21T00:00:00Z'),fetch:async(url,init)=>{calls.push({url,init});return {json:async()=>({Response:{Suggestion:calls.length===1?'Review':'Block',Label:'Ad',SubLabel:''}})};}});
+  let r=await tencent.text('练琴群','post-1');assert.deepEqual(r,{suggestion:'review',labels:['Ad']});
+  assert.equal(calls[0].url,'https://tms.tencentcloudapi.com/');assert.equal(calls[0].init.headers['X-TC-Action'],'TextModeration');
+  assert.equal(Buffer.from(JSON.parse(calls[0].init.body).Content,'base64').toString(),'练琴群');
+  assert.match(calls[0].init.headers.Authorization,/Credential=id\/2026-12-21\/tms\/tc3_request/);
+  r=await tencent.image(new Uint8Array([1,2,3]),'image-1');assert.equal(r.suggestion,'block');
+  assert.equal(calls[1].url,'https://ims.tencentcloudapi.com/');assert.equal(JSON.parse(calls[1].init.body).FileContent,'AQID');
+  const logs=[];const broken=createSafety({provider:'tencent',secretId:'id',secretKey:'key'},{log:e=>logs.push(e),fetch:async()=>({json:async()=>({Response:{Error:{Code:'AuthFailure',Message:'bad'}}})})});
+  assert.equal((await broken.text('x','d')).suggestion,'error','a service failure never blocks; people still review');assert.equal(logs[0].kind,'safety-error');
+  const aliCalls=[];const aliyun=createSafety({provider:'aliyun',accessKeyId:'id',accessKeySecret:'secret'},{fetch:async(url,init)=>{aliCalls.push({url,init});return {json:async()=>({Code:200,Data:{labels:aliCalls.length===1?'':'ad'}})};}});
+  r=await aliyun.text('x'.repeat(700),'post-2');assert.deepEqual(r,{suggestion:'block',labels:['ad']});assert.equal(aliCalls.length,2,'600 characters per request');
+  const form=new URLSearchParams(aliCalls[0].init.body);assert.equal(form.get('Action'),'TextModeration');assert.equal(form.get('Service'),'comment_detection');assert.equal(JSON.parse(form.get('ServiceParameters')).content.length,600);assert.ok(form.get('Signature'));
+  assert.equal((await aliyun.image()).suggestion,'unchecked');
+  assert.equal((await createSafety({}).text('x')).suggestion,'unchecked');
+  assert.throws(()=>createSafety({provider:'other'}),/只能是/);
+});
+
+test('under-14s and accounts without an age can read the community but not post, comment or like',async()=>{
+  const h=await harness();
+  try{
+    const admin=await h.login(ADMIN),adminCookie=h.cookie;
+    h.cookie='';await h.login('13800000011');const adultCookie=h.cookie;
+    const postId=await publish(h,adminCookie,adultCookie,'公开的练习');
+    h.cookie='';await h.login('13800000012','child');
+    let r=await h.call('/api/community/state');assert.equal(r.status,200,r.text);
+    assert.equal(r.data.settings.postingEnabled,false);assert.equal(r.data.settings.commentsEnabled,false);assert.equal(r.data.settings.likesEnabled,false);
+    assert.equal(r.data.settings.readOnlyReason,'未满 14 周岁的用户只能浏览社区。');
+    assert.ok(r.data.posts.some(p=>p.id===postId),'reading is allowed');
+    for(const body of [{type:'post-save',clientRequestId:randomUUID(),title:'a',text:'b',topic:'practice',attachments:[],rightsConfirmed:false},{type:'comment-create',postId,text:'好听',clientRequestId:randomUUID()},{type:'like-set',postId,liked:true},{type:'profile-save',name:'小琴手'}]){
+      r=await act(h,body);assert.equal(r.status,403,body.type);assert.equal(r.data.error.code,'MINOR_READ_ONLY');
+    }
+    r=await h.call('/api/community/media',{method:'POST',raw:true,headers:{'Content-Type':'image/png',Origin:h.origin},body:undefined});assert.equal(r.status,403);
+    r=await act(h,{type:'report-create',targetType:'post',targetId:postId,reason:'内容不适合'});assert.equal(r.status,200,'children can still report');
+    r=await act(h,{type:'onboarding-save',guideVersion:2,step:1,status:'in-progress'});assert.notEqual(r.status,403,'learning progress is not community content');
+    h.cookie='';await h.login('13800000013',null);
+    r=await h.call('/api/community/state');assert.match(r.data.settings.readOnlyReason,/确认年龄段/);
+    r=await act(h,{type:'like-set',postId,liked:true});assert.equal(r.data.error.code,'AGE_REQUIRED');
+    h.cookie='';r=await h.call('/api/community/public');assert.equal(r.data.settings.readOnlyReason,undefined);assert.equal(r.data.settings.blockingEnabled,false);
+    assert.ok(admin);
+  }finally{await h.close();}
+});
+
+test('keyword list and content-safety service run before content reaches the review queue',async()=>{
+  let answer={suggestion:'review',labels:['Ad']};const checked=[];
+  const safety={provider:'test',configured:true,images:true,async text(content,id){checked.push(['text',content,id]);return answer;},async image(bytes,id){checked.push(['image',bytes.length,id]);return {suggestion:'pass',labels:[]};}};
+  const h=await harness({},{safety});
+  try{
+    await h.login('13800000021');
+    let r=await act(h,{type:'post-save',clientRequestId:randomUUID(),title:'招生',text:'想学琴请加 微·信',topic:'practice',attachments:[],rightsConfirmed:false});
+    assert.equal(r.status,422);assert.equal(r.data.error.code,'CONTENT_BLOCKED');assert.doesNotMatch(r.text,/微信/,'the matched word is not revealed');
+    assert.equal(checked.length,0,'drafts are checked against the keyword list only');
+    const post=await draft(h);
+    const png=Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4b70000000049454e44ae426082','hex');
+    r=await h.call('/api/community/media',{method:'POST',raw:true,headers:{'Content-Type':'image/png',Origin:h.origin},body:undefined});
+    const upload=await fetch(h.origin+'/api/community/media',{method:'POST',headers:{Cookie:h.cookie,'Content-Type':'image/png',Origin:h.origin},body:png});assert.equal(upload.status,201);const media=(await upload.json()).media;
+    r=await act(h,{type:'post-save',id:post.id,version:post.version,clientRequestId:randomUUID(),title:post.title,text:post.text,topic:'practice',attachments:[{kind:'media',mediaId:media.id,url:media.url,mime:media.mime,size:media.size}],rightsConfirmed:true});assert.equal(r.status,200,r.text);
+    r=await act(h,{type:'post-submit',id:post.id,version:r.data.result.version});assert.equal(r.status,200,r.text);assert.equal(r.data.result.status,'pending');
+    assert.deepEqual(checked.map(c=>c[0]),['text','image']);assert.match(checked[0][1],/今天练了音阶/);assert.equal(checked[1][1],png.length);
+    let row=h.app.db.get("SELECT * FROM cn_moderation WHERE target_type='post' AND target_id=?",post.id);assert.equal(row.suggestion,'review');assert.equal(row.labels,'Ad');
+    answer={suggestion:'block',labels:['Porn']};
+    const second=await draft(h,'第二篇','正文');
+    r=await act(h,{type:'post-submit',id:second.id,version:second.version});assert.equal(r.status,422);assert.equal(r.data.error.code,'CONTENT_BLOCKED');
+    assert.equal(h.app.db.get('SELECT status FROM community_posts WHERE id=?',second.id).status,'draft','a refused post stays a private draft');
+    assert.ok(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='content-blocked'").n>=2);
+    assert.ok(!JSON.stringify(h.app.db.all("SELECT detail FROM cn_logs WHERE kind='content-blocked'")).includes('微信'),'logs keep the reason, not the content');
+    r=await act(h,{type:'profile-save',name:'加微信送谱'});assert.equal(r.status,422);assert.match(r.data.error.message,/昵称/);
+    answer={suggestion:'pass',labels:[]};
+    r=await act(h,{type:'profile-save',name:'练琴的小周'});assert.equal(r.status,200,r.text);
+    const used=checked.length;for(let i=0;i<70&&checked.length-used<70;i++){r=await act(h,{type:'profile-save',name:'琴友'+i});if(r.status===429)break;}
+    assert.equal(r.status,429,'paid checks are limited per account');assert.equal(r.data.error.code,'RATE_LIMITED');
+  }finally{await h.close();}
+});
+
+test('blocking an author hides their posts and comments for the person who blocked them',async()=>{
+  const h=await harness();
+  try{
+    await h.login(ADMIN);const adminCookie=h.cookie;
+    h.cookie='';const author=await h.login('13800000031');const authorCookie=h.cookie;
+    const postId=await publish(h,adminCookie,authorCookie,'被屏蔽作者的帖子');
+    let r=await act(h,{type:'profile-save',name:'作者甲'});assert.equal(r.status,200,r.text);
+    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId}});assert.equal(r.status,422);assert.equal(r.data.error.code,'CANNOT_BLOCK_SELF');
+    h.cookie='';const reader=await h.login('13800000032');
+    r=await h.call('/api/community/state');assert.ok(r.data.posts.some(p=>p.id===postId));assert.equal(r.data.settings.blockingEnabled,true);
+    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId},headers:{Origin:'https://evil.example'}});assert.equal(r.status,403);
+    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId}});assert.equal(r.status,200,r.text);
+    assert.deepEqual(r.data.blocks.map(b=>b.name),['作者甲']);assert.ok(!r.text.includes(author.user.id),'the blocked account id is not shown');
+    r=await h.call('/api/community/state');assert.ok(!r.data.posts.some(p=>p.id===postId),'their posts are hidden');
+    r=await act(h,{type:'like-set',postId,liked:false});assert.equal(r.status,200);assert.ok(!r.data.state.posts.some(p=>p.id===postId),'action responses are filtered too');
+    r=await h.call('/api/auth/export');assert.deepEqual(r.data.community.blockedUsers.map(b=>b.name),['作者甲']);
+    const id=(await h.call('/api/community/blocks')).data.blocks[0].id;
+    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'unblock',id}});assert.deepEqual(r.data.blocks,[]);
+    r=await h.call('/api/community/state');assert.ok(r.data.posts.some(p=>p.id===postId),'visible again after unblocking');
+    h.cookie='';r=await h.call('/api/community/blocks');assert.equal(r.status,401);
+    await h.app.auth.purgeAccount(reader.user.id);assert.equal(h.app.db.get('SELECT COUNT(*) AS n FROM cn_blocks').n,0);
+  }finally{await h.close();}
+});
+
+test('video uploads stay off until an administrator confirms the licence',async()=>{
+  const h=await harness();
+  try{
+    await h.login(ADMIN);const adminCookie=h.cookie;
+    h.cookie='';const me=await h.login('13800000041');
+    let r=await h.call('/api/community/state');assert.equal(r.data.settings.videoUploadsEnabled,false);
+    r=await h.call('/api/community/videos',{method:'POST',raw:true,headers:{'Content-Type':'video/mp4',Origin:h.origin}});assert.equal(r.status,403);assert.equal((await r.json()).error.code,'VIDEO_DISABLED');
+    r=await act(h,{type:'post-save',clientRequestId:randomUUID(),title:'视频',text:'正文',topic:'work',attachments:[{kind:'video',mediaId:randomUUID()}],rightsConfirmed:true});assert.equal(r.status,403);assert.equal(r.data.error.code,'VIDEO_DISABLED');
+    const now=new Date().toISOString(),vid=randomUUID(),pid=randomUUID();
+    h.app.db.run("INSERT OR IGNORE INTO community_users (id,name,disabled,version,created_at,updated_at,mutation_token) VALUES (?,'琴友',0,1,?,?,'')",me.user.id,now,now);
+    h.app.db.run("INSERT INTO community_posts (id,user_id,client_request_id,request_hash,title,text,attachments_json,status,created_at,updated_at,mutation_token) VALUES (?,?,?,'h','旧视频帖','正文',?,'published',?,?,'m')",pid,me.user.id,randomUUID(),JSON.stringify([{kind:'video',mediaId:vid,url:'/api/community/videos/'+vid}]),now,now);
+    r=await h.call('/api/community/state');assert.deepEqual(r.data.posts.find(p=>p.id===pid).attachments,[],'published videos are not shown while uploads are off');
+    assert.equal((await h.call('/api/community/videos/'+vid)).status,403);
+    assert.equal((await h.call('/api/cn-admin/state')).status,403,'compliance tools need an administrator');
+    h.cookie=adminCookie;
+    r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:true}});assert.equal(r.status,422);assert.equal(r.data.error.code,'LICENSE_CONFIRM_REQUIRED');
+    r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:true,licenseConfirmed:true}});assert.equal(r.status,200,r.text);assert.equal(r.data.settings.videoUploadsEnabled,true);
+    assert.equal(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='cn-setting'").n,1);
+    r=await h.call('/api/community/state');assert.equal(r.data.settings.videoUploadsEnabled,true);assert.equal(r.data.posts.find(p=>p.id===pid).attachments.length,1);
+    r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:false}});assert.equal(r.data.settings.videoUploadsEnabled,false);
+  }finally{await h.close();}
+});
+
+test('compliance tools: machine-check list, keyword test and network log search by phone',async()=>{
+  const h=await harness();
+  try{
+    const user=await h.login('13800000051');await h.call('/api/identity');
+    h.cookie='';await h.login(ADMIN);
+    let r=await h.call('/api/cn-admin/state');assert.equal(r.status,200,r.text);
+    assert.ok(r.data.keywords.count>=20);assert.equal(r.data.safety.configured,false);assert.equal(r.data.logRetentionDays,183);assert.equal(r.data.settings.videoUploadsEnabled,false);
+    r=await h.call('/api/cn-admin/keyword-test',{method:'POST',body:{text:'有需要请加我微信，兼职刷单'}});assert.deepEqual(r.data.matches,['加我微信','刷单']);
+    r=await h.call('/api/cn-admin/logs');assert.equal(r.status,422);assert.equal(r.data.error.code,'FILTER_REQUIRED');
+    r=await h.call('/api/cn-admin/logs?phone=13800000051');assert.equal(r.status,200,r.text);
+    assert.ok(r.data.rows.some(row=>row.path==='/api/identity'&&row.accountId===user.user.id));assert.match(r.data.label,/138\*\*\*\*0051/);
+    assert.ok(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='log-query'").n===1,'searching the log is itself logged');
+    r=await h.call('/api/cn-admin/logs?phone=13800000051&format=csv',{raw:true});assert.equal(r.status,200);assert.match(r.headers.get('content-disposition'),/silvio-logs-\d{8}\.csv/);
+    const csv=Buffer.from(await r.arrayBuffer());assert.deepEqual([...csv.subarray(0,3)],[0xef,0xbb,0xbf],'BOM so spreadsheet apps read Chinese correctly');assert.ok(csv.subarray(3).toString().startsWith('beijingTime,at,kind,accountId'));
+    await h.app.auth.purgeAccount(user.user.id);
+    r=await h.call('/api/cn-admin/logs?phone=13800000051');assert.ok(r.data.rows.some(row=>row.kind==='account-purged'),'logs can still be found by phone after the account is deleted');
+    r=await h.call('/api/cn-admin/logs?from=2026-13-01');assert.equal(r.status,422);
+    h.app.db.run("INSERT INTO cn_logs (at,kind) VALUES ('2026-12-20T16:30:00.000Z','edge')");
+    r=await h.call('/api/cn-admin/logs?kind=edge&from=2026-12-21&to=2026-12-21');assert.equal(r.data.count,1,'00:30 Beijing time on the 21st is the 21st');assert.equal(r.data.rows[0].beijingTime,'2026-12-21 00:30:00');
+    r=await h.call('/api/cn-admin/logs?kind=edge&to=2026-12-20');assert.equal(r.data.count,0);
+  }finally{await h.close();}
 });

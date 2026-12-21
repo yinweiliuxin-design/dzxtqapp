@@ -26,3 +26,11 @@
 .sve-account-warning{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--red-soft,#fde7e9);color:var(--text,#1d1d1f);font-size:14px;line-height:1.5}
 .sve-account-message{margin-top:6px}
 .sve-danger{color:var(--red,#d70015)}
+/* Blocked authors and administrator links in "账号与数据". */
+.sve-blocks{margin:10px 0}
+.sve-blocks h4{margin:0 0 6px;font-size:14px;font-weight:600}
+.sve-blocks ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sve-blocks li{display:flex;align-items:center;gap:10px;font-size:14px;border-bottom:1px solid var(--line,#e2e8f0);padding:4px 0}
+.sve-blocks li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sve-blocks li small{color:var(--muted,#5d6878)}
+.sve-admin-links{margin-bottom:8px}

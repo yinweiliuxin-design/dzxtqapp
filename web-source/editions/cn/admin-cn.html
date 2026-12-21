@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>合规管理 · {{name}}</title>
+<link rel="stylesheet" href="admin-cn.css">
+</head>
+<body>
+<header class="cn-header">
+  <a class="cn-brand" href="/#home">{{name}}</a>
+  <strong>合规管理</strong>
+  <nav class="cn-header-links"><a href="/admin">社区审核</a><a href="/#home">返回琴房</a></nav>
+</header>
+<main id="cn-main" class="cn-main" aria-busy="true">
+  <p id="cn-status" class="cn-status" role="status">正在读取…</p>
+
+  <section class="cn-card" aria-labelledby="cn-overview-title">
+    <h2 id="cn-overview-title">概况</h2>
+    <dl id="cn-counts" class="cn-counts"></dl>
+    <p class="cn-help">帖子和评论都先审后发：提交后先经关键词和内容安全服务检查，再由管理员在“社区审核”里人工通过。</p>
+  </section>
+
+  <section class="cn-card" aria-labelledby="cn-safety-title">
+    <h2 id="cn-safety-title">内容检查</h2>
+    <dl id="cn-safety" class="cn-pairs"></dl>
+    <label class="cn-field" for="cn-keyword-text">试一段文字，看会不会被关键词拦下</label>
+    <textarea id="cn-keyword-text" rows="3" maxlength="5000" placeholder="例如：想学琴请加我微信"></textarea>
+    <div class="cn-row"><button type="button" id="cn-keyword-test" class="cn-button">检查</button><span id="cn-keyword-result" class="cn-result" role="status"></span></div>
+  </section>
+
+  <section class="cn-card" aria-labelledby="cn-video-title">
+    <h2 id="cn-video-title">视频投稿</h2>
+    <p id="cn-video-state" class="cn-state"></p>
+    <p class="cn-help">用户上传视频并公开展示，通常需要《信息网络传播视听节目许可证》。没有许可证前请保持关闭：关闭时，上传入口和已发布的视频都不会显示。</p>
+    <label class="cn-check"><input type="checkbox" id="cn-license"> 已取得《信息网络传播视听节目许可证》，或已确认有合规的替代方案</label>
+    <div class="cn-row"><button type="button" id="cn-video-toggle" class="cn-button"></button><span id="cn-video-result" class="cn-result" role="status"></span></div>
+  </section>
+
+  <section class="cn-card" aria-labelledby="cn-moderation-title">
+    <h2 id="cn-moderation-title">机审记录</h2>
+    <p class="cn-help">最近 100 条。“建议复核”“服务出错”“未检查”的内容请在“社区审核”里重点看。</p>
+    <div class="cn-table-wrap"><table class="cn-table"><thead><tr><th>时间</th><th>类型</th><th>内容</th><th>机审结果</th><th>标签</th><th>当前状态</th></tr></thead><tbody id="cn-moderation"></tbody></table></div>
+  </section>
+
+  <section class="cn-card" aria-labelledby="cn-logs-title">
+    <h2 id="cn-logs-title">网络日志查询</h2>
+    <p id="cn-logs-help" class="cn-help"></p>
+    <form id="cn-logs-form" class="cn-form">
+      <label>手机号<input name="phone" inputmode="numeric" autocomplete="off" maxlength="20"></label>
+      <label>账号编号<input name="account" autocomplete="off" maxlength="80"></label>
+      <label>IP 地址<input name="ip" autocomplete="off" maxlength="64"></label>
+      <label>类型<select name="kind">
+        <option value="">全部</option><option value="api">接口访问</option><option value="register">注册</option><option value="login">登录</option><option value="logout">退出</option>
+        <option value="age-declared">确认年龄段</option><option value="content-blocked">内容被拦截</option><option value="block">屏蔽用户</option><option value="unblock">解除屏蔽</option>
+        <option value="export">导出数据</option><option value="deletion-requested">申请注销</option><option value="deletion-cancelled">撤销注销</option><option value="account-purged">账号已删除</option>
+        <option value="cn-setting">合规设置</option><option value="log-query">日志查询</option><option value="safety-error">内容安全服务出错</option>
+      </select></label>
+      <label>开始日期<input type="date" name="from"></label>
+      <label>结束日期<input type="date" name="to"></label>
+      <div class="cn-row"><button type="submit" class="cn-button">查询</button><button type="button" id="cn-logs-csv" class="cn-button secondary">导出 CSV</button><span id="cn-logs-result" class="cn-result" role="status"></span></div>
+    </form>
+    <div class="cn-table-wrap"><table class="cn-table"><thead><tr><th>北京时间</th><th>类型</th><th>账号</th><th>IP</th><th>请求</th><th>状态</th><th>详情</th></tr></thead><tbody id="cn-logs"></tbody></table></div>
+  </section>
+</main>
+<script src="admin-cn.js"></script>
+</body>
+</html>

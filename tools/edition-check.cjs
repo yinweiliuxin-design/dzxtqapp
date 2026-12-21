@@ -163,9 +163,27 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     await p.fill('#phone',phone);await p.fill('#captcha',latestCaptcha());await p.check('#agree');
     await p.click('#send');await p.waitForFunction(()=>/验证码已发送/.test(document.querySelector('#status').textContent));
     await p.fill('#code',app.sms.outbox.at(-1).code);await p.click('#submit');
+    if(age==='existing')return;
     await p.waitForSelector('#step-age:not([hidden])');
-    if(age){await p.check(`input[name=age][value=${age}]`);await p.click('#age-submit');}
+    if(age){await p.check(`input[name=age][value=${age}]`);if(age==='child')await p.check('#guardian');await p.click('#age-submit');}
   }
+  /* A fresh visitor: agree to the privacy policy, pick the violin, sign in with the given phone, back in the app. */
+  async function enterAs(phone,age){
+    const w=await newPage();
+    await w.goto(origin+'/',{waitUntil:'domcontentloaded'});
+    await w.waitForSelector('#sve-consent');await w.click('#sve-consent [data-sve-choice="0"]');
+    await w.waitForSelector('#startup-layer',{timeout:10000});await w.click('[data-action="skip-startup"]');await wait(900);
+    await w.locator('[data-action="choose-instrument"]').first().click();await w.click('[data-action="commit-instrument"]');
+    await w.waitForSelector('.sv-account-dialog[open] .sv-account-site',{timeout:10000});
+    await w.click('.sv-account-dialog .sv-account-site');await w.waitForURL(/\/login\.html/);
+    await signIn(w,phone,age);await w.waitForURL(u=>!u.pathname.endsWith('login.html'),{timeout:10000});
+    const skip=w.locator('[data-action="skip-startup"]');if(await skip.isVisible().catch(()=>false)){await skip.click();await wait(900);}
+    for(let i=0;i<4&&await w.locator('.tutorial-layer,.sv-account-dialog[open]').count();i++){await w.keyboard.press('Escape');await wait(400);}
+    return w;
+  }
+  const feedText=w=>w.evaluate(()=>document.querySelector('#main').textContent);
+  const notice=w=>w.evaluate(()=>[...document.querySelectorAll('dialog[open] [data-svc-dialog-message],.svc-message')].map(e=>e.textContent).join(' '));
+  let admin=null;
   const p=await newPage();
   await step('国内服务端：同意隐私政策后进入完整模式，并请你选择是否登录',async()=>{
     await p.goto(origin+'/',{waitUntil:'domcontentloaded'});
@@ -229,17 +247,84 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     return {authenticated:session};
   });
   await step('后台：未登录跳到登录页；白名单手机号登录后能打开，普通账号不能',async()=>{
-    const a=await newPage();
+    const a=admin=await newPage();
     await a.goto(origin+'/admin');await a.waitForURL(/\/login\.html\?return_to=%2Fadmin/);
     await signIn(a,ADMIN,'adult');await a.waitForURL(u=>u.pathname==='/admin',{timeout:10000});
     await a.waitForLoadState('networkidle');const title=await a.title();ok(title.includes('管理'),'后台标题：'+title);
     await shot(a,'server-admin');
     const anonymous=await p.evaluate(async()=>{const page=await fetch('/admin.html'),script=await fetch('/admin.js');return {page:new URL(page.url).pathname,script:script.status};});
     ok(anonymous.page==='/login.html'&&anonymous.script===401,'未登录访问后台：'+JSON.stringify(anonymous));
-    await a.goto(origin+'/auth/signout?return_to=%2F');const user=await newPage();await user.goto(origin+'/login.html?return_to=%2Fadmin');await signIn(user,'13800138001','adult');
+    const user=await newPage();await user.goto(origin+'/login.html?return_to=%2Fadmin');await signIn(user,'13800138001','adult');
     await user.waitForURL(u=>u.pathname==='/admin',{timeout:10000});const denied=(await user.textContent('body')).trim();ok(/不是管理员/.test(denied),'普通账号打开后台：'+denied.slice(0,60));
-    await a.context().close();await user.context().close();
+    await user.context().close();
     return {title,anonymous,user:denied};
+  });
+  let author;
+  await step('社区：发帖先过关键词检查，再进入人工审核；视频投稿关闭时没有上传入口',async()=>{
+    const w=author=await enterAs('13800138002','adult');
+    await go(w,'community');await w.waitForSelector('[data-svc-action="new"]',{timeout:10000});
+    ok(await w.locator('[data-svc-action="tab"][data-tab="clips"]').count()===0,'视频关闭时仍有短视频标签');
+    await w.click('[data-svc-action="new"]');await w.waitForSelector('dialog[open] [data-svc-field="title"]');
+    ok(await w.locator('dialog[open] [data-svc-field="video"]').count()===0,'视频关闭时仍有上传视频入口');
+    await w.fill('dialog[open] [data-svc-field="title"]','今天的长弓');await w.fill('dialog[open] [data-svc-field="text"]','想要这首的谱子，请加 微 信 找我。');await w.check('dialog[open] [data-svc-field="rights"]');
+    await w.click('dialog[open] [data-svc-action="submit"]');await w.waitForFunction(()=>/不允许发布/.test(document.querySelector('dialog[open] [data-svc-dialog-message]')?.textContent||''),null,{timeout:10000});
+    const refused=await notice(w);await shot(w,'server-community-keyword');
+    await w.fill('dialog[open] [data-svc-field="text"]','今天练了 D 弦长弓四拍，音色比昨天稳。');await w.check('dialog[open] [data-svc-field="rights"]');
+    await w.click('dialog[open] [data-svc-action="submit"]');
+    let status='';for(let i=0;i<20&&status!=='pending';i++){await wait(500);status=await w.evaluate(async()=>((await (await fetch('/api/community/state')).json()).mine||[]).find(x=>x.title==='今天的长弓')?.status||'');}
+    ok(status==='pending','提交后状态：'+status);
+    return {refused:refused.trim().slice(0,40),status};
+  });
+  await step('合规管理页：机审记录、日志按手机号查询、视频开关需要确认许可证',async()=>{
+    const a=admin;await a.goto(origin+'/admin-cn.html');await a.waitForSelector('#cn-main[aria-busy="false"]',{timeout:10000});
+    ok(/已关闭/.test(await a.textContent('#cn-video-state')),'视频默认不是关闭');
+    const rows=await a.textContent('#cn-moderation');ok(rows.includes('今天的长弓'),'机审记录里没有刚提交的帖子：'+rows.slice(0,80));
+    await a.fill('#cn-keyword-text','兼职刷单日结');await a.click('#cn-keyword-test');await a.waitForFunction(()=>/命中/.test(document.querySelector('#cn-keyword-result').textContent));
+    await a.fill('#cn-logs-form [name=phone]','13800138002');await a.click('#cn-logs-form button[type=submit]');
+    await a.waitForFunction(()=>/共 \d+ 条/.test(document.querySelector('#cn-logs-result').textContent),null,{timeout:10000});
+    const found=await a.textContent('#cn-logs-result');ok(!/共 0 条/.test(found),'按手机号没有查到日志：'+found);
+    await a.click('#cn-video-toggle');ok(/许可证/.test(await a.textContent('#cn-video-result')),'没勾选许可证也能开启');
+    await shot(a,'server-admin-cn');await a.screenshot({path:shots?path.join(shots,'server-admin-cn-full.png'):path.join(os.tmpdir(),'cn-admin-full.png'),fullPage:true});
+    return {logs:found.trim(),moderation:rows.includes('未检查')?'未检查（未接入内容安全服务）':'有记录'};
+  });
+  await step('管理员审核通过后公开；其他用户可以屏蔽作者，并在“账号与数据”里解除',async()=>{
+    const approved=await admin.evaluate(async()=>{const s=await (await fetch('/api/admin/state')).json();const post=s.posts.find(x=>x.title==='今天的长弓');const r=await fetch('/api/admin/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'moderate',targetType:'post',id:post.id,version:post.version,action:'approve'})});return (await r.json()).result?.status;});
+    ok(approved==='published','审核结果：'+approved);
+    const r=await enterAs('13800138003','adult');
+    await go(r,'community');await r.waitForFunction(()=>document.querySelector('#main').textContent.includes('今天的长弓'),null,{timeout:10000});
+    await r.locator('.svc-post',{hasText:'今天的长弓'}).locator('[data-svc-action="block-author"]').click();
+    await r.waitForSelector('dialog[open] [data-svc-action="confirm-block"]');ok(/不会收到通知/.test(await r.textContent('dialog[open]')),'屏蔽说明不完整');await shot(r,'server-block-confirm');
+    await r.click('dialog[open] [data-svc-action="confirm-block"]');await r.waitForFunction(()=>!document.querySelector('dialog[open]')&&!document.querySelector('#main').textContent.includes('今天的长弓'),null,{timeout:10000});
+    const done=await notice(r);ok(/已屏蔽/.test(done),'屏蔽后提示：'+done);await shot(r,'server-blocked-feed');
+    await go(r,'profile');await r.waitForSelector('[data-sve-action="account-unblock"]',{timeout:10000});
+    await r.locator('.sve-blocks').scrollIntoViewIfNeeded();await shot(r,'server-blocked-list');
+    await r.click('[data-sve-action="account-unblock"]');await r.waitForFunction(()=>/已解除屏蔽/.test(document.querySelector('[data-sve-account]').textContent));
+    await go(r,'community');await r.click('[data-svc-action="refresh"]');await r.waitForFunction(()=>document.querySelector('#main').textContent.includes('今天的长弓'),null,{timeout:10000});
+    await r.context().close();
+    return {approved,blocked:done.trim().slice(0,30)};
+  });
+  await step('未满 14 周岁：社区只能浏览，显示原因，不能提交',async()=>{
+    const c=await enterAs('13800138004','child');
+    await go(c,'community');await c.waitForFunction(()=>/未满 14 周岁的用户只能浏览社区/.test(document.querySelector('#main').textContent),null,{timeout:10000});
+    ok((await feedText(c)).includes('今天的长弓'),'不能浏览已发布的帖子');
+    await shot(c,'server-community-child');
+    await c.click('[data-svc-action="new"]');await c.waitForSelector('dialog[open] [data-svc-action="submit"]');
+    ok(await c.locator('dialog[open] [data-svc-action="submit"]').isDisabled(),'仍可提交');
+    const like=await c.locator('.svc-post [data-svc-action="like"]').first().isDisabled();ok(like,'仍可点赞');
+    const api=await c.evaluate(async()=>{const r=await fetch('/api/community/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'profile-save',name:'小琴手'})});return (await r.json()).error?.code;});
+    ok(api==='MINOR_READ_ONLY','服务端没有拦住：'+api);
+    await c.context().close();
+    return {banner:'未满 14 周岁的用户只能浏览社区。',api};
+  });
+  await step('视频投稿：管理员确认许可证后开启，社区出现上传入口；关闭后又隐藏',async()=>{
+    const a=admin;await a.check('#cn-license');await a.click('#cn-video-toggle');await a.waitForFunction(()=>/已开启/.test(document.querySelector('#cn-video-state').textContent));
+    const w=author;await go(w,'community');await w.click('[data-svc-action="refresh"]');await w.waitForSelector('[data-svc-action="tab"][data-tab="clips"]',{timeout:10000});
+    await w.click('[data-svc-action="new"]');const shown=await w.locator('dialog[open] [data-svc-field="video"]').count();ok(shown===1,'开启后没有上传视频入口');
+    await w.keyboard.press('Escape');
+    await a.click('#cn-video-toggle');await a.waitForFunction(()=>/已关闭/.test(document.querySelector('#cn-video-state').textContent));
+    const closed=await w.evaluate(async()=>(await (await fetch('/api/community/state')).json()).settings.videoUploadsEnabled);ok(closed===false,'关闭后仍开放');
+    await w.context().close();await a.context().close();
+    return {opened:true,closed:true};
   });
   await step('国内服务端部分没有页面报错或安全策略拦截',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
   await new Promise(r=>srv.close(r));app.close();fs.rmSync(data,{recursive:true,force:true});

@@ -17,12 +17,16 @@ import { createAuth, AuthError, safeReturnPath } from './auth.mjs';
 import { createSms } from './sms.mjs';
 import { fileBucket, s3Bucket } from './storage.mjs';
 import { loadConfig } from './config.mjs';
+import { createKeywordList, createSafety } from './moderation.mjs';
+import { createCommunityGuard } from './community-cn.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.apk':'application/vnd.android.package-archive'};
 export const CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'";
 const BASE_HEADERS={'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()','X-Frame-Options':'SAMEORIGIN'};
-const ADMIN_FILES=new Set(['/admin.html','/admin.js','/admin.css']);
+const ADMIN_FILES=new Set(['/admin.html','/admin.js','/admin.css','/admin-cn.html','/admin-cn.js','/admin-cn.css']);
+/* Shared API responses that carry a community state, and which view of it each one is. */
+const STATE_SCOPES={'/api/community/state':'user','/api/community/public':'public','/api/community/action':'user','/api/admin/state':'admin','/api/admin/action':'admin'};
 
 export function loadSources(staticDir){
   const box={window:{}};vm.runInNewContext(fs.readFileSync(path.join(staticDir,'seed.js'),'utf8'),box,{timeout:2000});
@@ -65,10 +69,11 @@ function createStatic(root){
     if(decoded===null||/[\\\u0000-\u001f\u007f]/.test(decoded)||decoded.split('/').some(part=>part.startsWith('.')))return send(res,404,'Not found',{'Content-Type':'text/plain; charset=utf-8'});
     if(decoded==='/')decoded='/index.html';
     if(decoded==='/admin'||decoded==='/admin/')decoded='/admin.html';
+    if(decoded==='/admin-cn'||decoded==='/admin-cn/')decoded='/admin-cn.html';
     const headers={};
     if(ADMIN_FILES.has(decoded)){
       headers['Cache-Control']='private, no-store';
-      if(!account){if(decoded==='/admin.html')return send(res,302,null,{Location:'/login.html?return_to=%2Fadmin','Cache-Control':'no-store'});return send(res,401,'Administrator sign-in required.',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});}
+      if(!account){if(decoded.endsWith('.html'))return send(res,302,null,{Location:'/login.html?return_to='+encodeURIComponent(decoded==='/admin.html'?'/admin':decoded),'Cache-Control':'no-store'});return send(res,401,'Administrator sign-in required.',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});}
       if(!account.isAdmin)return send(res,403,'该账号不是管理员。',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     }
     const file=path.join(base,decoded);if(!file.startsWith(base+path.sep))return send(res,404,'Not found',{'Content-Type':'text/plain; charset=utf-8'});
@@ -103,12 +108,17 @@ export async function createApp(config,overrides={}){
   const sms=overrides.sms||createSms(config.sms,{log:message=>console.log(message)});
   const bucket=overrides.bucket||(config.storage.kind==='s3'?s3Bucket(config.storage):fileBucket(config.storage.dir));
   const auth=createAuth({db,config,sms,bucket,now:overrides.now});
+  const keywords=createKeywordList(config.keywordsFile,{now:overrides.now});
+  const safety=overrides.safety||createSafety(config.safety,{now:overrides.now,log:entry=>auth.log(entry)});
+  const guard=createCommunityGuard({db,config,auth,bucket,keywords,safety,now:overrides.now});
   const sources=loadSources(config.staticDir),serveStatic=createStatic(config.staticDir);
   const captchaAnswers=overrides.testHooks?new Map():null;
 
-  async function proxy(req,res,url,account){
-    if(account?.deletion&&!['GET','HEAD'].includes(req.method))
+  async function proxy(req,res,url,account,ip){
+    const pathname=url.pathname,write=!['GET','HEAD'].includes(req.method);
+    if(account?.deletion&&write)
       return sendJson(res,403,{ok:false,error:{code:'ACCOUNT_DELETION_PENDING',message:'账号正在注销冷静期。撤销注销后才能继续提交内容。'}});
+    guard.gate(req.method,pathname,account);
     const headers=new Headers();
     for(const [name,value] of Object.entries(req.headers)){
       if(name.startsWith('oai-')||['cookie','host','connection','keep-alive','transfer-encoding','upgrade','expect'].includes(name))continue;
@@ -116,13 +126,28 @@ export async function createApp(config,overrides={}){
     }
     if(account)headers.set('oai-authenticated-user-id',account.id);
     const init={method:req.method,headers};
-    if(!['GET','HEAD'].includes(req.method)){init.body=Readable.toWeb(req);init.duplex='half';}
+    let afterAction=null;
+    if(pathname==='/api/community/action'&&req.method==='POST'&&account){
+      // Community actions are read here first so the mainland rules can run, then passed on unchanged.
+      const body=await readJson(req,32768);
+      // A request from another site is refused by the shared API's origin check; skip the paid checks for it.
+      if(req.headers.origin===config.publicOrigin)afterAction=await guard.beforeAction(account,body,ip);
+      headers.delete('content-length');init.body=JSON.stringify(body);
+    }else if(write){init.body=Readable.toWeb(req);init.duplex='half';}
     const env={DB:db,BUCKET:bucket,ADMIN_USER_IDS:JSON.stringify([account?.isAdmin?account.id:'cn-no-admin']),...sources};
     let response=await handleAPI(new Request(url.href,init),env);
     if(!response)return sendJson(res,404,{ok:false,error:{code:'NOT_FOUND',message:'API 路由不存在。'}});
     if(response.status===401&&/json/.test(response.headers.get('content-type')||'')){
       const text=(await response.text()).replaceAll('/signin-with-chatgpt?return_to=','/login.html?return_to=');
       response=new Response(text,{status:401,headers:response.headers});
+    }
+    const scope=STATE_SCOPES[pathname];
+    if(scope&&response.ok&&/json/.test(response.headers.get('content-type')||'')){
+      const data=await response.json(),view=scope==='user'&&!account?'public':scope;
+      if(data.state)guard.rewriteState(account,data.state,view);else guard.rewriteState(account,data,view);
+      if(afterAction)afterAction(data);
+      const text=JSON.stringify(data),out={};response.headers.forEach((value,name)=>{if(!['content-encoding','content-length'].includes(name))out[name]=value;});
+      return send(res,response.status,text,out);
     }
     const out={...BASE_HEADERS};response.headers.forEach((value,name)=>{if(name!=='content-encoding')out[name]=value;});
     res.writeHead(response.status,out);
@@ -141,7 +166,11 @@ export async function createApp(config,overrides={}){
         const result=await auth.route({method:req.method,pathname,headers:req.headers,ip,account,readJson:()=>readJson(req)});
         if(captchaAnswers&&result.captchaAnswer)captchaAnswers.set(result.body.id,result.captchaAnswer);
         sendJson(res,200,result.body,{...(result.headers||{}),...(result.setCookie?{'Set-Cookie':result.setCookie}:{})});
-      }else if(api)await proxy(req,res,url,account);
+      }else if(pathname==='/api/community/blocks'||pathname.startsWith('/api/cn-admin/')){
+        const result=await guard.route({method:req.method,pathname,url:url.href,headers:req.headers,ip,account,readJson:()=>readJson(req)});
+        if(result.raw!==undefined)send(res,200,result.raw,{'Cache-Control':'private, no-store',...result.headers});
+        else sendJson(res,200,result.body,result.headers||{});
+      }else if(api)await proxy(req,res,url,account,ip);
       else if(pathname==='/auth/signout'){
         const back=safeReturnPath(url.searchParams.get('return_to')||'/'),site=req.headers['sec-fetch-site'];
         if(req.method!=='GET')send(res,405,'Method not allowed',{Allow:'GET'});
@@ -156,7 +185,7 @@ export async function createApp(config,overrides={}){
       if(api)auth.log({kind:'api',accountId:account?.id,ip,method:req.method,path:pathname,status:res.statusCode});
     }
   }
-  return {handle,auth,db,sms,bucket,config,captchaAnswers,sweep:()=>auth.sweep(),close(){db.close();}};
+  return {handle,auth,guard,keywords,safety,db,sms,bucket,config,captchaAnswers,sweep:()=>auth.sweep(),close(){db.close();}};
 }
 
 export async function start(config=loadConfig()){
@@ -166,7 +195,7 @@ export async function start(config=loadConfig()){
   await new Promise(resolve=>server.listen(config.port,config.host,resolve));
   const sweep=async()=>{try{const r=await app.sweep();if(r.purged||r.logs)console.log('定时清理',JSON.stringify(r));}catch(error){console.error('定时清理失败',error);}};
   await sweep();const timer=setInterval(sweep,3600000);timer.unref();
-  console.log(JSON.stringify({server:`http://${config.host}:${config.port}`,publicOrigin:config.publicOrigin,staticDir:config.staticDir,dataDir:config.dataDir,sms:app.sms.provider||'未配置',storage:app.bucket.kind,admins:config.adminPhones.length,dev:config.dev}));
+  console.log(JSON.stringify({server:`http://${config.host}:${config.port}`,publicOrigin:config.publicOrigin,staticDir:config.staticDir,dataDir:config.dataDir,sms:app.sms.provider||'未配置',storage:app.bucket.kind,contentSafety:app.safety.provider||'未接入（只用关键词和人工审核）',keywords:app.keywords.info().count,admins:config.adminPhones.length,dev:config.dev}));
   const stop=()=>server.close(()=>{app.close();process.exit(0);});
   process.on('SIGTERM',stop);process.on('SIGINT',stop);
   return {server,app};

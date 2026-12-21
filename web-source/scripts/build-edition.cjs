@@ -51,6 +51,11 @@ if(loginPages.length)for(const name of ['admin.js','preset-cloud.js']){
   fs.writeFileSync(file,text.replaceAll('/signin-with-chatgpt?return_to=','/login.html?return_to='));
 }
 
+/* Compliance tools for administrators (mainland server only; the server limits them to admin phones). */
+const adminPages=['admin-cn.html','admin-cn.js','admin-cn.css'].filter(file=>fs.existsSync(path.join(editionDir,file)));
+if(adminPages.length&&adminPages.length!==3)throw Error('admin-cn.html, admin-cn.js and admin-cn.css go together');
+for(const file of adminPages){const text=fs.readFileSync(path.join(editionDir,file),'utf8');fs.writeFileSync(path.join(out,file),file.endsWith('.html')?fill(text):text);}
+
 /* App pages: name, edition styles after the theme, edition scripts before the app scripts. */
 const v=release.assetsVersion;
 for(const name of ['index.html','client.html']){
@@ -80,5 +85,5 @@ sw=sw.replace("PREFIX='smartvio-static-v1-'",`PREFIX='smartvio-${id}-static-v1-'
 fs.writeFileSync(swFile,sw);
 
 const missing=Object.entries({...Object.fromEntries(Object.entries(config.operator||{}).map(([k,v])=>['operator.'+k,v])),...Object.fromEntries(Object.entries(config.filings||{}).filter(([k])=>k!=='miniProgram'&&k!=='psbCode').map(([k,v])=>['filings.'+k,v])),...Object.fromEntries(Object.entries(config.providers||{}).map(([k,v])=>['providers.'+k,v]))}).filter(([,v])=>!v).map(([k])=>k);
-console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length+loginPages.length,unfilled:missing}));
+console.log(JSON.stringify({edition:id,out,release:release.label,assetsVersion:v,files:extra.length+loginPages.length+adminPages.length,unfilled:missing}));
 if(missing.length)console.warn('上线前需要在 editions/'+id+'/edition.json 填写：'+missing.join('、'));

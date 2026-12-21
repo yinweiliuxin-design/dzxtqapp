@@ -35,6 +35,8 @@ export function loadConfig(env=process.env){
   if(provider&&!['aliyun','tencent','console'].includes(provider))throw Error('SV_CN_SMS_PROVIDER 只能是 aliyun、tencent 或 console');
   if(provider==='console'&&!dev)throw Error('console 短信只能在 SV_CN_DEV=1 时使用');
   const storage=env.SV_CN_STORAGE||'file';
+  const safety=env.SV_CN_SAFETY_PROVIDER||'';
+  if(safety&&!['tencent','aliyun'].includes(safety))throw Error('SV_CN_SAFETY_PROVIDER 只能是 tencent 或 aliyun');
   if(!['file','s3'].includes(storage))throw Error('SV_CN_STORAGE 只能是 file 或 s3');
   return {
     dev,staticDir,dataDir,port,host:env.SV_CN_HOST||'127.0.0.1',publicOrigin,secret,
@@ -51,6 +53,13 @@ export function loadConfig(env=process.env){
       secretId:env.SV_CN_SMS_SECRET_ID,secretKey:env.SV_CN_SMS_SECRET_KEY,sdkAppId:env.SV_CN_SMS_SDK_APP_ID,
       signName:env.SV_CN_SMS_SIGN_NAME,templateCode:env.SV_CN_SMS_TEMPLATE_CODE,templateId:env.SV_CN_SMS_TEMPLATE_ID,
       templateParam:env.SV_CN_SMS_TEMPLATE_PARAM,minutesParam:env.SV_CN_SMS_MINUTES_PARAM==='1',region:env.SV_CN_SMS_REGION,
+    },
+    keywordsFile:path.resolve(env.SV_CN_KEYWORDS_FILE||path.join(here,'keywords.txt')),
+    safety:{
+      provider:safety,
+      secretId:env.SV_CN_SAFETY_SECRET_ID,secretKey:env.SV_CN_SAFETY_SECRET_KEY,
+      accessKeyId:env.SV_CN_SAFETY_ACCESS_KEY_ID,accessKeySecret:env.SV_CN_SAFETY_ACCESS_KEY_SECRET,
+      region:env.SV_CN_SAFETY_REGION,bizType:env.SV_CN_SAFETY_BIZ_TYPE,service:env.SV_CN_SAFETY_SERVICE,endpoint:env.SV_CN_SAFETY_ENDPOINT,
     },
     storage:{
       kind:storage,dir:path.join(dataDir,'media'),

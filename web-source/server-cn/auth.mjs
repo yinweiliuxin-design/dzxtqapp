@@ -179,6 +179,7 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
         reports:all('SELECT id,target_type,target_id,reason,status,resolution,created_at FROM community_reports WHERE user_id=? ORDER BY created_at'),
         images:all('SELECT id,mime,size,created_at FROM community_media WHERE user_id=? ORDER BY created_at'),
         videos:all('SELECT id,mime,size,duration_ms,width,height,state,created_at FROM community_videos WHERE user_id=? ORDER BY created_at'),
+        blockedUsers:all('SELECT u.name,b.created_at FROM cn_blocks b LEFT JOIN community_users u ON u.id=b.blocked_id WHERE b.user_id=? ORDER BY b.created_at'),
       },
       presets:presets?{items:parse(presets.presets_json),updatedAt:presets.updated_at}:null,
       lessonProgress:all('SELECT lesson_id,progress_json,updated_at FROM lesson_progress WHERE user_id=? ORDER BY lesson_id').map(p=>({lessonId:p.lesson_id,progress:parse(p.progress_json),updatedAt:p.updated_at})),
@@ -189,8 +190,10 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
 
   async function purgeAccount(id,reason='cooling-period-ended'){
     const keys=[...db.all('SELECT object_key FROM community_media WHERE user_id=?',id),...db.all('SELECT object_key FROM community_videos WHERE user_id=?',id)].map(r=>r.object_key);
-    const posts='SELECT id FROM community_posts WHERE user_id=?';
+    const posts='SELECT id FROM community_posts WHERE user_id=?',phone=db.get('SELECT phone_hash FROM cn_accounts WHERE id=?',id)?.phone_hash;
     db.transaction(()=>{
+      db.run(`DELETE FROM cn_moderation WHERE (target_type='profile' AND target_id=?) OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (SELECT id FROM community_comments WHERE user_id=? OR post_id IN (${posts})))`,id,id,id,id);
+      db.run('DELETE FROM cn_blocks WHERE user_id=? OR blocked_id=?',id,id);
       db.run(`DELETE FROM community_reports WHERE user_id=? OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (SELECT id FROM community_comments WHERE user_id=? OR post_id IN (${posts})))`,id,id,id,id);
       db.run(`DELETE FROM community_likes WHERE user_id=? OR post_id IN (${posts})`,id,id);
       db.run(`DELETE FROM community_comments WHERE user_id=? OR post_id IN (${posts})`,id,id);
@@ -201,7 +204,9 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
     });
     let failed=0;
     for(const objectKey of keys){try{await bucket?.delete(objectKey);}catch(error){failed++;log({kind:'purge-object-failed',accountId:id,detail:objectKey+' '+error.message});}}
-    log({kind:'account-purged',accountId:id,detail:reason+(failed?` (${failed} 个文件待人工清理)`:'')});
+    // The keyed phone hash stays in this log entry for the log retention period, so a lawful request that names
+    // a phone number can still be matched to the network log after the account is gone.
+    log({kind:'account-purged',accountId:id,detail:reason+(failed?` (${failed} 个文件待人工清理)`:'')+(phone?' phone:'+phone:'')});
     return {objects:keys.length,failed};
   }
 
@@ -213,6 +218,9 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
     db.run('DELETE FROM cn_sms_codes WHERE expires_at<=?',iso(at));
     db.run('DELETE FROM cn_rate_events WHERE at<?',at-2*DAY);
     out.logs=Number(db.run('DELETE FROM cn_logs WHERE at<?',iso(at-config.logRetentionDays*DAY)).changes);
+    // Handled reports and machine-check results are kept for the same period as the network log.
+    try{out.reports=Number(db.run("DELETE FROM community_reports WHERE status<>'open' AND updated_at<?",iso(at-config.logRetentionDays*DAY)).changes);}catch{out.reports=0;}
+    try{db.run('DELETE FROM cn_moderation WHERE created_at<?',iso(at-config.logRetentionDays*DAY));}catch{}
     return out;
   }
 

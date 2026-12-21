@@ -133,8 +133,10 @@
     if(!s?.authenticated)return `<p class="help-text">未登录。登录后可以在社区发帖、评论，并在多台设备之间同步预设和课程进度。</p>${message}<div class="button-row"><a class="button primary small" href="/login.html?return_to=${here()}">手机号登录 / 注册</a></div>`;
     const a=s.account||{},d=a.deletion;
     const rows=[['手机号',E(s.user.displayName)],['年龄段',a.ageGroup?E(AGE_LABELS[a.ageGroup]||a.ageGroup):`未确认 · <a href="/login.html?return_to=${here()}">去确认</a>`]];
-    const note=d?`<p class="sve-account-warning" role="status">账号将在 ${E(day(d.purgeAfter))} 注销。到期前可以撤销；到期后账号、社区内容、预设和课程进度会被永久删除。</p>`:a.ageGroup==='child'?'<p class="help-text">未满 14 周岁的用户在社区只能浏览，不能发帖和评论。</p>':'';
-    return `<dl class="sve-filings">${rows.map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${note}${message}<div class="button-row"><button type="button" class="button secondary small" data-sve-action="account-export">导出我的数据</button><button type="button" class="button secondary small" data-sve-action="account-logout">退出登录</button>${d?'<button type="button" class="button primary small" data-sve-action="account-cancel-deletion">撤销注销</button>':'<button type="button" class="button secondary small sve-danger" data-sve-action="account-delete">注销账号</button>'}</div>`;
+    const note=d?`<p class="sve-account-warning" role="status">账号将在 ${E(day(d.purgeAfter))} 注销。到期前可以撤销；到期后账号、社区内容、预设和课程进度会被永久删除。</p>`:a.ageGroup==='child'?'<p class="help-text">未满 14 周岁的用户在社区只能浏览，不能发帖、评论和点赞。</p>':'';
+    const blocks=Array.isArray(account.blocks)?`<div class="sve-blocks"><h4>已屏蔽的用户</h4>${account.blocks.length?`<ul>${account.blocks.map(b=>`<li><span>${E(b.name)}</span><small>${E(day(b.createdAt))}</small><button type="button" class="button secondary small" data-sve-action="account-unblock" data-id="${E(b.id)}">解除屏蔽</button></li>`).join('')}</ul>`:'<p class="help-text">没有屏蔽任何人。在社区帖子或评论下点“屏蔽”，就不会再看到这位作者的内容。</p>'}</div>`:'';
+    const admin=a.isAdmin?'<div class="button-row sve-admin-links"><a class="button secondary small" href="/admin">社区审核</a><a class="button secondary small" href="/admin-cn.html">合规管理</a></div>':'';
+    return `<dl class="sve-filings">${rows.map(([k,v])=>`<div><dt>${E(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${note}${message}${blocks}${admin}<div class="button-row"><button type="button" class="button secondary small" data-sve-action="account-export">导出我的数据</button><button type="button" class="button secondary small" data-sve-action="account-logout">退出登录</button>${d?'<button type="button" class="button primary small" data-sve-action="account-cancel-deletion">撤销注销</button>':'<button type="button" class="button secondary small sve-danger" data-sve-action="account-delete">注销账号</button>'}</div>`;
   }
   function accountPanel(appMode){
     if(account.status==='idle'&&consentState()==='accepted'&&appMode!=='offline')loadAccount();
@@ -145,7 +147,12 @@
     if(accountLoad)return accountLoad;
     account={...account,status:'loading'};
     accountLoad=(async()=>{
-      try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw Error(String(r.status));account={status:'ready',data:await r.json(),message:''};}
+      try{
+        const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});if(!r.ok)throw Error(String(r.status));
+        const data=await r.json();let blocks=null;
+        if(data.authenticated)try{const b=await fetch('/api/community/blocks',{credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}});if(b.ok)blocks=(await b.json()).blocks;}catch{}
+        account={status:'ready',data,blocks,message:''};
+      }
       catch{account={status:'error',data:null,message:''};}
       finally{accountLoad=null;paintAccount();}
     })();
@@ -171,9 +178,10 @@
       if(action==='account-delete'){
         const ok=await dialog({id:'sve-delete-account',title:'注销账号',body:`<p>提交后进入 15 天冷静期。冷静期内账号不能发帖、评论或同步，可以随时撤销。</p><p>冷静期结束后，账号、手机号、社区发帖和评论、上传的图片和视频、云端预设和课程进度会被永久删除，无法恢复。本机的练习和录音不受影响。</p><p>注销前可以先“导出我的数据”。</p>`,buttons:[{label:'确认注销',value:true,primary:true,danger:true},{label:'取消',value:false}],dismiss:false});
         if(!ok)return;
-        account={status:'ready',data:await post('/api/auth/deletion',{action:'request'}),message:'已提交注销申请。'};paintAccount();return;
+        account={...account,status:'ready',data:await post('/api/auth/deletion',{action:'request'}),message:'已提交注销申请。'};paintAccount();return;
       }
-      if(action==='account-cancel-deletion'){account={status:'ready',data:await post('/api/auth/deletion',{action:'cancel'}),message:'已撤销注销，账号恢复正常。'};paintAccount();return;}
+      if(action==='account-unblock'){const data=await post('/api/community/blocks',{action:'unblock',id:button.dataset.id});account={...account,blocks:data.blocks,message:'已解除屏蔽。刷新社区后可以再看到对方的内容。'};paintAccount();return;}
+      if(action==='account-cancel-deletion'){account={...account,status:'ready',data:await post('/api/auth/deletion',{action:'cancel'}),message:'已撤销注销，账号恢复正常。'};paintAccount();return;}
     }catch(error){account={...account,message:error.message||'操作没有完成，请重试。'};paintAccount();}
     finally{button.disabled=false;}
   }

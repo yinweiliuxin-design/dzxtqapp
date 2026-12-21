@@ -139,3 +139,20 @@ test('account sheet understands the mainland phone sign-in without changing the 
   assert.match(edition,/consentState\(\)!=='accepted'\|\|appMode==='offline'/,'basic mode never contacts the account service');
   assert.match(read('dist/client.js'),/edition\.aboutPanel\(\{appMode:prefs\.appMode\}\)/);
 });
+
+test('community rules: the shared feed reacts to the mainland settings only when the server sends them',()=>{
+  const js=read('dist/community.js');
+  assert.match(js,/cloud\.settings\.readOnlyReason\|\|T\('postingDisabled'\)/,'under-14s see why they can only read');
+  assert.match(js,/\(cloud&&cloud\.settings\.videoUploadsEnabled===false\?'':'<label class="svc-file">'\+E\(T\('uploadVideo'\)\)/,'no video upload while video posts are closed');
+  assert.match(js,/k!=='clips'\|\|!\(cloud&&cloud\.settings\.videoUploadsEnabled===false\)/,'no short-video tab while video posts are closed');
+  assert.match(js,/cloud&&cloud\.settings\.blockingEnabled&&viewer\(\)\?button\(T\('block'\),'block-author'/,'block button only where the server offers blocking');
+  assert.match(js,/request\('\/api\/community\/blocks',\{method:'POST'/);
+  const copy=/block:\[('[^']*'),('[^']*'),('[^']*'),('[^']*')\]/.exec(js);assert.ok(copy,'block copy in four languages');
+  assert.doesNotMatch(read('worker/community.mjs'),/blockingEnabled|videoUploadsEnabled|readOnlyReason/,'the overseas API never sends these, so its feed is unchanged');
+  const edition=read('editions/cn/edition.js');
+  assert.ok(edition.includes('data-sve-action="account-unblock"'));assert.ok(edition.includes('href="/admin-cn.html"'));
+  const b=build();
+  for(const file of ['admin-cn.html','admin-cn.js','admin-cn.css'])assert.ok(b.has(file),file);
+  assert.ok(!b.read('admin-cn.html').includes('{{'),'placeholders filled');assert.doesNotMatch(b.read('admin-cn.html'),/<script>|onclick=/,'no inline script (the server CSP forbids it)');
+  assert.ok(!b.read('sw.js').includes('admin-cn'),'admin tools are not cached offline');
+});
