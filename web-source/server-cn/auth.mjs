@@ -1,6 +1,6 @@
 /* Phone-number accounts for the mainland China edition: graphic captcha, SMS code,
-   session cookie, age declaration, account deletion with a cooling-off period,
-   personal-data export and the access log. */
+   WeChat mini program phone sign-in with a one-time ticket, session cookie, age declaration,
+   account deletion with a cooling-off period, personal-data export and the access log. */
 import { createHash, createHmac, createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { captchaAnswer, captchaSvg } from './captcha.mjs';
 
@@ -12,6 +12,7 @@ export const LIMITS=Object.freeze({
   codeTtlMs:5*MINUTE,codeAttempts:5,captchaTtlMs:5*MINUTE,
   verifyFailuresPerPhonePerHour:10,verifyFailuresPerIpPerHour:30,
   exportsPerDay:5,
+  wechatPerIpPer10Min:20,ticketTtlMs:MINUTE,
 });
 export const AGE_GROUPS=Object.freeze(['adult','teen','child']);
 const PHONE=/^1[3-9]\d{9}$/;
@@ -35,7 +36,7 @@ export function safeReturnPath(value){
   return path.startsWith('/')&&!path.startsWith('//')&&!decoded.startsWith('//')&&!/[\\\u0000-\u001f\u007f]/.test(decoded)?path:'/';
 }
 
-export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog}){
+export function createAuth({db,config,sms,wechat=null,bucket,now=()=>Date.now(),log:writeLog}){
   const key=info=>Buffer.from(hkdfSync('sha256',config.secret,'silvio-cn-v1',info,32));
   const phoneKey=key('phone-lookup'),encKey=key('phone-encryption'),codeKey=key('one-time-codes');
   const phoneHash=phone=>createHmac('sha256',phoneKey).update(phone).digest('hex');
@@ -95,6 +96,7 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
   function configBody(){
     return {ok:true,schemaVersion:1,identityAuthority:'phone',optionalLogin:true,guest:{enabled:true,canBrowseCommunity:true,canPublishCommunity:false},
       providers:[{id:'phone',configured:sms.configured,available:sms.configured,status:sms.configured?'available':'unconfigured',signInPath}],
+      wechat:{configured:Boolean(wechat?.configured)},
       ageGroups:AGE_GROUPS,coolingDays:config.coolingDays,consentVersion:config.consentVersion,signInPath,signOutPath};
   }
 
@@ -152,16 +154,49 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
       fail(422,'CODE_INVALID','短信验证码不正确或已过期。');
     }
     db.run('DELETE FROM cn_sms_codes WHERE phone_hash=?',hash);
-    const at=iso(now());let created=false;
-    let account=db.get(`SELECT ${ACCOUNT_COLUMNS} FROM cn_accounts a WHERE a.phone_hash=?`,hash);
-    if(!account){
+    const {account,created}=signInPhone(phone,ip,'sms');
+    const setCookie=startSession(account.id);
+    return {body:{...sessionBody(account),created,needsAge:!account.ageGroup},setCookie};
+  }
+  /* Shared by SMS and WeChat sign-in: the phone number is already proven; find or create its account. */
+  function signInPhone(phone,ip,via){
+    const hash=phoneHash(phone),at=iso(now());let created=false;
+    const existing=db.get(`SELECT ${ACCOUNT_COLUMNS} FROM cn_accounts a WHERE a.phone_hash=?`,hash);
+    if(!existing){
       created=true;
       db.run('INSERT INTO cn_accounts (id,phone_hash,phone_enc,phone_masked,consent_version,created_at,last_login_at) VALUES (?,?,?,?,?,?,?)',randomUUID(),hash,encryptPhone(phone),maskPhone(phone),config.consentVersion,at,at);
-    }else db.run('UPDATE cn_accounts SET last_login_at=?,consent_version=? WHERE id=?',at,config.consentVersion,account.id);
-    account=accountView(db.get(`SELECT ${ACCOUNT_COLUMNS} FROM cn_accounts a WHERE a.phone_hash=?`,hash));
-    const setCookie=startSession(account.id);
-    log({kind:created?'register':'login',accountId:account.id,ip});
-    return {body:{...sessionBody(account),created,needsAge:!account.ageGroup},setCookie};
+    }else db.run('UPDATE cn_accounts SET last_login_at=?,consent_version=? WHERE id=?',at,config.consentVersion,existing.id);
+    const account=accountView(db.get(`SELECT ${ACCOUNT_COLUMNS} FROM cn_accounts a WHERE a.phone_hash=?`,hash));
+    log({kind:created?'register':'login',accountId:account.id,ip,detail:via==='sms'?'':via});
+    return {account,created};
+  }
+
+  /* WeChat mini program: phone-number button code -> account -> one-time ticket for the web-view. */
+  async function wechatPhone(body,ip){
+    if(body.agree!==true)fail(422,'AGREEMENT_REQUIRED','请先阅读并同意用户协议和隐私政策。');
+    if(typeof body.code!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(body.code))fail(422,'WECHAT_CODE_INVALID','微信授权已失效，请重新点击登录。');
+    if(!wechat?.configured)fail(503,'WECHAT_UNCONFIGURED','微信登录尚未开通，请使用短信验证码登录。');
+    limit([['wechat:ip:'+ip,10*MINUTE,LIMITS.wechatPerIpPer10Min],['wechat:all',DAY,config.wechatDailyLimit||5000,'今天的微信登录次数已达上限，请使用短信验证码登录。']]);
+    hit('wechat:ip:'+ip);hit('wechat:all');
+    let result;
+    try{result=await wechat.phoneNumber(body.code);}
+    catch(error){log({kind:'wechat-failed',ip,detail:String(error.detail||error.message).slice(0,200)});fail(error.code==='code'?422:502,error.code==='code'?'WECHAT_CODE_INVALID':'WECHAT_FAILED',error.message||'微信登录没有完成，请稍后再试。');}
+    const phone=result.countryCode==='86'?normalisePhone(result.phone):null;
+    if(!phone){log({kind:'wechat-failed',ip,detail:'unsupported number +'+String(result.countryCode).slice(0,4)});fail(422,'PHONE_UNSUPPORTED','目前只支持中国大陆手机号登录。');}
+    const {account,created}=signInPhone(phone,ip,'wechat');
+    const ticket=randomBytes(32).toString('base64url'),at=now();
+    db.run('INSERT INTO cn_login_tickets (ticket_hash,account_id,created_at,expires_at) VALUES (?,?,?,?)',sha256(ticket),account.id,iso(at),iso(at+LIMITS.ticketTtlMs));
+    return {ok:true,ticket,ticketPath:'/auth/ticket',expiresInSeconds:LIMITS.ticketTtlMs/1000,created,needsAge:!account.ageGroup};
+  }
+  /* Used once, within a minute. Returns the session cookie, or null when the ticket is unknown, used or expired. */
+  function redeemTicket(ticket,ip){
+    if(typeof ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(ticket))return null;
+    const hash=sha256(ticket),row=db.get('SELECT account_id,expires_at FROM cn_login_tickets WHERE ticket_hash=?',hash);
+    db.run('DELETE FROM cn_login_tickets WHERE ticket_hash=?',hash);
+    if(!row||Date.parse(row.expires_at)<=now()){log({kind:'ticket-invalid',ip});return null;}
+    const account=identifyById(row.account_id,null);
+    log({kind:'ticket-login',accountId:account.id,ip});
+    return {setCookie:startSession(account.id),needsAge:!account.ageGroup};
   }
 
   function exportData(account){
@@ -200,6 +235,7 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
       for(const table of ['community_posts','community_media','community_videos','user_preset_backups','lesson_progress'])db.run(`DELETE FROM ${table} WHERE user_id=?`,id);
       db.run('DELETE FROM community_users WHERE id=?',id);
       db.run('DELETE FROM cn_sessions WHERE account_id=?',id);
+      db.run('DELETE FROM cn_login_tickets WHERE account_id=?',id);
       db.run('DELETE FROM cn_accounts WHERE id=?',id);
     });
     let failed=0;
@@ -216,6 +252,7 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
     out.sessions=Number(db.run('DELETE FROM cn_sessions WHERE expires_at<=?',iso(at)).changes);
     db.run('DELETE FROM cn_captchas WHERE expires_at<=?',iso(at));
     db.run('DELETE FROM cn_sms_codes WHERE expires_at<=?',iso(at));
+    db.run('DELETE FROM cn_login_tickets WHERE expires_at<=?',iso(at));
     db.run('DELETE FROM cn_rate_events WHERE at<?',at-2*DAY);
     out.logs=Number(db.run('DELETE FROM cn_logs WHERE at<?',iso(at-config.logRetentionDays*DAY)).changes);
     // Handled reports and machine-check results are kept for the same period as the network log.
@@ -229,7 +266,8 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
   // ctx: {method, pathname, headers (lower-case), ip, account, readJson()}
   async function route(ctx){
     const {method,pathname,ip}=ctx;
-    if(method==='POST'){
+    // The WeChat route carries no cookie and is proven by WeChat's one-time code, so it has no page origin to check.
+    if(method==='POST'&&pathname!=='/api/auth/wechat/phone'){
       const origin=ctx.headers.origin;
       if(origin!==config.publicOrigin||ctx.headers['sec-fetch-site']==='cross-site')fail(403,'FORBIDDEN_ORIGIN','请从当前站点提交操作。');
     }
@@ -239,6 +277,7 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
       case '/api/auth/session':if(!get)break;return {body:sessionBody(ctx.account)};
       case '/api/auth/captcha':{if(!get)break;const c=newCaptcha(ip);return {body:{ok:true,id:c.id,image:c.image,expiresInSeconds:LIMITS.captchaTtlMs/1000},captchaAnswer:c.answer};}
       case '/api/auth/sms':if(method!=='POST')break;return {body:await sendCode(await ctx.readJson(),ip)};
+      case '/api/auth/wechat/phone':if(method!=='POST')break;return {body:await wechatPhone(await ctx.readJson(),ip)};
       case '/api/auth/verify':{if(method!=='POST')break;const r=verifyCode(await ctx.readJson(),ip);if(ctx.account)db.run('DELETE FROM cn_sessions WHERE token_hash=?',ctx.account.tokenHash);return {body:r.body,setCookie:r.setCookie};}
       case '/api/auth/age':{
         if(method!=='POST')break;const account=requireAccount(ctx.account),body=await ctx.readJson();
@@ -273,5 +312,5 @@ export function createAuth({db,config,sms,bucket,now=()=>Date.now(),log:writeLog
 
   function signOut(account,ip){if(account){db.run('DELETE FROM cn_sessions WHERE token_hash=?',account.tokenHash);log({kind:'logout',accountId:account.id,ip});}return clearCookie();}
 
-  return {route,identify,signOut,sweep,purgeAccount,log,phoneHash,decryptPhone,configBody,sessionBody,signInPath};
+  return {route,identify,signOut,redeemTicket,sweep,purgeAccount,log,phoneHash,decryptPhone,configBody,sessionBody,signInPath};
 }

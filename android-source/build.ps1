@@ -1,17 +1,43 @@
 [CmdletBinding()]
 param(
     [string]$ToolchainRoot = 'E:\codex\tools\android-iqoo11-20261025',
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\android-iqoo11-20261025'),
-    [string]$PrivateDirectory = (Join-Path $PSScriptRoot '..\..\.private\smartvio-android-test-signing'),
+    [string]$OutputDirectory = '',
+    [string]$PrivateDirectory = '',
     [string]$TemporaryRoot = 'E:\codex\Temp',
     [string]$NodeExecutable = 'node',
-    [string]$TestMainClass = 'com.smartvio.studio.test.NativePolicyTest'
+    [string]$TestMainClass = ''
 )
 
 # Windows PowerShell 7. No Gradle or global PATH changes are required.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+
+# What the finished APK must say about itself. android-source/ is the overseas test build; an edition build
+# made by web-source/scripts/build-shells.cjs (for example build/cn-shells/android/) carries a shell.json.
+$shell = [ordered]@{
+    edition = 'global'; packageName = 'com.smartvio.studio.test'; javaPackage = 'com.smartvio.studio.test'
+    versionName = '0.27.1'; versionCode = 2701; apkName = 'Silvio-V27-iQOO11-test.apk'; outputFolder = 'android-iqoo11-20261025'
+    signingFolder = 'smartvio-android-test-signing'; signingAlias = 'silvio-test'; keystoreFile = 'smartvio-test.p12'
+    signingName = 'CN=Silvio Local Test, OU=Test Builds, O=SmartVio, C=CN'; buildType = 'locally signed Android test build'
+    intendedDevice = 'iQOO 11 V2243A'; repositoryRoot = '..'
+}
+$shellFile = Join-Path $PSScriptRoot 'shell.json'
+if (Test-Path -LiteralPath $shellFile -PathType Leaf) {
+    $loaded = Get-Content -LiteralPath $shellFile -Raw -Encoding utf8 | ConvertFrom-Json
+    foreach ($property in $loaded.PSObject.Properties) { $shell[$property.Name] = $property.Value }
+}
+if ($shell.packageName -notmatch '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$' -or $shell.javaPackage -notmatch '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$') { throw 'shell.json: invalid package name' }
+if ($shell.versionName -notmatch '^\d+\.\d+\.\d+$' -or [int]$shell.versionCode -lt 1) { throw 'shell.json: invalid version' }
+foreach ($name in @('apkName', 'outputFolder', 'signingFolder', 'signingAlias', 'keystoreFile')) {
+    if ([string]$shell[$name] -notmatch '^[A-Za-z0-9._-]+$') { throw "shell.json: invalid $name" }
+}
+$repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $shell.repositoryRoot))
+# Signing keys live next to the repository, never inside it (see README: do not upload .private).
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repositoryRoot ('artifacts\' + $shell.outputFolder) }
+if (-not $PrivateDirectory) { $PrivateDirectory = Join-Path $repositoryRoot ('..\.private\' + $shell.signingFolder) }
+if (-not $TestMainClass) { $TestMainClass = $shell.javaPackage + '.NativePolicyTest' }
+$javaFolder = 'src\' + ($shell.javaPackage -replace '\.', '\')
 
 function Assert-EDirectory([string]$Path) {
     $resolved = [IO.Path]::GetFullPath($Path)
@@ -88,9 +114,9 @@ try {
 
     $tests = @(Get-ChildItem -LiteralPath (Join-Path $sourceRoot 'tests') -Filter '*.java' -Recurse -File)
     if ($tests.Count -eq 0) { throw 'JVM tests are required; tests/*.java is missing.' }
-    $policySource = Join-Path $sourceRoot 'src\com\smartvio\studio\test\NativePolicy.java'
+    $policySources = @((Join-Path $sourceRoot ($javaFolder + '\NativePolicy.java')), (Join-Path $sourceRoot ($javaFolder + '\Edition.java')))
     $testList = Join-Path $work 'test-sources.txt'
-    Write-JavaFileList $testList (@($policySource) + @($tests.FullName))
+    Write-JavaFileList $testList ($policySources + @($tests.FullName))
     $null = Invoke-CheckedTool 'Compile JVM tests' $tool.javac @('-J-Duser.language=en', '-J-Dfile.encoding=UTF-8', '--release', '11', '-encoding', 'UTF-8', '-d', $testClasses, ('@' + $testList))
     $testOutput = Invoke-CheckedTool 'Run JVM policy/export tests' $tool.java @(('-Djava.io.tmpdir=' + $work), '-ea', '-cp', $testClasses, $TestMainClass)
 
@@ -122,7 +148,7 @@ try {
     $null = Invoke-CheckedTool 'Align APK' $tool.zipalign @('-P', '16', '-f', '4', $unsignedApk, $alignedApk)
 
     New-Item -ItemType Directory -Force -Path $PrivateDirectory | Out-Null
-    $keystore = Join-Path $PrivateDirectory 'smartvio-test.p12'
+    $keystore = Join-Path $PrivateDirectory $shell.keystoreFile
     $passwordFile = Join-Path $PrivateDirectory 'password.dpapi.txt'
     $hasKey = Test-Path -LiteralPath $keystore -PathType Leaf
     $hasPassword = Test-Path -LiteralPath $passwordFile -PathType Leaf
@@ -138,7 +164,7 @@ try {
         $env:SMARTVIO_APK_SIGNING_PASSWORD = $secret
         $secret = $null
         [Array]::Clear($bytes, 0, $bytes.Length)
-        $null = Invoke-CheckedTool 'Create persistent local test signing certificate' $tool.keytool @('-genkeypair', '-keystore', $keystore, '-storetype', 'PKCS12', '-alias', 'silvio-test', '-keyalg', 'RSA', '-keysize', '3072', '-sigalg', 'SHA256withRSA', '-validity', '3650', '-dname', 'CN=Silvio Local Test, OU=Test Builds, O=SmartVio, C=CN', '-storepass:env', 'SMARTVIO_APK_SIGNING_PASSWORD', '-keypass:env', 'SMARTVIO_APK_SIGNING_PASSWORD', '-noprompt')
+        $null = Invoke-CheckedTool 'Create persistent local test signing certificate' $tool.keytool @('-genkeypair', '-keystore', $keystore, '-storetype', 'PKCS12', '-alias', $shell.signingAlias, '-keyalg', 'RSA', '-keysize', '3072', '-sigalg', 'SHA256withRSA', '-validity', '10950', '-dname', $shell.signingName, '-storepass:env', 'SMARTVIO_APK_SIGNING_PASSWORD', '-keypass:env', 'SMARTVIO_APK_SIGNING_PASSWORD', '-noprompt')
     } else {
         $secure = ConvertTo-SecureString -String ([IO.File]::ReadAllText($passwordFile))
         $credential = [Management.Automation.PSCredential]::new('local-signing', $secure)
@@ -146,14 +172,14 @@ try {
         $credential = $null
     }
 
-    $apk = Join-Path $OutputDirectory 'Silvio-V27-iQOO11-test.apk'
-    $signedTemp = Join-Path $work 'Silvio-V27-iQOO11-test.apk'
-    $null = Invoke-CheckedTool 'Sign test APK' $tool.java @('-jar', $tool.apksigner, 'sign', '--ks', $keystore, '--ks-key-alias', 'silvio-test', '--ks-pass', 'env:SMARTVIO_APK_SIGNING_PASSWORD', '--key-pass', 'env:SMARTVIO_APK_SIGNING_PASSWORD', '--v4-signing-enabled', 'false', '--out', $signedTemp, $alignedApk)
+    $apk = Join-Path $OutputDirectory $shell.apkName
+    $signedTemp = Join-Path $work $shell.apkName
+    $null = Invoke-CheckedTool 'Sign test APK' $tool.java @('-jar', $tool.apksigner, 'sign', '--ks', $keystore, '--ks-key-alias', $shell.signingAlias, '--ks-pass', 'env:SMARTVIO_APK_SIGNING_PASSWORD', '--key-pass', 'env:SMARTVIO_APK_SIGNING_PASSWORD', '--v4-signing-enabled', 'false', '--out', $signedTemp, $alignedApk)
     $signatureOutput = Invoke-CheckedTool 'Verify APK signature and certificate' $tool.java @('-jar', $tool.apksigner, 'verify', '--verbose', '--print-certs', $signedTemp)
     $alignmentOutput = Invoke-CheckedTool 'Verify 16KB-aware APK alignment' $tool.zipalign @('-c', '-P', '16', '-v', '4', $signedTemp)
     $badgingOutput = Invoke-CheckedTool 'Inspect package and SDK metadata' $tool.aapt @('dump', 'badging', $signedTemp)
     $permissionOutput = Invoke-CheckedTool 'Inspect APK permissions' $tool.aapt @('dump', 'permissions', $signedTemp)
-    if ($badgingOutput -notmatch "package: name='com.smartvio.studio.test' versionCode='2701' versionName='0.27.1'") { throw 'Unexpected application ID or version in compiled APK.' }
+    if ($badgingOutput -notmatch [regex]::Escape("package: name='$($shell.packageName)' versionCode='$($shell.versionCode)' versionName='$($shell.versionName)'")) { throw 'Unexpected application ID or version in compiled APK.' }
     if ($badgingOutput -notmatch "sdkVersion:'26'" -or $badgingOutput -notmatch "targetSdkVersion:'35'") { throw 'Unexpected SDK requirements in compiled APK.' }
     if ($signatureOutput -notmatch 'Verified using v2 scheme \(APK Signature Scheme v2\): true') { throw 'APK v2 signature verification failed.' }
     $certificate = [regex]::Match($signatureOutput, 'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)').Groups[1].Value.ToLower()
@@ -172,23 +198,23 @@ try {
     }
     Copy-Item -LiteralPath $signedTemp -Destination $apk -Force
     $result = [ordered]@{
-        schemaVersion=1; generatedAt=[DateTimeOffset]::Now.ToString('o'); status='passed'; buildType='locally signed Android test build'
-        packageName='com.smartvio.studio.test'; versionName='0.27.1'; versionCode=2701; minSdk=26; targetSdk=35; intendedDevice='iQOO 11 V2243A'
+        schemaVersion=1; generatedAt=[DateTimeOffset]::Now.ToString('o'); status='passed'; buildType=$shell.buildType; edition=$shell.edition
+        packageName=$shell.packageName; versionName=$shell.versionName; versionCode=[int]$shell.versionCode; minSdk=26; targetSdk=35; intendedDevice=$shell.intendedDevice
         artifact=[ordered]@{path=$apk; bytes=(Get-Item -LiteralPath $apk).Length; sha256=(Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLower(); entries=$apkEntries.Count}
         signing=[ordered]@{certificateSha256=$certificate; verification=$signatureOutput; privateKeyBackedUp=$false; passwordProtection='Windows DPAPI, current user'; passwordTransport='child-process environment variable'}
         checks=[ordered]@{jvmTests=$testOutput; javascriptBridgeTests=$bridgeTestOutput; zipAlignment=$alignmentOutput; badging=$badgingOutput; permissions=$permissionOutput; requiredApkEntries=$true}
         sourceFiles=$sourceManifest; toolchainRoot=$ToolchainRoot
-        limitations=@('No physical phone or emulator install test was performed by this build script.','Microphone, camera, media playback, exports and device-specific layouts require the requested iQOO phone acceptance test.','This is a persistent local test certificate, not an app-store production signing identity.','Building identical sources is supported; binary hashes can vary with build timestamps.')
+        limitations=@('No physical phone or emulator install test was performed by this build script.','Microphone, camera, media playback, exports and device-specific layouts require a phone acceptance test.','The signing certificate is the persistent local one in the private folder. Keep a safe backup: an app store accepts updates only with the same key.','Building identical sources is supported; binary hashes can vary with build timestamps.')
     }
     $jsonPath = Join-Path $OutputDirectory 'build-verification.json'
     $result | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $jsonPath -Encoding utf8
     @(
-        'Silvio V27 Android test build verification', ('Generated: ' + $result.generatedAt), ('APK: ' + $apk),
+        ($shell.buildType + ' verification'), ('Generated: ' + $result.generatedAt), ('APK: ' + $apk),
         ('APK SHA256: ' + $result.artifact.sha256), ('Certificate SHA256: ' + $certificate),
-        'Package: com.smartvio.studio.test; version 0.27.1 (2701); minSdk 26; targetSdk 35',
+        ('Package: ' + $shell.packageName + '; version ' + $shell.versionName + ' (' + $shell.versionCode + '); minSdk 26; targetSdk 35'),
         '', 'JVM tests:', $testOutput, '', 'JavaScript bridge tests:', $bridgeTestOutput, '', 'Signature verification:', $signatureOutput, '',
         'ZIP alignment:', $alignmentOutput, '', 'APK metadata:', $badgingOutput, '', 'Permissions:', $permissionOutput, '',
-        'Physical device validation: NOT PERFORMED. User requested this APK for actual testing.',
+        'Physical device validation: NOT PERFORMED. Install the APK on a phone for the acceptance test.',
         'Signing key and DPAPI password remain local and are excluded from source backup.'
     ) | Set-Content -LiteralPath (Join-Path $OutputDirectory 'build-verification.txt') -Encoding utf8
     Write-Host ('APK ready: ' + $apk)

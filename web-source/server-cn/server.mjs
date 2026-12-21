@@ -19,6 +19,7 @@ import { fileBucket, s3Bucket } from './storage.mjs';
 import { loadConfig } from './config.mjs';
 import { createKeywordList, createSafety } from './moderation.mjs';
 import { createCommunityGuard } from './community-cn.mjs';
+import { createWechat } from './wechat.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.apk':'application/vnd.android.package-archive'};
@@ -107,7 +108,8 @@ export async function createApp(config,overrides={}){
   migrate(db,{drizzleDir:path.join(here,'..','drizzle'),ownDir:path.join(here,'migrations')});
   const sms=overrides.sms||createSms(config.sms,{log:message=>console.log(message)});
   const bucket=overrides.bucket||(config.storage.kind==='s3'?s3Bucket(config.storage):fileBucket(config.storage.dir));
-  const auth=createAuth({db,config,sms,bucket,now:overrides.now});
+  const wechat=overrides.wechat||createWechat(config.wechat||{},{now:overrides.now});
+  const auth=createAuth({db,config,sms,wechat,bucket,now:overrides.now});
   const keywords=createKeywordList(config.keywordsFile,{now:overrides.now});
   const safety=overrides.safety||createSafety(config.safety,{now:overrides.now,log:entry=>auth.log(entry)});
   const guard=createCommunityGuard({db,config,auth,bucket,keywords,safety,now:overrides.now});
@@ -177,6 +179,23 @@ export async function createApp(config,overrides={}){
         else if(site&&site!=='same-origin'&&site!=='none')send(res,302,null,{Location:back,'Cache-Control':'no-store'});
         else send(res,302,null,{Location:back,'Cache-Control':'no-store','Set-Cookie':auth.signOut(account,ip)});
       }
+      else if(pathname==='/auth/ticket'){
+        // Opened by the WeChat mini program's web-view right after the phone-number sign-in.
+        if(req.method!=='GET')return send(res,405,'Method not allowed',{Allow:'GET'});
+        const back=new URL(safeReturnPath(url.searchParams.get('return_to')||'/'),config.publicOrigin);
+        // Only the mini program's web-view may use a ticket, so a ticket sent as a link cannot sign a browser in
+        // to someone else's account. WeChat puts "miniProgram" in that web-view's user agent.
+        const site=req.headers['sec-fetch-site'],fromWebView=/miniProgram/i.test(String(req.headers['user-agent']||''))&&(!site||site==='none'||site==='same-origin');
+        const result=fromWebView?auth.redeemTicket(url.searchParams.get('t'),ip):null;
+        if(!fromWebView)auth.log({kind:'ticket-refused',ip,detail:'not the mini program web-view'});
+        if(!result)return send(res,302,null,{Location:'/login.html?return_to='+encodeURIComponent(back.pathname+back.search+back.hash),'Cache-Control':'no-store'});
+        if(account)auth.signOut(account,ip);
+        // The person agreed to the current policy on the mini program's sign-in page; edition.js reads this once.
+        back.searchParams.set('sv_consent',config.consentVersion);
+        const target=back.pathname+back.search+back.hash;
+        send(res,302,null,{Location:result.needsAge?'/login.html?return_to='+encodeURIComponent(target):target,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':result.setCookie});
+      }
+      else if(config.wechatVerifyFile&&pathname==='/'+config.wechatVerifyFile.name)send(res,200,config.wechatVerifyFile.content,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-cache'});
       else serveStatic(req,res,pathname,account);
     }catch(error){
       if(error instanceof AuthError)sendJson(res,error.status,{ok:false,error:{code:error.code,message:error.message}},error.headers);
@@ -185,7 +204,7 @@ export async function createApp(config,overrides={}){
       if(api)auth.log({kind:'api',accountId:account?.id,ip,method:req.method,path:pathname,status:res.statusCode});
     }
   }
-  return {handle,auth,guard,keywords,safety,db,sms,bucket,config,captchaAnswers,sweep:()=>auth.sweep(),close(){db.close();}};
+  return {handle,auth,guard,keywords,safety,wechat,db,sms,bucket,config,captchaAnswers,sweep:()=>auth.sweep(),close(){db.close();}};
 }
 
 export async function start(config=loadConfig()){
@@ -195,7 +214,7 @@ export async function start(config=loadConfig()){
   await new Promise(resolve=>server.listen(config.port,config.host,resolve));
   const sweep=async()=>{try{const r=await app.sweep();if(r.purged||r.logs)console.log('定时清理',JSON.stringify(r));}catch(error){console.error('定时清理失败',error);}};
   await sweep();const timer=setInterval(sweep,3600000);timer.unref();
-  console.log(JSON.stringify({server:`http://${config.host}:${config.port}`,publicOrigin:config.publicOrigin,staticDir:config.staticDir,dataDir:config.dataDir,sms:app.sms.provider||'未配置',storage:app.bucket.kind,contentSafety:app.safety.provider||'未接入（只用关键词和人工审核）',keywords:app.keywords.info().count,admins:config.adminPhones.length,dev:config.dev}));
+  console.log(JSON.stringify({server:`http://${config.host}:${config.port}`,publicOrigin:config.publicOrigin,staticDir:config.staticDir,dataDir:config.dataDir,sms:app.sms.provider||'未配置',wechat:app.wechat.configured?'已配置':'未配置',storage:app.bucket.kind,contentSafety:app.safety.provider||'未接入（只用关键词和人工审核）',keywords:app.keywords.info().count,admins:config.adminPhones.length,dev:config.dev}));
   const stop=()=>server.close(()=>{app.close();process.exit(0);});
   process.on('SIGTERM',stop);process.on('SIGINT',stop);
   return {server,app};

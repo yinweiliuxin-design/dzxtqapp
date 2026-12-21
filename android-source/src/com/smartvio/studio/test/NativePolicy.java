@@ -6,10 +6,12 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Locale;
 
-/** Small platform-independent rules: strict origin and bounded sequential exports. */
+/** Small platform-independent rules: strict origin, bundled legal pages, the page's app marker and bounded sequential exports. */
 public final class NativePolicy {
-    public static final String HOST = "smartvio-studio-mobile.politecalf5.chatgpt.site";
+    public static final String HOST = Edition.HOST;
     public static final String ORIGIN = "https://" + HOST;
+    public static final String START = ORIGIN + Edition.START_PATH;
+    public static final String LEGAL_ASSETS = "file:///android_asset/legal/";
     public static final long MAX_EXPORT = 100L * 1024 * 1024;
     public static final int CHUNK_BYTES = 48 * 1024;
     private NativePolicy() {}
@@ -28,6 +30,30 @@ public final class NativePolicy {
                 && u.getRawUserInfo() == null && (u.getPort() == -1 || u.getPort() == 443)
                 && !isTrusted(value);
         } catch (Exception ignored) { return false; }
+    }
+    /** Only the legal pages packed in the app: file:///android_asset/legal/name.html, optionally with #section. */
+    public static boolean isBundledLegal(String value) {
+        if (value == null || !value.startsWith(LEGAL_ASSETS)) return false;
+        String rest = value.substring(LEGAL_ASSETS.length());
+        int hash = rest.indexOf('#');
+        if (hash >= 0) { if (!rest.substring(hash + 1).matches("[A-Za-z0-9_-]{0,40}")) return false; rest = rest.substring(0, hash); }
+        return rest.matches("[a-z0-9-]{1,40}\\.html");
+    }
+    /**
+     * The page (editions/cn/edition.js) knows it runs in the app, and what the person answered in the native
+     * privacy dialog, from this user agent marker. A page cannot change its own user agent.
+     */
+    public static String userAgent(String base, String edition, String version, String consentVersion, String decision) {
+        if (!edition.matches("[a-z]{1,16}") || !version.matches("[0-9.]{1,16}")) throw new IllegalArgumentException("edition or version");
+        String agent = (base == null ? "" : base.replaceAll("\\s*Silvio(?:Shell|Consent)/\\S*", "")).trim();
+        agent += " SilvioShell/" + edition + "-android/" + version;
+        if (consentVersion != null && consentVersion.matches("[0-9A-Za-z.-]{1,32}") && ("accepted".equals(decision) || "declined".equals(decision)))
+            agent += " SilvioConsent/" + consentVersion + "/" + decision;
+        return agent.trim();
+    }
+    /** The native dialog shows until there is an answer to the current policy version. */
+    public static boolean consentNeeded(String storedVersion, String storedDecision, String currentVersion) {
+        return !(currentVersion != null && currentVersion.equals(storedVersion) && ("accepted".equals(storedDecision) || "declined".equals(storedDecision)));
     }
     public static String fileName(String value) {
         String name = value == null ? "" : value.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]", "_").trim();

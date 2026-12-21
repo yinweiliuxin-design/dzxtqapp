@@ -48,14 +48,34 @@
 
   /* Privacy consent (PIPL): asked once per policy version before the app starts any network work. */
   function consentState(){const value=read(CONSENT_KEY);return value&&value.version===config.consent.version&&['accepted','declined'].includes(value.decision)?value.decision:null;}
-  function record(decision){write(CONSENT_KEY,{version:config.consent.version,decision,at:new Date().toISOString()});window.dispatchEvent(new CustomEvent('sv-edition-consent',{detail:{decision}}));return decision;}
+  function record(decision,source='page'){write(CONSENT_KEY,{version:config.consent.version,decision,at:new Date().toISOString(),source});window.dispatchEvent(new CustomEvent('sv-edition-consent',{detail:{decision}}));return decision;}
+
+  /* App shells ask before the page loads, so the page must not ask again.
+     - Android and iPhone apps put their answer in the user agent: "SilvioShell/cn-android/0.29.9 SilvioConsent/<version>/<accepted|declined>".
+       A page cannot change its own user agent, so only the app can send it.
+     - The WeChat mini program's sign-in page sends people back with ?sv_consent=<version>; that is honoured only inside its web-view.
+     Either is used once, and only while this browser has no answer of its own for the current version. */
+  const agent=String(navigator.userAgent||'');
+  const app=/\bSilvioShell\/([a-z]+)-(android|ios)\/[0-9.]+/.exec(agent);
+  const shell=app&&app[1]===config.id?app[2]:/\bminiProgram\b/i.test(agent)?'wechat':'';
+  function shellDecision(){
+    if(shell==='android'||shell==='ios'){
+      const answer=/\bSilvioConsent\/([0-9A-Za-z.-]{1,32})\/(accepted|declined)\b/.exec(agent);
+      return answer&&answer[1]===config.consent.version?{decision:answer[2],source:shell}:null;
+    }
+    let handed=null;
+    try{
+      const url=new URL(location.href),value=url.searchParams.get('sv_consent');
+      if(value!==null){
+        url.searchParams.delete('sv_consent');history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+        if(shell==='wechat'&&value===config.consent.version)handed={decision:'accepted',source:'wechat'};
+      }
+    }catch{}
+    return handed;
+  }
+  {const handed=shellDecision();if(handed&&!consentState())record(handed.decision,handed.source);}
   const consentBody=()=>`<p>欢迎使用 ${E(config.name)}。使用前请阅读${legalLink('terms')}和${legalLink('privacy')}，未满 14 周岁的用户还请和监护人一起阅读${legalLink('children')}。</p>
-<ul>
-<li>调音、练习和录音都在本机处理，声音和画面不会上传；只有你主动发布到社区时才会上传。</li>
-<li>登录需要手机号，用于验证身份，这也是发布内容的实名要求。</li>
-<li>使用社区和云同步时，我们会保存你发布的内容、同步的设置和必要的安全日志，日志保存 6 个月。</li>
-<li>麦克风和摄像头只在你使用相关功能时才申请。</li>
-</ul>
+<ul>${(config.consent.points||[]).map(point=>`<li>${E(point)}</li>`).join('')}</ul>
 <p>你可以随时在“设置 → 关于与协议”中查看这些文件或撤回同意。</p>`;
   async function askConsent(){
     const first=await dialog({id:'sve-consent',title:'个人信息保护提示',body:consentBody(),buttons:[{label:'同意',value:'accepted',primary:true},{label:'不同意',value:'declined'}]});
@@ -214,6 +234,8 @@
     locale:Object.freeze({...config.locale}),
     library:config.library,
     features:Object.freeze({...config.features}),
-    consent,aboutPanel,legalHref,accountCopy
+    consent,aboutPanel,legalHref,accountCopy,
+    /* '' in a browser; 'android', 'ios' or 'wechat' inside an app shell. */
+    shell
   });
 })();

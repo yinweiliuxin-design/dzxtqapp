@@ -15,6 +15,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -38,6 +42,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONObject;
@@ -54,7 +59,8 @@ import java.util.concurrent.Executors;
 
 /** Public-web client shell. No admin, credentials, advertising SDK or native instrument bridge. */
 public final class MainActivity extends Activity {
-    private static final String START = NativePolicy.ORIGIN + "/?v=20261025-v27-workspaces-1";
+    private static final String START = NativePolicy.START;
+    private static final String PREFS = "silvio-shell";
     private static final int PERMISSIONS = 71, OPEN_FILE = 72, SAVE_FILE = 73;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService copier = Executors.newSingleThreadExecutor();
@@ -78,7 +84,95 @@ public final class MainActivity extends Activity {
         configureWeb();
         // Do not restore untrusted URLs or transient native export/permission state.
         String last = state == null ? null : state.getString("trustedUrl");
-        web.loadUrl(NativePolicy.isTrusted(last) ? last : START);
+        String next = NativePolicy.isTrusted(last) ? last : START;
+        // Mainland China build: nothing is loaded from the network until the person has answered the privacy dialog.
+        if (consentNeeded()) showPrivacyGate(next); else startWeb(next);
+    }
+
+    private boolean consentNeeded() {
+        if (!Edition.PRIVACY_GATE) return false;
+        android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        return NativePolicy.consentNeeded(prefs.getString("consentVersion", null), prefs.getString("consentDecision", null), Edition.CONSENT_VERSION);
+    }
+    private void recordConsent(String decision) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("consentVersion", Edition.CONSENT_VERSION)
+            .putString("consentDecision", decision).putLong("consentAt", System.currentTimeMillis()).apply();
+    }
+    private void startWeb(String url) {
+        if (destroyed || web == null) return;
+        if (Edition.PRIVACY_GATE) {
+            // The page reads the answer from the user agent (editions/cn/edition.js) and does not ask again.
+            String decision = getSharedPreferences(PREFS, MODE_PRIVATE).getString("consentDecision", null);
+            web.getSettings().setUserAgentString(NativePolicy.userAgent(WebSettings.getDefaultUserAgent(this), Edition.ID, Edition.VERSION, Edition.CONSENT_VERSION, decision));
+        }
+        web.loadUrl(url);
+    }
+
+    /* Privacy dialog (个人信息保护提示), the same wording as the web page's, with the legal pages packed in the app. */
+    private String[] legal(String id) { for (String[] page : Edition.LEGAL) if (page[0].equals(id)) return page; return null; }
+    private void legalLink(SpannableStringBuilder text, String id) {
+        final String[] page = legal(id);
+        if (page == null) return;
+        int start = text.length();
+        text.append("《").append(page[1]).append("》");
+        text.setSpan(new ClickableSpan() { @Override public void onClick(View view) { showLegal(page); } }, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+    private ScrollView dialogText(CharSequence content) {
+        TextView text = new TextView(this);
+        text.setText(content); text.setTextSize(15); text.setLineSpacing(0, 1.2f); text.setTextColor(Color.rgb(40, 44, 52));
+        text.setPadding(dp(24), dp(8), dp(24), dp(4));
+        text.setMovementMethod(LinkMovementMethod.getInstance());
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(text);
+        return scroll;
+    }
+    private void showPrivacyGate(final String next) {
+        SpannableStringBuilder text = new SpannableStringBuilder("欢迎使用 " + Edition.NAME + "。使用前请阅读");
+        legalLink(text, "terms"); text.append("和"); legalLink(text, "privacy");
+        text.append("，未满 14 周岁的用户还请和监护人一起阅读"); legalLink(text, "children"); text.append("。\n");
+        for (String point : Edition.CONSENT_POINTS) text.append("\n•  ").append(point);
+        text.append("\n\n你可以随时在“设置 → 关于与协议”中查看这些文件或撤回同意。");
+        new AlertDialog.Builder(this).setTitle("个人信息保护提示").setView(dialogText(text)).setCancelable(false)
+            .setPositiveButton("同意", (d, w) -> { recordConsent("accepted"); startWeb(next); })
+            .setNegativeButton("不同意", (d, w) -> showBasicChoice(next)).show();
+    }
+    private void showBasicChoice(final String next) {
+        SpannableStringBuilder text = new SpannableStringBuilder("你仍然可以使用调音、练习、曲库、学习和录音等本机功能，这些功能不需要上传个人信息。\n\n登录、云同步和社区需要你同意");
+        legalLink(text, "privacy");
+        text.append("后才能使用。之后可以在“设置 → 使用模式”中重新选择。");
+        new AlertDialog.Builder(this).setTitle("不同意也可以使用基本功能").setView(dialogText(text)).setCancelable(false)
+            .setPositiveButton("同意并使用全部功能", (d, w) -> { recordConsent("accepted"); startWeb(next); })
+            .setNegativeButton("仅使用基本功能", (d, w) -> { recordConsent("declined"); startWeb(next); })
+            .setNeutralButton("退出", (d, w) -> finish()).show();
+    }
+    /* Legal pages open from the app's own files, with scripts and network loads off, so they work before any consent and offline. */
+    private void showLegal(String[] page) {
+        if (destroyed) return;
+        final WebView viewer = new WebView(this);
+        WebSettings s = viewer.getSettings();
+        s.setJavaScriptEnabled(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setBlockNetworkLoads(true);
+        s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false);
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(page[1]).setView(viewer).setPositiveButton("关闭", null).create();
+        viewer.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return open(request.getUrl().toString()); }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return open(url); }
+            private boolean open(String url) {
+                if (NativePolicy.isBundledLegal(url)) return false;
+                if (NativePolicy.isExternalHttps(url) || NativePolicy.isTrusted(url)) openExternal(url);
+                else dialog.dismiss(); // "返回应用" and any other link leave the legal page.
+                return true;
+            }
+        });
+        viewer.setLayoutParams(new ViewGroup.LayoutParams(-1, (int) (getResources().getDisplayMetrics().heightPixels * .62f)));
+        dialog.setOnDismissListener(d -> viewer.destroy());
+        String url = NativePolicy.LEGAL_ASSETS + page[2];
+        if (NativePolicy.isBundledLegal(url)) viewer.loadUrl(url);
+        dialog.show();
+    }
+    private void showLegalList() {
+        String[] titles = new String[Edition.LEGAL.length];
+        for (int i = 0; i < titles.length; i++) titles[i] = Edition.LEGAL[i][1];
+        new AlertDialog.Builder(this).setTitle("协议与隐私").setItems(titles, (d, which) -> showLegal(Edition.LEGAL[which])).setNegativeButton("关闭", null).show();
     }
 
     private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density + .5f); }
@@ -101,7 +195,7 @@ public final class MainActivity extends Activity {
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(14), 0, dp(4), 0);
         TextView title = new TextView(this);
-        title.setText("Silvio  ·  手机测试版"); title.setTextSize(12); title.setTextColor(Color.rgb(85, 88, 82));
+        title.setText(Edition.TITLE); title.setTextSize(12); title.setTextColor(Color.rgb(85, 88, 82));
         toolbar.addView(title, new LinearLayout.LayoutParams(0, dp(42), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
         Button menu = new Button(this);
@@ -209,7 +303,7 @@ public final class MainActivity extends Activity {
     private boolean navigate(String url) {
         if (NativePolicy.isTrusted(url)) return false;
         if (NativePolicy.isExternalHttps(url)) openExternal(url);
-        else toast("此链接类型无法在测试版内打开。");
+        else toast("此链接类型无法在应用内打开。");
         return true;
     }
     private void openExternal(String url) {
@@ -223,15 +317,16 @@ public final class MainActivity extends Activity {
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add(0, 1, 0, "在浏览器打开"); menu.getMenu().add(0, 2, 1, "重新加载");
-        menu.getMenu().add(0, 3, 2, "应用权限"); menu.getMenu().add(0, 4, 3, "关于测试版");
+        menu.getMenu().add(0, 3, 2, "应用权限"); menu.getMenu().add(0, 4, 3, Edition.PRIVACY_GATE ? "关于" : "关于测试版");
+        if (Edition.LEGAL.length > 0) menu.getMenu().add(0, 5, 4, "协议与隐私");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1: openExternal(currentUrl()); break;
                 case 2: reload(); break;
                 case 3: startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); break;
-                case 4: new AlertDialog.Builder(this).setTitle("Silvio 0.27.1 · iQOO 11 测试版")
-                    .setMessage("保留访客模式与现有网页功能。麦克风、相机仅在使用对应功能时申请授权。文件导入及保存使用系统文件选择器。\n\n首次加载需要网络；离线内容请先在本 App 内准备。录音与设置仅存于本 App 的网页存储，卸载会移除。重要录音请及时导出。\n\n本版用于真机验收，尚未验证该手机上的蓝牙、MIDI 与音画同步。本包未加入原生 MIDI / BLE 桥，网页设备功能取决于 WebView 和硬件能力；需要时可在浏览器打开。请保持前台录制，无后台录音服务。单个导出文件上限 100 MB。\n\nGoogle / Apple 登录仍取决于服务端正式配置。浏览器登录状态与 App 不共享，访客功能不受影响。")
+                case 4: new AlertDialog.Builder(this).setTitle(Edition.ABOUT_TITLE).setMessage(Edition.ABOUT_TEXT)
                     .setPositiveButton("知道了", null).show(); break;
+                case 5: showLegalList(); break;
             }
             return true;
         }); menu.show();

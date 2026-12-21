@@ -20,6 +20,24 @@ public final class NativePolicyTest {
         check(NativePolicy.isTrusted(origin + "/?v=27#studio"), "trusted app route");
         check(NativePolicy.isTrusted(origin + ":443/path"), "explicit HTTPS port");
         for (String bad : new String[]{null, "", "https://", "http://" + NativePolicy.HOST, origin + ".evil.test", origin + "@evil.test", "https://evil@" + NativePolicy.HOST, origin + ":444", "javascript:alert(1)", "file:///secret", "content://secret", "data:text/html,test", "intent://test", "https://" + NativePolicy.HOST + "\\@evil.test"}) check(!NativePolicy.isTrusted(bad), "block URL: " + bad);
+        check(NativePolicy.START.equals(origin + Edition.START_PATH) && NativePolicy.isTrusted(NativePolicy.START), "start page is on the trusted host");
+        check(NativePolicy.isBundledLegal(NativePolicy.LEGAL_ASSETS + "privacy.html"), "bundled legal page");
+        check(NativePolicy.isBundledLegal(NativePolicy.LEGAL_ASSETS + "privacy.html#rights"), "bundled legal page section");
+        for (String bad : new String[]{null, "", NativePolicy.LEGAL_ASSETS, NativePolicy.LEGAL_ASSETS + "../bridge.js", NativePolicy.LEGAL_ASSETS + "sub/privacy.html", NativePolicy.LEGAL_ASSETS + "privacy.html?x=1", NativePolicy.LEGAL_ASSETS + "privacy.js", NativePolicy.LEGAL_ASSETS + "privacy.html#a\"b", "file:///android_asset/bridge.js", "file:///data/data/x/privacy.html", "https://example.com/legal/privacy.html", "FILE:///android_asset/legal/privacy.html"}) check(!NativePolicy.isBundledLegal(bad), "block legal URL: " + bad);
+        String base = "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+        check(NativePolicy.userAgent(base, "cn", "0.29.9", "2026-12-21", "accepted").equals(base + " SilvioShell/cn-android/0.29.9 SilvioConsent/2026-12-21/accepted"), "user agent carries the app and the answer");
+        check(NativePolicy.userAgent(base, "cn", "0.29.9", "2026-12-21", null).equals(base + " SilvioShell/cn-android/0.29.9"), "no answer, no consent marker");
+        check(NativePolicy.userAgent(base + " SilvioShell/cn-android/0.1 SilvioConsent/2000-01-01/declined", "cn", "0.29.9", "2026-12-21", "declined").equals(base + " SilvioShell/cn-android/0.29.9 SilvioConsent/2026-12-21/declined"), "old markers are replaced, not repeated");
+        check(!NativePolicy.userAgent(base, "cn", "0.29.9", "2026-12-21", "maybe").contains("SilvioConsent"), "only accepted or declined");
+        check(!NativePolicy.userAgent(base, "cn", "0.29.9", "bad version/x", "accepted").contains("SilvioConsent"), "version is checked");
+        boolean refused = false;
+        try { NativePolicy.userAgent(base, "cn x", "0.29.9", "2026-12-21", "accepted"); } catch (IllegalArgumentException expected) { refused = true; }
+        check(refused, "edition name is checked");
+        check(NativePolicy.consentNeeded(null, null, "2026-12-21"), "first launch asks");
+        check(!NativePolicy.consentNeeded("2026-12-21", "accepted", "2026-12-21"), "accepted is kept");
+        check(!NativePolicy.consentNeeded("2026-12-21", "declined", "2026-12-21"), "declined is kept, no repeated prompt");
+        check(NativePolicy.consentNeeded("2026-01-01", "accepted", "2026-12-21"), "a new policy version asks again");
+        check(NativePolicy.consentNeeded("2026-12-21", "unknown", "2026-12-21"), "unknown stored answer asks again");
         check(NativePolicy.isExternalHttps("https://example.com/path"), "allow external https to browser");
         check(!NativePolicy.isExternalHttps(origin), "trusted not external");
         check(!NativePolicy.isExternalHttps("http://example.com"), "no external cleartext");

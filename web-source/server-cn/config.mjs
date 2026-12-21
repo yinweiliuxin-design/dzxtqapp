@@ -19,6 +19,14 @@ function int(value,fallback,min,max,name){
   const n=Number(value);if(!Number.isInteger(n)||n<min||n>max)throw Error(`${name} 必须是 ${min}–${max} 之间的整数`);return n;
 }
 
+/* "name.txt:content" — the name and content WeChat gives for the business-domain check. */
+function verifyFile(value){
+  if(!value)return null;
+  const i=value.indexOf(':'),name=value.slice(0,i),content=value.slice(i+1);
+  if(i<1||!/^[A-Za-z0-9_-]{1,64}\.txt$/.test(name)||!/^[A-Za-z0-9_-]{1,128}$/.test(content))throw Error('SV_CN_WECHAT_VERIFY_FILE 格式应为 文件名.txt:文件内容');
+  return {name,content};
+}
+
 export function loadConfig(env=process.env){
   const dev=env.SV_CN_DEV==='1';
   const staticDir=path.resolve(env.SV_CN_STATIC_DIR||path.join(here,'..','..','build','cn'));
@@ -38,6 +46,7 @@ export function loadConfig(env=process.env){
   const safety=env.SV_CN_SAFETY_PROVIDER||'';
   if(safety&&!['tencent','aliyun'].includes(safety))throw Error('SV_CN_SAFETY_PROVIDER 只能是 tencent 或 aliyun');
   if(!['file','s3'].includes(storage))throw Error('SV_CN_STORAGE 只能是 file 或 s3');
+  if(Boolean(env.SV_CN_WECHAT_APPID)!==Boolean(env.SV_CN_WECHAT_SECRET))throw Error('SV_CN_WECHAT_APPID 和 SV_CN_WECHAT_SECRET 需要同时设置');
   return {
     dev,staticDir,dataDir,port,host:env.SV_CN_HOST||'127.0.0.1',publicOrigin,secret,
     trustProxy:env.SV_CN_TRUST_PROXY==='1',
@@ -54,6 +63,10 @@ export function loadConfig(env=process.env){
       signName:env.SV_CN_SMS_SIGN_NAME,templateCode:env.SV_CN_SMS_TEMPLATE_CODE,templateId:env.SV_CN_SMS_TEMPLATE_ID,
       templateParam:env.SV_CN_SMS_TEMPLATE_PARAM,minutesParam:env.SV_CN_SMS_MINUTES_PARAM==='1',region:env.SV_CN_SMS_REGION,
     },
+    wechat:{appId:env.SV_CN_WECHAT_APPID||'',appSecret:env.SV_CN_WECHAT_SECRET||''},
+    wechatDailyLimit:int(env.SV_CN_WECHAT_DAILY_LIMIT,5000,1,1000000,'SV_CN_WECHAT_DAILY_LIMIT'),
+    // The business-domain check file from the mini program console (业务域名校验文件), served at the site root.
+    wechatVerifyFile:verifyFile(env.SV_CN_WECHAT_VERIFY_FILE),
     keywordsFile:path.resolve(env.SV_CN_KEYWORDS_FILE||path.join(here,'keywords.txt')),
     safety:{
       provider:safety,

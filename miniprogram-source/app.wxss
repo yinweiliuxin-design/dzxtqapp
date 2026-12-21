@@ -1,0 +1,6 @@
+/* Mist palette, the same as the web app. */
+page {
+  background: #F4F7FB;
+  color: #1F2A37;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+}

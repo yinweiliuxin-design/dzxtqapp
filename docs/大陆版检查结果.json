@@ -1,8 +1,8 @@
 {
   "dir": "build/cn",
-  "at": "2026-12-21T07:28:43.332Z",
-  "passed": 25,
-  "total": 25,
+  "at": "2026-12-21T07:58:15.595Z",
+  "passed": 27,
+  "total": 27,
   "results": [
     {
       "name": "首次打开先请求隐私同意，同意前没有任何联网请求",
@@ -114,6 +114,14 @@
       }
     },
     {
+      "name": "安卓 / iPhone 应用里已经在原生提示中作出选择，网页不再询问；普通浏览器伪造不了",
+      "pass": true,
+      "detail": {
+        "android": "declined, no prompt",
+        "browser": "still asked"
+      }
+    },
+    {
       "name": "页面没有报错",
       "pass": true,
       "detail": {
@@ -217,6 +225,15 @@
       }
     },
     {
+      "name": "微信小程序：手机号快速验证换来一次性票据，网页里登录、选年龄段，不再弹隐私提示",
+      "pass": true,
+      "detail": {
+        "account": "138****8111",
+        "consent": "wechat",
+        "ticketReused": "opaqueredirect"
+      }
+    },
+    {
       "name": "国内服务端部分没有页面报错或安全策略拦截",
       "pass": true,
       "detail": {
@@ -224,5 +241,5 @@
       }
     }
   ],
-  "release": "V29.8"
+  "release": "V29.9"
 }

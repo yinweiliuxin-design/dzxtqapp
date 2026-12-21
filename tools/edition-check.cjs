@@ -135,6 +135,24 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.goto(base+'legal/privacy.html');await shot(p,'privacy');
     return {pages};
   });
+  await step('安卓 / iPhone 应用里已经在原生提示中作出选择，网页不再询问；普通浏览器伪造不了',async()=>{
+    const version=JSON.parse(fs.readFileSync(path.join(__dirname,'..','web-source','editions','cn','edition.json'),'utf8')).consent.version;
+    const android=await newPage({userAgent:`Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 SilvioShell/cn-android/0.29.9 SilvioConsent/${version}/declined`});
+    await android.goto(base,{waitUntil:'domcontentloaded'});
+    await android.waitForSelector('#startup-layer',{timeout:10000});
+    ok(await android.locator('#sve-consent').count()===0,'应用里又弹了隐私提示');
+    const saved=await android.evaluate(()=>JSON.parse(localStorage.getItem('sv-edition-consent')||'null'));
+    ok(saved?.decision==='declined'&&saved.source==='android','记录：'+JSON.stringify(saved));
+    ok((await prefs(android)).appMode==='offline','没有进入基本功能模式');
+    ok(await android.evaluate(()=>window.SVEdition.shell)==='android','没有识别出安卓应用');
+    await android.context().close();
+    const browserPage=await newPage();
+    await browserPage.goto(base+'?sv_consent='+version+'#settings',{waitUntil:'domcontentloaded'});
+    await browserPage.waitForSelector('#sve-consent',{timeout:10000});
+    const address=await browserPage.evaluate(()=>location.search);ok(address==='','地址里还留着 sv_consent：'+address);
+    await browserPage.context().close();
+    return {android:'declined, no prompt',browser:'still asked'};
+  });
   await step('页面没有报错',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
 
   if(!args.includes('--static-only'))await serverPart(browser,newPage,shot,prefs,go,errors);
@@ -156,7 +174,9 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
   let app;const srv=http.createServer((q,r)=>app.handle(q,r));
   await new Promise(r=>srv.listen(0,'127.0.0.1',r));
   const port=srv.address().port,origin=`http://127.0.0.1:${port}`,ADMIN='13900000001',PHONE='13800138000';
-  app=await createApp(loadConfig({SV_CN_DEV:'1',SV_CN_STATIC_DIR:dir,SV_CN_DATA_DIR:data,SV_CN_PORT:String(port),SV_CN_ADMIN_PHONES:ADMIN}),{sms:createSms({provider:'mock'}),testHooks:true});
+  // WeChat's phone-number check is replaced by a stand-in that knows one code.
+  const wechat={configured:true,async phoneNumber(code){if(code!=='wx-code-0001'){const e=Error('微信授权已失效，请重新点击登录。');e.code='code';throw e;}return {phone:'13800138111',countryCode:'86'};}};
+  app=await createApp(loadConfig({SV_CN_DEV:'1',SV_CN_STATIC_DIR:dir,SV_CN_DATA_DIR:data,SV_CN_PORT:String(port),SV_CN_ADMIN_PHONES:ADMIN}),{sms:createSms({provider:'mock'}),testHooks:true,wechat});
   const latestCaptcha=()=>[...app.captchaAnswers.values()].at(-1);
   async function signIn(p,phone,age){
     await p.waitForSelector('#captcha-image[src^="data:image/svg+xml"]');
@@ -325,6 +345,26 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     const closed=await w.evaluate(async()=>(await (await fetch('/api/community/state')).json()).settings.videoUploadsEnabled);ok(closed===false,'关闭后仍开放');
     await w.context().close();await a.context().close();
     return {opened:true,closed:true};
+  });
+  await step('微信小程序：手机号快速验证换来一次性票据，网页里登录、选年龄段，不再弹隐私提示',async()=>{
+    // What the mini program's sign-in page sends with wx.request (no page origin, no cookie).
+    const reply=await fetch(origin+'/api/auth/wechat/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'wx-code-0001',agree:true})}).then(r=>r.json());
+    ok(reply.ticket&&reply.needsAge===true,'票据：'+JSON.stringify(reply));
+    const w=await newPage({userAgent:'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 MicroMessenger/8.0.50 miniProgram/wx0123456789abcdef'});
+    await w.goto(origin+reply.ticketPath+'?t='+reply.ticket+'&return_to=%2F%23account',{waitUntil:'domcontentloaded'});
+    await w.waitForSelector('#step-age:not([hidden])',{timeout:10000});
+    await shot(w,'wechat-age');
+    await w.check('input[name=age][value=adult]');await w.click('#age-submit');
+    await w.waitForURL(u=>!u.pathname.endsWith('login.html'),{timeout:10000});await wait(1200);
+    ok(await w.locator('#sve-consent').count()===0,'小程序里登录后又弹了隐私提示');
+    const saved=await w.evaluate(()=>JSON.parse(localStorage.getItem('sv-edition-consent')||'null'));
+    ok(saved?.decision==='accepted'&&saved.source==='wechat','记录：'+JSON.stringify(saved));
+    ok(!(await w.evaluate(()=>location.search)).includes('sv_consent'),'地址里还留着 sv_consent');
+    const session=await w.evaluate(async()=>(await (await fetch('/api/auth/session')).json()));
+    ok(session.authenticated&&session.user.displayName==='138****8111','没有登录：'+JSON.stringify(session.user));
+    const again=await w.evaluate(async t=>(await fetch('/auth/ticket?t='+t,{redirect:'manual'})).type,reply.ticket);
+    await w.context().close();
+    return {account:session.user.displayName,consent:saved.source,ticketReused:again};
   });
   await step('国内服务端部分没有页面报错或安全策略拦截',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
   await new Promise(r=>srv.close(r));app.close();fs.rmSync(data,{recursive:true,force:true});

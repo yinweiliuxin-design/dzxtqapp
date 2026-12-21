@@ -156,3 +156,47 @@ test('community rules: the shared feed reacts to the mainland settings only when
   assert.ok(!b.read('admin-cn.html').includes('{{'),'placeholders filled');assert.doesNotMatch(b.read('admin-cn.html'),/<script>|onclick=/,'no inline script (the server CSP forbids it)');
   assert.ok(!b.read('sw.js').includes('admin-cn'),'admin tools are not cached offline');
 });
+
+test('app shells hand over their consent answer once; a browser cannot fake it',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const version=config.consent.version;
+  function run(userAgent,href,stored=null){
+    const store=new Map(stored?[['sv-edition-consent',JSON.stringify(stored)]]:[]),replaced=[],events=[];
+    const url=new URL(href);
+    const window={
+      SVEditionConfig:{...config,consent:{version}},
+      localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))},
+      navigator:{userAgent},
+      location:{href:url.href,pathname:url.pathname,search:url.search,hash:url.hash},
+      history:{state:null,replaceState:(state,title,next)=>replaced.push(next)},
+      document:{readyState:'loading',addEventListener(){},querySelector:()=>null},
+      dispatchEvent:event=>events.push(event.detail),
+      CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},
+      URL,
+    };
+    window.window=window;
+    runInNewContext(read('editions/cn/edition.js'),window);
+    const saved=store.get('sv-edition-consent');
+    return {edition:window.SVEdition,saved:saved?JSON.parse(saved):null,replaced,events};
+  }
+  const android='Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 SilvioShell/cn-android/0.29.9';
+  let r=run(android+` SilvioConsent/${version}/declined`,'https://app.example.cn/');
+  assert.equal(r.edition.shell,'android');assert.equal(r.saved.decision,'declined');assert.equal(r.saved.source,'android');assert.equal(r.edition.consent.state(),'declined');
+  r=run(android+` SilvioConsent/${version}/accepted`,'https://app.example.cn/',{version,decision:'declined',at:'x'});
+  assert.equal(r.saved.decision,'declined','an answer already given in the page wins (for example a withdrawal)');
+  r=run(android+' SilvioConsent/2000-01-01/accepted','https://app.example.cn/');
+  assert.equal(r.saved,null,'an answer to an older policy is not used');
+  r=run('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 SilvioShell/cn-ios/0.29.9 SilvioConsent/'+version+'/accepted','https://app.example.cn/');
+  assert.equal(r.edition.shell,'ios');assert.equal(r.saved.source,'ios');
+  r=run('Mozilla/5.0 SilvioShell/global-android/0.27.1 SilvioConsent/'+version+'/accepted','https://app.example.cn/');
+  assert.equal(r.edition.shell,'');assert.equal(r.saved,null,'another edition\'s app is not this one');
+  const wechat='Mozilla/5.0 (Linux; Android 14) MicroMessenger/8.0.50 miniProgram/wx0123456789';
+  r=run(wechat,`https://app.example.cn/?sv_consent=${version}#account`);
+  assert.equal(r.edition.shell,'wechat');assert.equal(r.saved.decision,'accepted');assert.equal(r.saved.source,'wechat');
+  assert.deepEqual(r.replaced,['/#account'],'the hand-off is removed from the address');
+  r=run('Mozilla/5.0 Chrome/131.0',`https://app.example.cn/?x=1&sv_consent=${version}#account`);
+  assert.equal(r.saved,null,'a browser link cannot answer for the person');assert.deepEqual(r.replaced,['/?x=1#account']);
+  r=run(wechat,'https://app.example.cn/?sv_consent=2000-01-01');assert.equal(r.saved,null);
+  r=run('Mozilla/5.0 Chrome/131.0 SilvioConsent/'+version+'/accepted','https://app.example.cn/');
+  assert.equal(r.saved,null,'the answer counts only next to the app marker');
+});

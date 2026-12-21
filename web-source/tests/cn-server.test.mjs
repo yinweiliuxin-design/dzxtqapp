@@ -1,6 +1,7 @@
 // Mainland China edition server: phone sign-in, sessions, identity hand-off, admin
 // whitelist, deletion cooling-off, export, logs, static files, request signing and
-// the community rules (age, keyword and content-safety checks, blocking, video switch, log search).
+// the community rules (age, keyword and content-safety checks, blocking, video switch, log search)
+// and the WeChat mini program sign-in with its one-time web-view ticket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -15,6 +16,8 @@ import {signV4,fileBucket} from '../server-cn/storage.mjs';
 import {captchaSvg,captchaAnswer,CAPTCHA_ALPHABET} from '../server-cn/captcha.mjs';
 import {normalisePhone,maskPhone,LIMITS} from '../server-cn/auth.mjs';
 import {normaliseText,chunks,createSafety,createKeywordList} from '../server-cn/moderation.mjs';
+import {createWechat} from '../server-cn/wechat.mjs';
+import {loadConfig} from '../server-cn/config.mjs';
 import {randomUUID} from 'node:crypto';
 
 const web=join(dirname(fileURLToPath(import.meta.url)),'..');
@@ -404,4 +407,87 @@ test('compliance tools: machine-check list, keyword test and network log search 
     r=await h.call('/api/cn-admin/logs?kind=edge&from=2026-12-21&to=2026-12-21');assert.equal(r.data.count,1,'00:30 Beijing time on the 21st is the 21st');assert.equal(r.data.rows[0].beijingTime,'2026-12-21 00:30:00');
     r=await h.call('/api/cn-admin/logs?kind=edge&to=2026-12-20');assert.equal(r.data.count,0);
   }finally{await h.close();}
+});
+
+test('WeChat phone-number sign-in: token caching, code exchange and checks on the answer',async()=>{
+  const calls=[];let clock=Date.parse('2026-12-21T00:00:00Z');
+  const answers=[
+    {access_token:'TOKEN1',expires_in:7200},
+    {errcode:0,phone_info:{phoneNumber:'13800000000',purePhoneNumber:'13800000000',countryCode:'86',watermark:{appid:'wx123',timestamp:1}}},
+    {errcode:40001,errmsg:'invalid credential'},{access_token:'TOKEN2',expires_in:7200},
+    {errcode:0,phone_info:{purePhoneNumber:'13800000001',countryCode:'86',watermark:{appid:'wx123'}}},
+    {errcode:40029,errmsg:'invalid code'},
+    {errcode:0,phone_info:{purePhoneNumber:'13800000002',countryCode:'86',watermark:{appid:'wx-other'}}},
+  ];
+  const fetch=async(url,init)=>{calls.push({url,body:JSON.parse(init.body),method:init.method});return {status:200,json:async()=>answers.shift()};};
+  const wechat=createWechat({appId:'wx123',appSecret:'secret'},{fetch,now:()=>clock});
+  assert.equal(wechat.configured,true);assert.equal(createWechat({}).configured,false);
+  assert.deepEqual(await wechat.phoneNumber('code-0001'),{phone:'13800000000',countryCode:'86'});
+  assert.equal(calls[0].url,'https://api.weixin.qq.com/cgi-bin/stable_token');assert.deepEqual(calls[0].body,{grant_type:'client_credential',appid:'wx123',secret:'secret',force_refresh:false});
+  assert.equal(calls[1].url,'https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=TOKEN1');assert.deepEqual(calls[1].body,{code:'code-0001'});
+  assert.deepEqual(await wechat.phoneNumber('code-0002'),{phone:'13800000001',countryCode:'86'},'a replaced token is fetched again once');
+  assert.equal(calls[2].url.endsWith('access_token=TOKEN1'),true,'the cached token is used first');assert.equal(calls[3].url,'https://api.weixin.qq.com/cgi-bin/stable_token');assert.equal(calls[4].url.endsWith('access_token=TOKEN2'),true);
+  await assert.rejects(()=>wechat.phoneNumber('code-0003'),error=>error.code==='code');
+  await assert.rejects(()=>wechat.phoneNumber('code-0004'),error=>error.code==='failed'&&/appid/.test(error.detail),'an answer for another mini program is refused');
+  assert.equal(calls.filter(c=>c.url.includes('stable_token')).length,2,'the token is cached until shortly before it expires');
+  await assert.rejects(()=>createWechat({}).phoneNumber('code-0005'),error=>error.code==='unconfigured');
+});
+
+test('WeChat sign-in hands the web-view a one-time ticket that sets the session cookie',async()=>{
+  const numbers=new Map([['code-adult-1','13800000300'],['code-new-0001','13800000301'],['code-new-0002','13800000301'],['code-new-0003','13800000301']]);
+  const wechat={configured:true,async phoneNumber(code){if(code==='code-foreign-1')return {phone:'2025550100',countryCode:'1'};if(code==='code-broken-1'){const e=Error('微信登录没有完成，请稍后再试。');e.code='failed';e.detail='errcode -1';throw e;}return {phone:numbers.get(code)||'13800000399',countryCode:'86'};}};
+  const h=await harness({wechatVerifyFile:{name:'MP_verify_abc123.txt',content:'abc123xyz'}},{wechat});
+  const ua={'User-Agent':'Mozilla/5.0 (Linux; Android 14) MicroMessenger/8.0.50 miniProgram/wx123'};
+  // wx.request comes from the mini program, not from a page on this site: no Origin header and no cookie.
+  const wx=(body)=>fetch(h.origin+'/api/auth/wechat/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>({status:r.status,data:await r.json(),cookie:r.headers.get('set-cookie')}));
+  const open=(path,headers=ua)=>fetch(h.origin+path,{redirect:'manual',headers}).then(r=>({status:r.status,location:r.headers.get('location'),cookie:r.headers.get('set-cookie')}));
+  try{
+    assert.equal((await h.call('/api/auth/config')).data.wechat.configured,true);
+    let r=await wx({code:'code-new-0001'});assert.equal(r.status,422);assert.equal(r.data.error.code,'AGREEMENT_REQUIRED');
+    r=await wx({code:'bad code!',agree:true});assert.equal(r.data.error.code,'WECHAT_CODE_INVALID');
+    r=await wx({code:'code-foreign-1',agree:true});assert.equal(r.data.error.code,'PHONE_UNSUPPORTED');
+    r=await wx({code:'code-broken-1',agree:true});assert.equal(r.status,502);assert.equal(r.data.error.code,'WECHAT_FAILED');
+    assert.equal(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='wechat-failed'").n,2);
+    r=await wx({code:'code-new-0001',agree:true});assert.equal(r.status,200);assert.equal(r.cookie,null,'wx.request gets no session cookie');
+    assert.equal(r.data.created,true);assert.equal(r.data.needsAge,true);assert.match(r.data.ticket,/^[A-Za-z0-9_-]{43}$/);assert.equal(r.data.expiresInSeconds,60);
+    const ticket=r.data.ticket;
+    assert.ok(!JSON.stringify(h.app.db.all('SELECT * FROM cn_login_tickets')).includes(ticket),'only a hash of the ticket is stored');
+    let page=await open('/auth/ticket?t='+ticket+'&return_to=%2F%23account',{'User-Agent':'Mozilla/5.0 Chrome/120'});
+    assert.equal(page.status,302);assert.equal(page.cookie,null,'an ordinary browser cannot use a ticket');assert.match(page.location,/^\/login\.html\?return_to=/);
+    page=await open('/auth/ticket?t='+ticket+'&return_to=%2F%23account',{...ua,'Sec-Fetch-Site':'cross-site'});assert.equal(page.cookie,null,'nor can a link from another site');
+    page=await open('/auth/ticket?t='+ticket+'&return_to=%2F%23account');
+    assert.equal(page.status,302);assert.match(page.cookie,/^sv_sid=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax/);
+    assert.equal(page.location,'/login.html?return_to='+encodeURIComponent('/?sv_consent=2026-12-21#account'),'a new account goes on to the age step, then back with the consent hand-off');
+    h.cookie=/^(sv_sid=[^;]*)/.exec(page.cookie)[1];
+    const session=await h.call('/api/auth/session');assert.equal(session.data.authenticated,true);assert.equal(session.data.user.displayName,'138****0301');
+    assert.equal((await open('/auth/ticket?t='+ticket)).cookie,null,'a ticket works once only');
+    assert.equal(h.app.db.get('SELECT COUNT(*) AS n FROM cn_login_tickets').n,0);
+    r=await wx({code:'code-new-0002',agree:true});assert.equal(r.data.created,false,'the same number signs in to the same account');
+    h.clock.now+=61000;assert.equal((await open('/auth/ticket?t='+r.data.ticket)).cookie,null,'a ticket expires after a minute');
+    await h.call('/api/auth/age',{method:'POST',body:{ageGroup:'adult'}});
+    r=await wx({code:'code-new-0003',agree:true});assert.equal(r.data.needsAge,false);
+    const before=h.app.db.get('SELECT COUNT(*) AS n FROM cn_sessions').n;
+    page=await fetch(h.origin+'/auth/ticket?t='+r.data.ticket+'&return_to=%2F%23community',{redirect:'manual',headers:{...ua,Cookie:h.cookie}}).then(x=>({location:x.headers.get('location'),cookie:x.headers.get('set-cookie')}));
+    assert.equal(page.location,'/?sv_consent=2026-12-21#community');assert.ok(page.cookie);
+    assert.equal(h.app.db.get('SELECT COUNT(*) AS n FROM cn_sessions').n,before,'the web-view\'s previous session is replaced, not kept');
+    assert.equal((await open('/auth/ticket?t='+r.data.ticket+'&return_to=%2F%2Fevil.example')).cookie,null);
+    const logins=h.app.db.all("SELECT kind,detail FROM cn_logs WHERE kind IN ('register','login','ticket-login','ticket-refused')").map(x=>x.kind+':'+x.detail);
+    assert.deepEqual(logins.slice(0,3),['register:wechat','ticket-refused:not the mini program web-view','ticket-refused:not the mini program web-view']);
+    assert.ok(logins.includes('ticket-login:')&&logins.includes('login:wechat'));
+    const verify=await fetch(h.origin+'/MP_verify_abc123.txt');assert.equal(verify.status,200);assert.equal(await verify.text(),'abc123xyz');
+    for(let i=0;i<LIMITS.wechatPerIpPer10Min;i++)await wx({code:'code-spam-'+String(i).padStart(4,'0'),agree:true});
+    r=await wx({code:'code-spam-last',agree:true});assert.equal(r.status,429,'one address cannot keep calling the paid WeChat check');
+  }finally{await h.close();}
+  const plain=await harness();
+  try{
+    const r=await fetch(plain.origin+'/api/auth/wechat/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'code-0001',agree:true})});
+    assert.equal(r.status,503);assert.equal((await r.json()).error.code,'WECHAT_UNCONFIGURED');
+    assert.equal((await plain.call('/api/auth/config')).data.wechat.configured,false);
+    assert.equal((await fetch(plain.origin+'/MP_verify_abc123.txt')).status,404);
+  }finally{await plain.close();}
+  const env={SV_CN_DEV:'1',SV_CN_STATIC_DIR:staticDir,SV_CN_DATA_DIR:workDir};
+  assert.throws(()=>loadConfig({...env,SV_CN_WECHAT_APPID:'wx123'}),/同时设置/);
+  assert.throws(()=>loadConfig({...env,SV_CN_WECHAT_VERIFY_FILE:'../x.txt:abc'}),/格式/);
+  const config=loadConfig({...env,SV_CN_WECHAT_APPID:'wx123',SV_CN_WECHAT_SECRET:'s',SV_CN_WECHAT_VERIFY_FILE:'MP_verify_x.txt:abc'});
+  assert.deepEqual(config.wechat,{appId:'wx123',appSecret:'s'});assert.deepEqual(config.wechatVerifyFile,{name:'MP_verify_x.txt',content:'abc'});
 });

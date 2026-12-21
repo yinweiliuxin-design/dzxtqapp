@@ -1,0 +1,15 @@
+.page { padding: 96rpx 48rpx 64rpx; display: flex; flex-direction: column; min-height: 100vh; box-sizing: border-box; }
+.brand { display: flex; flex-direction: column; align-items: center; margin-bottom: 72rpx; }
+.icon { width: 160rpx; height: 160rpx; border-radius: 36rpx; }
+.title { font-size: 44rpx; font-weight: 600; margin-top: 28rpx; }
+.intro { font-size: 28rpx; color: #5B6878; margin-top: 12rpx; }
+.agree { display: flex; align-items: flex-start; font-size: 26rpx; color: #5B6878; margin-bottom: 40rpx; line-height: 1.6; }
+.box { transform: scale(0.8); margin-top: -4rpx; }
+.agree-text { flex: 1; }
+.link { color: #2E5A8C; }
+button { width: 100% !important; border-radius: 20rpx; font-size: 32rpx; margin: 0 0 24rpx !important; padding: 22rpx 0; }
+.primary { background: #2E5A8C; color: #fff; }
+.secondary { background: #fff; color: #2E5A8C; border: 1rpx solid #C9D6E6; }
+.plain { background: transparent; color: #5B6878; }
+.plain::after { border: none; }
+.note { margin-top: auto; font-size: 24rpx; color: #7A8696; line-height: 1.6; }

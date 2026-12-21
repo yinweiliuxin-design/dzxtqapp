@@ -34,6 +34,25 @@ android-iqoo11/
 
 脚本确认最终安装包的应用 ID、版本、SDK要求、必需 ZIP 条目、v2 签名和 ZIP 对齐，并记录源文件 SHA256、APK SHA256、签名证书 SHA256、权限清单和测试输出。相同源码可重复构建；构建时间戳可能使 APK 文件哈希不同。
 
+## 大陆版（Silvio 小提琴）
+
+同一套源码，按 `web-source/editions/cn/edition.json` 生成大陆版工程：
+
+```bash
+cd web-source
+node scripts/build-shells.cjs cn --only android        # 域名取 edition.json 的 shells.host，也可加 --host app.example.cn
+```
+
+生成到 `build/cn-shells/android/`，然后在那个目录运行 `pwsh -NoProfile -File .\build.ps1`。和测试版的区别：
+
+- 包名 `com.smartvio.studio.cn`，版本号跟网页版本一致（0.29.9 → versionCode 2909），应用名“Silvio 小提琴”。
+- 第一次打开先弹原生的“个人信息保护提示”，选择之前不加载任何网页。可以点开《用户协议》《隐私政策》《儿童个人信息保护规则》，这些页面打包在应用里，用关闭了脚本和网络的查看器显示。选“不同意”后可以选“仅使用基本功能”或退出；不会反复弹出。
+- 选择写进浏览器标识 `SilvioShell/cn-android/版本 SilvioConsent/政策版本/选择`，网页读到后不再重复询问。
+- 菜单里有“协议与隐私”和“关于”（运营者、App 备案号）。
+- 构建脚本读取生成目录里的 `shell.json`，按它核对包名和版本；签名密钥单独放在 `.private\smartvio-android-cn-signing`，不和测试版共用。**这把密钥就是今后各应用商店更新用的密钥，务必另外安全备份。**
+
+`android-source/` 本身仍是测试版（`com.smartvio.studio.test`），`Edition.java` 里是测试版的设置；大陆版的 `Edition.java` 由生成脚本写出，不要手改。
+
 ## 测试签名
 
 同一台电脑后续构建沿用持久测试签名，方便覆盖升级。密钥存于工作区 `.private\smartvio-android-test-signing`；随机密码以当前 Windows 用户的 DPAPI 加密保存，只通过子进程环境变量传给 Java 工具，不写入命令行或日志。
