@@ -1,0 +1,125 @@
+{
+  "dir": "build/cn",
+  "at": "2026-12-21T06:30:21.606Z",
+  "passed": 12,
+  "total": 12,
+  "results": [
+    {
+      "name": "首次打开先请求隐私同意，同意前没有任何联网请求",
+      "pass": true,
+      "detail": {
+        "links": [
+          "legal/terms.html",
+          "legal/privacy.html",
+          "legal/children.html"
+        ]
+      }
+    },
+    {
+      "name": "不同意 → 基本功能模式（离线免注册）",
+      "pass": true,
+      "detail": {
+        "consent": "declined"
+      }
+    },
+    {
+      "name": "开机后不再选国家和语言，直接选乐器",
+      "pass": true,
+      "detail": {
+        "region": "cn",
+        "lang": "zh"
+      }
+    },
+    {
+      "name": "标题、主屏幕名称和安装清单使用“Silvio 小提琴”",
+      "pass": true,
+      "detail": {
+        "title": "Silvio 小提琴 · 首页",
+        "apple": "Silvio 小提琴",
+        "manifest": "manifest.webmanifest",
+        "name": "Silvio 小提琴"
+      }
+    },
+    {
+      "name": "曲库显示全部 68 首",
+      "pass": true,
+      "detail": {
+        "songs": 68,
+        "tab": "全部曲目"
+      }
+    },
+    {
+      "name": "产品页隐藏，直接访问也回到首页",
+      "pass": true,
+      "detail": {
+        "title": "首页"
+      }
+    },
+    {
+      "name": "设置页：没有语言和地区选择，有“关于与协议”和备案号",
+      "pass": true,
+      "detail": {
+        "legal": [
+          "用户协议",
+          "隐私政策",
+          "儿童个人信息保护规则",
+          "社区公约",
+          "权限说明",
+          "个人信息收集清单",
+          "第三方共享清单"
+        ],
+        "filings": [
+          "ICP 备案号",
+          "APP 备案号",
+          "公安备案号"
+        ]
+      }
+    },
+    {
+      "name": "使用麦克风前先说明用途；“暂不使用”不弹系统权限，“继续”之后只说明一次",
+      "pass": true,
+      "detail": {
+        "declined": "NotAllowedError",
+        "then": "granted",
+        "again": "granted"
+      }
+    },
+    {
+      "name": "切回完整模式时重新请求同意；同意后才联网",
+      "pass": true,
+      "detail": {
+        "mode": "full"
+      }
+    },
+    {
+      "name": "撤回隐私授权 → 回到基本功能模式",
+      "pass": true,
+      "detail": {
+        "mode": "offline"
+      }
+    },
+    {
+      "name": "七个协议页面都能打开，并能返回",
+      "pass": true,
+      "detail": {
+        "pages": [
+          "用户协议",
+          "隐私政策",
+          "儿童个人信息保护规则",
+          "社区公约",
+          "权限说明",
+          "个人信息收集清单",
+          "第三方共享清单"
+        ]
+      }
+    },
+    {
+      "name": "页面没有报错",
+      "pass": true,
+      "detail": {
+        "errors": 0
+      }
+    }
+  ],
+  "release": "V29.6 (0.29.6)"
+}
