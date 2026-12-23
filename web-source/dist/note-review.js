@@ -96,12 +96,13 @@
     const n=count(review.notes),chips=STATES.filter(state=>n[state]).map(state=>`<li class="is-${state}"><span aria-hidden="true">${MARKS[state]}</span> ${E(label(state,lang))} <strong>${n[state]}</strong></li>`).join('');
     return `<section class="note-review" aria-label="${E(c.title)}"><h4>${E(summary(review.notes,lang))}</h4><ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul><div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate)}</p></section>`;
   }
+  const only=(bar,bpm,lang)=>copy(lang).only(bar,bpm);
   function detail({review,bpm,from,to,lang,describe}){
     const c=copy(lang),note=review.notes.find(n=>n&&n.i===review.selected);
     if(!note)return `<p>${E(c.pick)}</p>`;
     const about=describe(note),line=measured(note,lang),alone=from===note.bar&&to===note.bar,pace=slower(bpm)<bpm?slower(bpm):0;
-    const only=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
-    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${only?button(only,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
+    const next=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
+    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
   }
-  return {STATES,MARKS,label,firstPosition,advice,measured,summary,problems,slower,panel,detail,signs};
+  return {STATES,MARKS,label,firstPosition,advice,measured,summary,problems,slower,panel,detail,signs,only};
 });

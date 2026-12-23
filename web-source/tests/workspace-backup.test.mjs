@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 function module(file){const context={module:{exports:{}},window:{},TextEncoder,TextDecoder,Uint8Array,Uint32Array,ArrayBuffer,DataView,Blob,setTimeout,clearTimeout};vm.runInNewContext(readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),context);return context.module.exports;}
 const backup=module('workspace-backup.js'),mediaAPI=module('media-store.js');
-const validators={SVMIDI:module('midi.js'),SVWorkspaces:module('workspace-state.js'),SVLearningJourney:module('learning-journey.js'),SVLearningPath:module('learning-path.js'),SVCurriculum:module('curriculum.js'),SVLessons:module('lesson-client.js')};
+const validators={SVMIDI:module('midi.js'),SVWorkspaces:module('workspace-state.js'),SVLearningJourney:module('learning-journey.js'),SVLearningPath:module('learning-path.js'),SVCurriculum:module('curriculum.js'),SVLessons:module('lesson-client.js'),SVPracticeLog:module('practice-log.js')};
 const encoder=new TextEncoder(),decode=b=>new TextDecoder().decode(b),plain=v=>JSON.parse(JSON.stringify(v)),CORE=backup.KEYS[0],PREFS=backup.KEYS[1];
 class Storage{
  constructor(values={}){this.map=new Map(Object.entries(values));this.read=[];this.writes=0;this.failAt=null;this.alwaysFail=false;}
@@ -104,4 +104,11 @@ test('backup never silently omits malformed durable rows or a volatile replaceme
 test('late cancellation during final library verification never produces a file or import plan',async()=>{
  const source=await exported(),control=new AbortController(),snapshot=source.media.snapshotForBackup;let count=0;source.media.snapshotForBackup=async()=>{const rows=await snapshot();if(++count===2)control.abort();return rows;};await assert.rejects(source.api.exportPackage({signal:control.signal}),{code:'CANCELLED'});
  const target=setup(blank()),importControl=new AbortController(),destSnapshot=target.media.snapshotForBackup;target.media.snapshotForBackup=async()=>{const rows=await destSnapshot();importControl.abort();return rows;};await assert.rejects(target.api.preflightImport(source.blob,{signal:importControl.signal}),{code:'CANCELLED'});assert.equal(target.api.status().plans,0);assert.equal(target.fixture.stores.get('media').size,0);
+});
+test('the practice log travels with the package, counts as content and drops damaged tunes',async()=>{
+ const LOG='smartvio-practice-log-v1',tune={song:'USER_ONE',meter:'4/4',semitone:0,tune:'abc123',at:iso,bars:{2:['F#5l','','F#5l,G5h']}},source=setup({...sourceValues(),[LOG]:JSON.stringify({schema:1,tunes:[tune,{...tune,song:'BAD',bars:{1:['<b>']}}]})});await source.media.put(row('loop','loop',{trackIndex:0,duration:2,bpm:80}));const pack=await source.api.exportPackage();
+ assert.equal(pack.summary.practiceLogTunes,1);const target=setup(blank()),preview=await target.api.preflightImport(pack.blob);assert.equal(preview.canRestore,true);assert.equal(preview.summary.practiceLogTunes,1);
+ await target.api.restore(preview.id,{confirmed:true});assert.deepEqual(JSON.parse(target.storage.getItem(LOG)),{schema:1,tunes:[tune]});
+ const used=setup({...blank(),[LOG]:JSON.stringify({schema:1,tunes:[tune]})});assert.equal((await used.api.preflightImport(pack.blob)).canRestore,false,'an existing log is never overwritten');
+ const old=await (await exported()).blob;assert.equal((await setup(blank()).api.preflightImport(old)).summary.practiceLogTunes,0,'packages from before the log still open');
 });

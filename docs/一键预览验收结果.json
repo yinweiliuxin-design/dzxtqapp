@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T07:26:37.673Z",
-  "passed": 39,
-  "total": 39,
+  "at": "2026-12-23T07:53:22.839Z",
+  "passed": 40,
+  "total": 40,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -58,7 +58,7 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.26,
+        "advanced": 1.27,
         "peakRms": 0.0174
       }
     },
@@ -67,7 +67,7 @@
       "pass": true,
       "detail": {
         "count": "先数 4 拍，再从第 1 小节开始。",
-        "live": "本段音高覆盖 13% · 有效输入 41% · 参考结果",
+        "live": "本段音高覆盖 13% · 有效输入 42% · 参考结果",
         "first": [
           "F♯4 别的音",
           "F♯4 别的音",
@@ -89,10 +89,19 @@
       }
     },
     {
+      "name": "难点本：记住没拉准的小节，设置页能看到并一键回来",
+      "pass": true,
+      "detail": {
+        "bar": 1,
+        "row": "欢乐颂12月23日 · 先练第 1 小节 · 上次拉成别的音：F♯4去练",
+        "says": "上次拉成别的音：F♯4"
+      }
+    },
+    {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.611775,
+        "t": 1.612478,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -104,8 +113,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0208
+        "advanced": 1.01,
+        "peakRms": 0.0214
       }
     },
     {
@@ -114,9 +123,9 @@
       "detail": {
         "lessons": 6,
         "state": "running",
-        "advanced": 1.52,
-        "peakRms": 0.0207,
-        "seek": 1.75
+        "advanced": 1.51,
+        "peakRms": 0.0208,
+        "seek": 1.72
       }
     },
     {
@@ -158,8 +167,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0154
+        "advanced": 1.01,
+        "peakRms": 0.0151
       }
     },
     {
@@ -203,7 +212,7 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.01,
+        "advanced": 1.02,
         "peakRms": 0.0374
       }
     },
@@ -214,7 +223,7 @@
         "bpm": "85",
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0317
+        "peakRms": 0.0285
       }
     },
     {
@@ -236,7 +245,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181920,
+        "webmBytes": 182146,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -264,7 +273,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/fd08b008-4ea0-4aba-b9b2-da3d07920a20",
+          "url": "/api/community/videos/38d43dd1-2475-4645-9b7a-6cbeaefd0b43",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -310,8 +319,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-072555.zip",
-        "bytes": 335944,
+        "file": "Silvio-workspace-20261223-075241.zip",
+        "bytes": 334429,
         "media": 3
       }
     },
@@ -367,7 +376,8 @@
       "pass": true,
       "detail": {
         "exported": 3,
-        "restored": 3
+        "restored": 3,
+        "practiceLog": 1
       }
     },
     {
@@ -380,7 +390,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.17",
+    "release": "V29.18",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",
