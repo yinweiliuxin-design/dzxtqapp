@@ -126,6 +126,15 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.click('[data-action="review-back"]');await wait(600);const back=await prefs(p);ok(back.from===1&&back.to===0,'没有回到原来的段落');
     return {cards,bpm:only.bpm};
   });
+  await step('难点本：记下没拉准的小节，关掉再开还在；能清空；收集清单里写明只存本机',async()=>{
+    const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' ');
+    ok(/先练第 1 小节/.test(await text('#practice-log')),'没有记下 '+await text('#practice-log'));await p.reload({waitUntil:'networkidle'});await wait(3500);
+    ok(/《欢乐颂》今天先练第 1 小节/.test(await text('#practice-log h4')),'重开后 '+await text('#practice-log h4'));await p.locator('#practice-log').scrollIntoViewIfNeeded();await shot(p,'practice-log');
+    await go(p,'profile');const row=await text('#practice-log-overview .saved-row');await p.click('[data-action="log-clear"]');await p.click('[data-action="commit-log-clear"]');await wait(600);
+    ok(await p.locator('#practice-log-overview .saved-row').count()===0&&await p.evaluate(()=>localStorage.getItem('smartvio-practice-log-v1'))===null,'没有清空');
+    const list=await p.evaluate(async()=>(await fetch('legal/collection.html')).text());ok(/只保存在你的设备上[^<]*难点本/.test(list),'收集清单没有写难点本');
+    return {row};
+  });
   await step('切回完整模式时重新请求同意；同意后才联网',async()=>{
     await go(p,'profile');
     const before=apiCalls.length;

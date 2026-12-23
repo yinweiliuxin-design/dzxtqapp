@@ -139,6 +139,16 @@ function launchPreview(){
     await click('[data-action="review-back"]');await wait(600);const back=await range();ok(back[0]===1&&back[1]===0&&back[2]===80,'没有回到原来的段落 '+back);
     return {count:count.text,live,first,only,back};
   });
+  await step('难点本：记住没拉准的小节，设置页能看到并一键回来',async()=>{
+    const head=await p.textContent('#practice-log summary, #practice-log h4'),bar=Number(/先练第 (\d+) 小节/.exec(await p.textContent('#practice-log'))?.[1]),kept=await p.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')));
+    ok(bar>=1&&kept.tunes.length===1&&kept.tunes[0].song==='S004'&&/o/.test(kept.tunes[0].bars[bar].at(-1)),'没有记下 '+head+' '+JSON.stringify(kept));
+    ok((await p.textContent('#log-hint')).includes('先练第 '+bar+' 小节'),'谱面上方没有提示');await click('[data-action="log-show"]');await wait(700);
+    ok(await p.evaluate(()=>{const r=document.querySelector('#practice-log').getBoundingClientRect();return r.top>=0&&r.top<innerHeight;}),'点提示没有到难点本');
+    await go('library');await click('[data-action="choose-song"][data-id="S006"]');await wait(900);ok(!(await p.textContent('#practice-log')).trim(),'别的曲子不该有记录');
+    await go('profile');const row=(await p.textContent('#practice-log-overview .saved-row')).replace(/\s+/g,' ');ok(row.includes('欢乐颂')&&row.includes('先练第 '+bar+' 小节'),'设置页 '+row);
+    await click('#practice-log-overview [data-action="log-open"]');await wait(900);ok((await p.textContent('.score-top h3')).includes('欢乐颂')&&/今天先练第/.test(await p.textContent('#practice-log h4')),'没有回到那首曲子');
+    return {bar,row,says:(await p.textContent('#practice-log .log-says')).trim()};
+  });
 
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
@@ -368,8 +378,8 @@ function launchPreview(){
     const ch=q.waitForEvent('filechooser',{timeout:6000});await q.locator('[data-action="backup-import"]').first().click();(await ch).setFiles(pkg.path);await wait(2500);
     const confirm=q.locator('[data-action="backup-restore"]').first();if(await confirm.count()){await confirm.click();await wait(4000);}
     await q.waitForLoadState('load');await wait(1500);const m=await q.evaluate(async()=>{const s=window.SVMediaStore;for(const k of ['list','listMedia','all','getAll'])if(typeof s?.[k]==='function'){const r=await s[k]();return r.length;}return 'api:'+Object.keys(s||{}).join(',');});
-    const n=await q.evaluate(()=>document.querySelector('#notice')?.textContent||'');await c2.close();
-    ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m};
+    const n=await q.evaluate(()=>document.querySelector('#notice')?.textContent||''),log=await q.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')||'{}').tunes?.length);await c2.close();
+    ok(log===1,'难点本没有跟着恢复');ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m,practiceLog:log};
   });
 
   await step('账号：切回访客',async()=>{

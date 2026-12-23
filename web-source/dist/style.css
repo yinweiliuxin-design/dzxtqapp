@@ -1270,7 +1270,7 @@ main {
 }
 .count-in {
   position:absolute;
-  inset:-8px 0;
+  inset:-10px 0;
   z-index:1;
   display:flex;
   align-items:center;
@@ -1490,6 +1490,85 @@ button.note-card {
   margin-top:12px
 }
 .note-review .help-text {
+  margin-top:10px
+}
+.practice-log {
+  margin:0 24px 20px;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  font-size:14px;
+  line-height:1.6
+}
+.practice-log h4 {
+  margin:0 0 6px;
+  font-size:16px
+}
+.practice-log summary {
+  cursor:pointer
+}
+.practice-log summary span {
+  color:var(--muted)
+}
+.practice-log details summary {
+  margin-top:10px;
+  color:var(--am-action)
+}
+.log-rows {
+  margin:0;
+  padding:0;
+  list-style:none
+}
+.log-rows li {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 12px;
+  padding:7px 0
+}
+.log-rows li+li {
+  border-top:1px solid var(--line)
+}
+.log-bar {
+  flex:0 0 92px
+}
+.log-marks {
+  display:flex;
+  flex:0 0 126px;
+  gap:4px
+}
+.log-marks i {
+  display:grid;
+  place-items:center;
+  width:22px;
+  height:22px;
+  border-radius:50%;
+  background:var(--verdict-soft);
+  color:var(--verdict);
+  font-size:11px;
+  font-style:normal;
+  line-height:1
+}
+.log-says {
+  flex:1 1 auto
+}
+.log-signs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px 14px
+}
+.practice-log .log-signs {
+  margin-top:4px
+}
+/* Full-size to tap, but the row stays as high as without it, so the score does not move when it appears. */
+.score-range .log-hint {
+  min-height:44px;
+  margin:-10px 0
+}
+#practice-log-overview .help-text+.button {
+  margin-top:12px
+}
+.practice-log .help-text {
   margin-top:10px
 }
 .score-progress {
@@ -4099,7 +4178,11 @@ main>.profile-grid+.panel,main>.device-layout+.panel,main>.grid-three+.course-ba
  .transport .button svg {width:16px;height:16px;flex-basis:16px;}
  .transport-bpm {margin-left:auto;font-size:12px;line-height:1.3;gap:7px;}
  .score-live {padding:10px 12px 12px;font-size:12px;line-height:1.5;}
- .note-review {margin:0 10px 12px;padding:14px;}
+ .note-review,.practice-log {margin:0 10px 12px;padding:14px;}
+ .log-rows li {column-gap:8px;}
+ .log-bar {flex-basis:66px;}
+ .log-marks {flex-basis:112px;gap:3px;}
+ .log-marks i {width:20px;height:20px;}
  .settings-panel,.practice-settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;}
  .settings-panel>.panel-header,.settings-panel>.section-header,.settings-panel>.ab-grid,.settings-panel>.mini-sound,.settings-panel>.button,.settings-panel>.help-text,.settings-panel>label:first-of-type,.settings-panel>label.row,.settings-panel>.practice-controls,.settings-panel>.compact-details,.settings-panel>.practice-summary,
  .practice-settings>.panel-header,.practice-settings>.practice-controls,.practice-settings>.practice-summary,.practice-settings>.compact-details {grid-column:1/-1;}

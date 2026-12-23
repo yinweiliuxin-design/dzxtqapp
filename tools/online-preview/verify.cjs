@@ -51,6 +51,11 @@ server.listen(0,'127.0.0.1',async()=>{
     ok(start>=0&&states.length-start>=12&&!bad.length,'逐音结果 '+states);
     await click('[data-action="review-bar"]');await wait(500);await click('[data-action="review-back"]');await wait(500);return {notice:n.slice(0,30),states:states.join(' ')};
   });
+  await step('难点本：记下没拉准的小节，换曲后从设置页回来',async()=>{
+    const said=/先练第 (\d+) 小节/.exec(await p.textContent('#practice-log'));ok(said,'没有记下 '+await p.textContent('#practice-log'));
+    await go('library');await click('[data-action="choose-song"][data-id="S006"]');await wait(800);ok(!(await p.textContent('#practice-log')).trim(),'别的曲子不该有记录');
+    await go('profile');await click('#practice-log-overview [data-action="log-open"]');await wait(900);const h=await p.textContent('#practice-log h4');ok(h.includes('欢乐颂')&&h.includes(said[0]),'回来后 '+h);return {heading:h};
+  });
   await step('伴奏播放',async()=>{await go('performance');await click('[data-perf-track="warm"]');await click('[data-perf-action="play"]');await wait(1500);const m=await p.evaluate(()=>window.__media.filter(x=>!x.paused).map(x=>x.currentTime));await click('[data-perf-action="pause"]');ok(m.some(t=>t>0.5),'未播放 '+JSON.stringify(m));return {t:m[0]};});
   await step('动作跟练：课程与播放',async()=>{await go('lessons');const n=await p.locator('[data-lesson-select]').count();ok(n===6,'课程 '+n);await click('[data-lesson-select="open-strings"]');await wait(1000);await click('[data-lesson-action="play"]');const a=await audio(1500);ok(a.state==='running'&&a.advanced>0.5,JSON.stringify(a));return {lessons:n,...a};});
   await step('课程云进度',async()=>{await click('[data-lesson-action="cloud-read"]');await wait(1500);await click('[data-lesson-action="cloud-merge"]');await wait(1500);const r=await p.evaluate(async()=>{const x=await fetch('/api/me/lesson-progress');return {status:x.status,body:(await x.text()).slice(0,120)};});ok(r.status===200&&/open-strings/.test(r.body),JSON.stringify(r));return {status:r.status};});
@@ -88,7 +93,7 @@ server.listen(0,'127.0.0.1',async()=>{
     const c=await p.evaluate(async()=>(await (await fetch('/api/community/state')).json()).myComments.length);await p.keyboard.press('Escape');ok(b1!==b2&&c>0,JSON.stringify({b1,b2,c}));return {like:b1+'→'+b2,comments:c};});
   await step('导出记录、CSV、作品包',async()=>{await go('profile');const before=(await saved()).length;await click('[data-action="export-data"]');await wait(1200);await click('[data-action="export-csv"]');await wait(1200);await click('[data-action="backup-export"]');await wait(4000);const s=(await saved()).slice(before);ok(s.length===3,JSON.stringify(s));return s.map(x=>x.filename);});
   await step('语言、主题、乐器、产品',async()=>{await p.selectOption('[data-pref="lang"]','en');await wait(800);const t=await p.textContent('#page-title');await p.selectOption('[data-pref="lang"]','zh');await wait(500);await go('shop');await click('[data-action="product-info"][data-id="air"]');await wait(400);const m=await p.evaluate(()=>document.querySelector('#modal')?.open);await p.keyboard.press('Escape');ok(/Settings/.test(t)&&m,JSON.stringify({t,m}));return {en:t};});
-  await step('重新打开后数据仍在',async()=>{await p.reload({waitUntil:'networkidle'});await wait(3000);const r=await p.evaluate(async()=>(await (await fetch('/api/community/public')).json()).posts.map(x=>x.title));ok(r.includes('在线预览投稿')&&r.includes('在线预览短视频'),JSON.stringify(r));return {publicPosts:r};});
+  await step('重新打开后数据仍在',async()=>{await p.reload({waitUntil:'networkidle'});await wait(3000);const r=await p.evaluate(async()=>(await (await fetch('/api/community/public')).json()).posts.map(x=>x.title));ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')||'{}').tunes?.length===1),'难点本没有保留');ok(r.includes('在线预览投稿')&&r.includes('在线预览短视频'),JSON.stringify(r));return {publicPosts:r};});
   await step('在线预览面板与身份切换',async()=>{await click('#svp-chip');ok(await p.locator('#svp-sheet').evaluate(d=>d.open),'面板未打开');
     // The sheet has its own buttons outside the app's stylesheets: their labels must be readable in both themes.
     await click('#svp-reset');const labels={};

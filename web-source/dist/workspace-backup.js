@@ -2,8 +2,8 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SVWorkspaceBackup=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const MiB=1024*1024,LIMITS=Object.freeze({packageBytes:80*MiB,mediaBytes:64*MiB,mediaCount:500,entries:512,storageBytes:5*MiB,storageEntryBytes:2*MiB});
- const KEYS=Object.freeze(['smartvio-mobile-state-v12-v1','sv12-prefs','smartvio-workspaces-v1','smartvio-midi-studio-v1','smartvio-learning-journey-v1','smartvio-learning-path-v1','smartvio-curriculum-progress-v1','smartvio-sync-lessons-progress-v1']);
- const CORE=KEYS[0],PREFS=KEYS[1],JOURNEY=KEYS[4],LEGACY=KEYS[5],CURRICULUM=KEYS[6],LESSONS=KEYS[7];
+ const KEYS=Object.freeze(['smartvio-mobile-state-v12-v1','sv12-prefs','smartvio-workspaces-v1','smartvio-midi-studio-v1','smartvio-learning-journey-v1','smartvio-learning-path-v1','smartvio-curriculum-progress-v1','smartvio-sync-lessons-progress-v1','smartvio-practice-log-v1']);
+ const CORE=KEYS[0],PREFS=KEYS[1],JOURNEY=KEYS[4],LEGACY=KEYS[5],CURRICULUM=KEYS[6],LESSONS=KEYS[7],LOG=KEYS[8];
  class BackupError extends Error{constructor(code,message){super(message);this.name='WorkspaceBackupError';this.code=code;}}
  const fail=(code,message)=>new BackupError(code,message),own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k),object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),clone=v=>JSON.parse(JSON.stringify(v));
  const text=(v,max=200,empty=false)=>{if(typeof v!=='string'||v.length>max||(!empty&&!v.trim())||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v))throw fail('INVALID_DATA','作品资料的文字格式无效。');return v;};
@@ -69,7 +69,7 @@
   const hash=async bytes=>{if(!crypto?.subtle)throw fail('UNSUPPORTED','当前环境无法进行作品包校验。');const b=await crypto.subtle.digest('SHA-256',bytes);return [...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('');};
   const get=key=>{try{if(!storage?.getItem)throw Error();return storage.getItem(key);}catch{throw fail('STORAGE_UNAVAILABLE','无法读取本机资料。');}};
   const rawSnapshot=()=>KEYS.map(key=>({key,value:get(key)}));
-  const ensureValidators=()=>{for(const [k,method]of [['SVMIDI','validateDocument'],['SVWorkspaces','valid'],['SVLearningJourney','validate'],['SVLearningPath','validate'],['SVCurriculum','validateProgress'],['SVLessons','validateProgress']])if(typeof validators[k]?.[method]!=='function')throw fail('UNSUPPORTED','作品资料验证模块尚未就绪，请刷新后重试。');};
+  const ensureValidators=()=>{for(const [k,method]of [['SVMIDI','validateDocument'],['SVWorkspaces','valid'],['SVLearningJourney','validate'],['SVLearningPath','validate'],['SVCurriculum','validateProgress'],['SVLessons','validateProgress'],['SVPracticeLog','validate']])if(typeof validators[k]?.[method]!=='function')throw fail('UNSUPPORTED','作品资料验证模块尚未就绪，请刷新后重试。');};
   function sanitize(key,value){
    if(!KEYS.includes(key))throw fail('INVALID_DATA','作品包包含未允许的数据类型。');if(!object(value))throw fail('INVALID_DATA','作品数据无效。');
    if(key===CORE)return mobile(value);if(key===PREFS)return musicPrefs(value);
@@ -77,6 +77,7 @@
    if(key==='smartvio-workspaces-v1'){if(!validators.SVWorkspaces.valid(value))throw fail('INVALID_DATA','工作台设置无效。');const r=fields(value,['schema','practiceSource','soundTab','midiVoice','returnTo']);r.catalogPositions={};for(const [k,v]of Object.entries(value.catalogPositions))r.catalogPositions[k]={position:v.position,duration:v.duration};return r;}
    if(key===JOURNEY)return validators.SVLearningJourney.validate(value);
    if(key===LEGACY)return validators.SVLearningPath.validate(value);
+   if(key===LOG)return validators.SVPracticeLog.validate(value);
    if(key===CURRICULUM){const ids=(options.curriculumStageIds||validators.SVCurriculumData?.stages?.map(s=>s.id)||['prepare','open-tone','fingers','cross-strings','first-phrase','vibrato-study','position-and-bow','expression']);const v=validators.SVCurriculum.validateProgress(value,ids),r=fields(v,['schema','level','lastStageId']);r.stages={};for(const [k,s]of Object.entries(v.stages))r.stages[k]=fields(s,['step','reviewed','completed']);return r;}
    const v=validators.SVLessons.validateProgress(value),r=fields(v,['schema','lastLessonId','reduceMotion']);r.lessons={};for(const [k,l]of Object.entries(v.lessons))r.lessons[k]=fields(l,['stage','position','completed']);return r;
   }
@@ -89,6 +90,7 @@
    if(key==='smartvio-midi-studio-v1')return v.notes.length>0;
    if(key==='smartvio-workspaces-v1')return Object.values(v.catalogPositions).some(p=>p.position>0);
    if(key===JOURNEY)return v.reviewedStepIds.length||v.skippedStepIds.length||v.currentStepId!=='prepare'||v.phase!=='watch';
+   if(key===LOG)return v.tunes.length>0;
    if(key===LEGACY)return v.understoodStepIds.length||v.currentStepId!=='instrument';
    if(key===CURRICULUM)return Object.values(v.stages).some(s=>s.reviewed||s.completed||s.step>0);
    return Object.values(v.lessons).some(l=>l.completed||l.position>0||l.stage>0);
@@ -102,7 +104,7 @@
    if(row.kind==='loop')r.trackIndex=number(row.trackIndex,0,3,true);for(const k of ['duration','bpm','meter','loopBars','volume','sampleRate','channels'])if(row[k]!==undefined)r[k]=number(row[k],0,1e9);if(row.muted!==undefined){if(typeof row.muted!=='boolean')throw fail('INVALID_DATA','媒体静音状态无效。');r.muted=row.muted;}if(row.source!==undefined)r.source=text(row.source,80,true);return r;
   }
   function validateMedia(rows){if(rows.length>LIMITS.mediaCount)throw fail('PACKAGE_LIMIT','媒体数量超过500个，请分批备份。');const records=rows.map(recordMetadata);unique(records.map(r=>r.id));unique(records.filter(r=>r.kind==='loop').map(r=>r.trackIndex));return records;}
-  function summary(data,records,warnings=[]){const core=data.find(d=>d.key===CORE)?.value;return {mediaCount:records.length,mediaBytes:records.reduce((n,r)=>n+(r.bytes||0),0),storageKeys:data.map(d=>d.key),projects:core?.projects.length||0,customSongs:core?.songs.length||0,sessions:core?.sessions.length||0,presets:core?.presets.length||0,midiNotes:data.find(d=>d.key==='smartvio-midi-studio-v1')?.value.notes.length||0,warnings,excluded:['account','cookies','community','cloud-drafts','identity-progress','language-country-instrument','offline-cache']};}
+  function summary(data,records,warnings=[]){const core=data.find(d=>d.key===CORE)?.value;return {mediaCount:records.length,mediaBytes:records.reduce((n,r)=>n+(r.bytes||0),0),storageKeys:data.map(d=>d.key),projects:core?.projects.length||0,customSongs:core?.songs.length||0,sessions:core?.sessions.length||0,practiceLogTunes:data.find(d=>d.key===LOG)?.value.tunes.length||0,presets:core?.presets.length||0,midiNotes:data.find(d=>d.key==='smartvio-midi-studio-v1')?.value.notes.length||0,warnings,excluded:['account','cookies','community','cloud-drafts','identity-progress','language-country-instrument','offline-cache']};}
   function references(data,records){const core=data.find(d=>d.key===CORE)?.value,loops=new Set(records.filter(r=>r.kind==='loop').map(r=>r.id));return (core?.projects||[]).flatMap(p=>p.trackIds.filter(id=>!loops.has(id)).map(id=>({project:p.name,mediaId:id})));}
   async function preflightExport(){
    const snapshot=rawSnapshot(),data=normalizedStorage(snapshot),rows=await library(),records=validateMedia(rows).map((r,i)=>({...r,bytes:rows[i].blob.size})),missing=references(data,records);const info=summary(data,records,missing.length?['MISSING_PROJECT_MEDIA']:[]);

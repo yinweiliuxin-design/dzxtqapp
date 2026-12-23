@@ -16,7 +16,7 @@ function harness(){
     isPracticePage:()=>['practice','lessons'].includes(context.page),rangeModel:()=>({range:{startTick:0,endTick:2880,score:{barCount:2}},plan:plan.map(n=>({...n}))}),
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),queueMicrotask,maybeBeginnerGuide(){},
     engine:{stop(){},stopTuner(){},setPreset(){},setEffects(){},play(notes,settings){plays.push({notes:JSON.parse(JSON.stringify(notes)),settings});return playGate||Promise.resolve({started:true});},startTuner:()=>micGate||Promise.resolve({started:true})},
-    SVScoreModel:{createCoverage:value=>({plan:value}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVPitch:{freqToNote:()=>null},
+    SVScoreModel:{createCoverage:value=>({plan:value}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,
     setInterval:fn=>{timers.set(++timerId,fn);return timerId;},clearInterval:id=>timers.delete(id)
   };
   vm.createContext(context);vm.runInContext(actual,context);return {context,workspace,plays,sessions,notices,controls,advance(ms){now+=ms;},setPlayGate(value){playGate=value;},setMicGate(value){micGate=value;},api:context.practice};
