@@ -146,13 +146,21 @@ server.listen(0,'127.0.0.1',async()=>{
     ok(same.from===2&&same.to===3&&await p.locator('.bar-drill').count()===1&&said.includes('先点“停止”'),'练的时候点谱面 '+said);await p.click('.transport [data-action="stop"]');await wait(500);
     await p.click('[data-action="choose-all"]');await wait(500);const back=await prefs(p);ok(back.from===1&&back.to===0&&back.bpm===before.bpm,'整首 '+[back.from,back.to,back.bpm]);return {range:[some.from,some.to,some.bpm],said};
   });
+  await step('今天练什么：首页按难点本排练习单，点开一项就选好小节、放慢速度，“先跳过”的留着',async()=>{
+    const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),before=await prefs(p);await go(p,'home');const card=await text('#daily-plan');ok(/调好四根弦.*《欢乐颂》第 1/.test(card),'练习单 '+card);await shot(p,'daily-plan');
+    await p.click('[data-action="plan-open"][data-id="1"]');await wait(900);const now=await prefs(p);ok(now.song===before.song&&now.from===1&&now.to>=1&&now.bpm<before.bpm,'选好的段落 '+[now.song,now.from,now.to,now.bpm]);await shot(p,'daily-step');
+    ok(/今天第 2 项.*先跳过/.test(await text('#daily-step')),'练习页 '+await text('#daily-step'));for(let i=0;i<5&&await p.evaluate(()=>location.hash)!=='#home';i++){await p.click('[data-action="plan-next"]');await wait(900);}
+    const left=await text('#daily-plan');ok(await p.evaluate(()=>location.hash)==='#home'&&/ 开始$/.test(left)&&!/✓/.test(left),'跳过的要留着 '+left);await go(p,'practice');if(await p.locator('[data-action="choose-all"]').count())await p.click('[data-action="choose-all"]');await wait(500);
+    const back=await prefs(p);ok(back.song===before.song&&back.bpm===before.bpm,'回到整首 '+[back.song,back.from,back.to,back.bpm]);return {card,left};
+  });
   await step('难点本：记下没拉准的小节，关掉再开还在；能清空；收集清单里写明只存本机',async()=>{
     const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' ');
     ok(/先练第 1 小节/.test(await text('#practice-log')),'没有记下 '+await text('#practice-log'));await p.reload({waitUntil:'networkidle'});await wait(3500);
     ok(/《欢乐颂》今天先练第 1 小节/.test(await text('#practice-log h4')),'重开后 '+await text('#practice-log h4'));await p.locator('#practice-log').scrollIntoViewIfNeeded();await shot(p,'practice-log');
     await go(p,'profile');const row=await text('#practice-log-overview .saved-row');await p.click('[data-action="log-clear"]');await p.click('[data-action="commit-log-clear"]');await wait(600);
     ok(await p.locator('#practice-log-overview .saved-row').count()===0&&await p.evaluate(()=>localStorage.getItem('smartvio-practice-log-v1'))===null,'没有清空');
-    const list=await p.evaluate(async()=>(await fetch('legal/collection.html')).text());ok(/只保存在你的设备上[^<]*难点本/.test(list),'收集清单没有写难点本');
+    const list=await p.evaluate(async()=>(await fetch('legal/collection.html')).text());ok(/只保存在你的设备上[^<]*难点本[^<]*练习单/.test(list),'收集清单没有写难点本和练习单');
+    await go(p,'home');const none=await text('#daily-plan');ok(/先选一首曲子，跟奏一遍/.test(none)&&(await prefs(p)).dailyPlan==null,'清空后的练习单 '+none);
     return {row};
   });
   await step('切回完整模式时重新请求同意；同意后才联网',async()=>{

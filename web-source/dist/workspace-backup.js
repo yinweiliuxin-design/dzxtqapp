@@ -55,7 +55,7 @@
  }
  function musicPrefs(v){
   if(!object(v))throw fail('INVALID_DATA','练习设置无效。');const r={};
-  for(const [k,min,max,integer]of [['bpm',30,240,true],['a4',400,480,false],['noiseGate',1,50,false],['semitone',-6,6,true],['from',1,32768,true],['to',0,32768,true],['barCount',1,128,true],['inputGain',0,2,false]])if(own(v,k))r[k]=number(v[k],min,max,integer);
+  for(const [k,min,max,integer]of [['bpm',30,240,true],['a4',400,480,false],['noiseGate',1,50,false],['semitone',-6,6,true],['from',1,32768,true],['to',0,32768,true],['barCount',1,128,true],['planMinutes',5,20,true],['inputGain',0,2,false]])if(own(v,k))r[k]=number(v[k],min,max,integer);
   if(own(v,'song'))r.song=id(v.song);
   for(const [k,allowed]of Object.entries({preset:['Acoustic','Warm','Bright','Electric','Bass','Piano','Organ','Strings','Pad'],demoVoice:['violin-sample','clean-synth'],string:['G3','D4','A4','E5'],libraryScope:['all','regional','global'],libraryView:['grid','list'],source:['synth','microphone'],recordingMode:['audio','video'],recordingSource:['microphone','synth'],recordingFacing:['user','environment']}))if(own(v,k)){if(!allowed.includes(v[k]))throw fail('INVALID_DATA','练习设置选项无效。');r[k]=v[k];}
   if(own(v,'meter')){if(!/^(?:[1-9]|1[0-2])\/(?:2|4|8|16)$/.test(v.meter))throw fail('INVALID_DATA','拍号无效。');r.meter=v.meter;}

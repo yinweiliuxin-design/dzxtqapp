@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),plain=value=>JSON.parse(JSON.stringify(value));
-const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js'])vm.runInContext(read('dist/'+file),box);
+const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js'])vm.runInContext(read('dist/'+file),box);
 const {SVScoreModel:model,SVPracticeLog:log}=box;
 function memory(start={}){const map=new Map(Object.entries(start));return {map,full:false,getItem:k=>map.has(k)?map.get(k):null,setItem(k,v){if(this.full)throw Error('quota');map.set(k,String(v));},removeItem:k=>map.delete(k)};}
 let clock=0;const now=()=>new Date(Date.UTC(2026,11,23)+(clock++)*6e4).toISOString();
@@ -90,7 +90,7 @@ const from=source.indexOf('  const practicePositionKey='),until=source.indexOf('
 const workspaceState={module:{exports:{}}};vm.runInNewContext(read('dist/workspace-state.js'),workspaceState);
 function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2 G5:4',storage=memory()}={}){
   let at=1000,listen=null;const controls=new Map(),timers=new Map(),sessions=[];let timer=0;
-  const context=vm.createContext({E:String,SVBarDrill:box.SVBarDrill,SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now}),workspace:workspaceState.module.exports.create({storage:null}),
+  const context=vm.createContext({E:String,SVBarDrill:box.SVBarDrill,SVDailyPlan:box.SVDailyPlan,SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now}),workspace:workspaceState.module.exports.create({storage:null}),
     run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',svState:{songs:[]},songAvailable:()=>true,date:String,
     prefs:{song:'S001',bpm:60,meter:'4/4',from:1,to:0,semitone:0,repeat:false,countIn:false,a4:440,lang:'zh'},performance:{now:()=>at},document:{querySelectorAll:()=>[]},
     $:id=>{if(!controls.has(id))controls.set(id,{style:{},textContent:'',innerHTML:''});return controls.get(id);},seconds:String,title:s=>s.title,isPracticePage:()=>true,practicePickup:()=>0,action:async value=>{sessions.push(value);return true;},notify(){},queueMicrotask,maybeBeginnerGuide(){},persist(){},render(){},scoreSVG:()=>'',noteCards:()=>'',SVPitch:{freqToNote:()=>null},
@@ -128,6 +128,6 @@ test('another meter, key or a rewritten tune does not borrow old marks',async()=
 test('it is loaded, kept offline, exported and cleared with the other records',()=>{
   for(const file of ['index.html','client.html']){const html=read('dist/'+file);assert.ok(html.indexOf('practice-log.js')>html.indexOf('note-review.js')&&html.indexOf('practice-log.js')<html.indexOf('client.js?'),file);}
   assert.match(read('dist/sw.js'),/"practice-log\.js"/);assert.match(source,/workspaces:workspace\.state\(\),practiceLog:practiceLog\.state\(\),/);assert.match(source,/if\(!practiceLog\.clear\(\)\.committed\)throw/);
-  assert.match(source,/async 'log-open'\(el\)\{[^\n]*noteReview=null;drillEnd=null;persist\(\);/,'the way in from the settings page shows the log, not the last result');
+  assert.match(source,/async 'log-open'\(el\)\{[^\n]*await openLogged\(entry\);/);assert.match(source,/async function openLogged\([\s\S]{0,900}?noteReview=null;drillEnd=null;persist\(\);\n  \}/,'the way in from the settings page shows the log, not the last result');
   for(const page of ['collection','privacy'])assert.match(read('editions/cn/legal/'+page+'.html'),/难点本/);
 });

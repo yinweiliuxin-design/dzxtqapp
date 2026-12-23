@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
-const box={};box.globalThis=box;vm.createContext(box);for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','workspace-state.js'])vm.runInContext(read(file),box);
+const box={};box.globalThis=box;vm.createContext(box);for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','workspace-state.js'])vm.runInContext(read(file),box);
 const {SVScoreModel:model,SVBarDrill:drill,SVNoteReview:review,SVPracticeLog:log}=box;
 const LANGS=['zh','en','ja','de'],plain=value=>JSON.parse(JSON.stringify(value)),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
 const note={i:1,bar:2,pitch:'F#5',state:'low',share:.2,cents:-52,hz:718},describe=n=>({name:n.pitch,midi:model.midi(n.pitch),heard:'G5'});
@@ -72,7 +72,7 @@ const code=source.slice(from,until)+'\nglobalThis.practice={startPractice,finish
 function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2',bpm=75,goal=80,bar=2,last=bar,speedUp=true,countIn=true}={}){
   let now=1000,id=0,tuner=null,opened=0,failing=null;const controls=new Map(),intervals=new Map(),timeouts=new Map(),counts=[],sessions=[],records=[],notices=[],locks=[];
   const score=model.createScore(melody,{numerator:4,denominator:4});score.barCount=Math.ceil(score.totalTicks/score.ticksPerBar);
-  const context={E:String,SVScoreModel:model,SVNoteReview:review,SVPracticeLog:log,SVBarDrill:drill,workspace:box.SVWorkspaces.create({storage:null}),run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',
+  const context={E:String,SVScoreModel:model,SVNoteReview:review,SVPracticeLog:log,SVBarDrill:drill,SVDailyPlan:box.SVDailyPlan,workspace:box.SVWorkspaces.create({storage:null}),run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',
     prefs:{song:'X',bpm,meter:'4/4',from:bar,to:last,semitone:0,repeat:false,countIn,speedUp,a4:440,lang:'zh',barFocus:{song:'X',meter:'4/4',bar,last,back:{from:1,to:0,bpm:goal}},effects:{volume:.75}},
     performance:{now:()=>now},document:{querySelectorAll:()=>[]},navigator:{wakeLock:{request:async()=>{locks.push('on');return {release:async()=>{locks.push('off');}};}}},
     $:key=>{if(key==='#note-review .bar-drill')return null;if(!controls.has(key))controls.set(key,{style:{},textContent:'',innerHTML:'',children:[]});return controls.get(key);},seconds:String,song:()=>({id:'X',melody}),isPracticePage:()=>context.page==='practice',
