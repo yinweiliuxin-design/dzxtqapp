@@ -62,6 +62,18 @@
     const secondsPerTick=60/(bpm*range.score.ppq);
     return range.events.map(n=>({...n,i:n.sourceIndex,freq:frequency(n.pitch,a4,semitone),start:(n.startTick-range.startTick)*secondsPerTick,end:(n.endTick-range.startTick)*secondsPerTick}));
   }
+  // A play-along begins with a whole bar: the start, in seconds, of the bar that holds this moment of the selected passage.
+  function barStart(range,bpm,seconds){
+    const perTick=60/(bpm*range.score.ppq),bar=range.score.ticksPerBar;
+    return Math.max(0,(Math.floor((range.startTick+(seconds+.01)/perTick)/bar)*bar-range.startTick)*perTick);
+  }
+  // One counted bar before the first note, and after it the beats that come before an upbeat. entry is the beat of the upbeat, if it falls on one.
+  function countIn(range,bpm,seconds=0){
+    const {ticksPerBar,timeSignature:{numerator:beats},ppq}=range.score,perTick=60/(bpm*ppq),beat=ticksPerBar/beats;
+    const before=Math.round(range.startTick+seconds/perTick)%ticksPerBar,total=ticksPerBar+before,clicks=[];
+    for(let i=0;i*beat<total;i++)clicks.push({at:i*beat*perTick,beat:i%beats+1});
+    return {beats,clicks,length:total*perTick,entry:before&&before%beat===0?before/beat+1:null};
+  }
   function staffPosition(pitch,topY=16,gap=5){
     const p=pitchParts(pitch);if(!p)return null;
     const step=p.octave*7+STEPS[p.letter];
@@ -131,5 +143,5 @@
     const validInputFraction=state.activeDuration?Math.min(1,valid/state.activeDuration):null;
     return {score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start)),notes:reviewNotes(state)};
   }
-  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes};
+  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,barStart,countIn,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes};
 });

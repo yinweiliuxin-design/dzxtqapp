@@ -60,12 +60,12 @@
     function restoreSession(){const session=audioSession();try{if(sessionListener)session?.removeEventListener?.('statechange',sessionListener);if(session&&sessionPrevious!==null&&session.type===sessionLast)session.type=sessionPrevious;}catch{}sessionListener=null;sessionPrevious=sessionLast=null;}
     function assertVolume(){if(effects.volume===0){lastError=error('OUTPUT_MUTED','应用音量为 0，请先调高音量后再播放。');throw lastError;}}
     function restoreOutput(){if(!graph||!context)return;graph.output.gain.cancelScheduledValues?.(context.currentTime);graph.output.gain.setValueAtTime(effects.volume,context.currentTime);}
-    function interrupt(code){if(disposed||!(sequence||metro||chordRun||loopNodes.length||voices.size||sampleLoads.size||captures.size))return;const previous=sequence,failure=error(code,'声音被浏览器或系统中断，请回到页面后点击播放重试。');stop();lastError=failure;
+    function interrupt(code){if(disposed||!(sequence||metro||chordRun||loopNodes.length||voices.size||sampleLoads.size||captures.size))return;const previous=sequence,counting=metro?.onEnd,failure=error(code,'声音被浏览器或系统中断，请回到页面后点击播放重试。');stop();lastError=failure;
       // A processed recording destination can stay live while its AudioContext
       // is suspended. Finish the existing take through MediaRecorder's final
       // data/stop events rather than silently recording the interrupted tail.
       for(const capture of [...captures])capture.stop().catch(()=>{});
-      try{previous?.settings?.onError?.(failure);previous?.settings?.onEnd?.({error:failure});}catch{}}
+      try{previous?.settings?.onError?.(failure);previous?.settings?.onEnd?.({error:failure});counting?.({error:failure});}catch{}}
     function resumeContext(ctx,gesture=false){
       // A new explicit gesture must reach the native resume call, even when an
       // earlier call is still waiting for permission. Internal ready calls share
@@ -245,6 +245,20 @@
         catch(cause){lastError=error('METRONOME_FAILED','节拍器未能继续播放',cause);stopMetronome();return lastError;}};
       const failure=tick();if(failure)throw failure;run.timer=interval(tick,30);return {started:true,bpm,beats,denominator,source:'browser-synthesis'};
     }
+    // Counts a player in: clicks at fixed times, then one call when the first note is due. The calls follow the sound that has left the speaker,
+    // so ear, eye and score agree. With the app's volume at 0 it counts silently.
+    async function countIn(clicks,length,settings={}){
+      if(!Array.isArray(clicks)||!clicks.length||clicks.length>32||!Number.isFinite(length)||length>120||clicks.some((c,i)=>!Number.isFinite(c?.at)||c.at<(i?clicks[i-1].at:0)||c.at>=length))throw error('INVALID_VALUE','预备拍无效');
+      stopMetronome();const generation=metroGeneration,ctx=await unlock();if(generation!==metroGeneration)return {started:false,cancelled:true};
+      const run={base:ctx.currentTime+.1,shown:-1,timer:null,onEnd:settings.onEnd};metro=run;
+      try{for(const click of clicks)tone(click.beat===1?1400:900,run.base+click.at,.04,'metro',.08);}catch(cause){stopMetronome();throw cause;}
+      run.timer=interval(()=>{
+        const at=audibleContextTime(ctx,env.performance?.now?.())-run.base;let i=run.shown;while(i+1<clicks.length&&clicks[i+1].at<=at)i++;
+        if(i!==run.shown){run.shown=i;settings.onBeat?.(i);}
+        if(at>=length&&metro===run){cancel(run.timer);metro=null;run.onEnd?.({late:at-length});}
+      },20);
+      return {started:true,length,source:'browser-synthesis'};
+    }
     function chordFrequencies(name){
       const match=/^([A-G])([#b]?)(maj7|m7|m|7|sus2|sus4|dim)?$/.exec(name);
       if(!match)throw error('INVALID_CHORD','不支持的和弦名称');
@@ -362,7 +376,7 @@
     function stop(){referenceGeneration++;stopSequence();stopMetronome();stopChord();stopLoops();stopVoices();if(graph&&context){graph.output.gain.cancelScheduledValues?.(context.currentTime);graph.output.gain.setValueAtTime(0,context.currentTime);}}
     async function dispose(){if(disposed)return;disposed=true;captureGeneration++;resuming?.cancel();stop();sampleCache.clear();stopTuner();await Promise.allSettled([...captures].map(capture=>capture.stop()));if(contextListener)context?.removeEventListener?.('statechange',contextListener);contextListener=null;restoreSession();Object.values(graph||{}).forEach(disconnect);graph=null;if(context)await context.close();context=null;}
     function status(){return {ready:!!context,state:context?.state||'not-started',contextTime:Number.isFinite(context?.currentTime)?context.currentTime:null,preset,effects:{...effects},inputGain,outputGain:Number.isFinite(graph?.output.gain.value)?graph.output.gain.value:null,outputRms:getOutputLevel(),muted:effects.volume===0,activeVoices:voices.size,audioSession:sessionStatus(),playing:!!sequence,demoVoice:sequence?.voice||null,sampleBuffers:sampleCache.size,sampleLoading:sampleLoads.size,metronome:!!metro,chord:!!chordRun,loops:loopNodes.length,captures:captures.size,tuning:!!tuner,source:'browser-synthesis',baseLatency:Number.isFinite(context?.baseLatency)?context.baseLatency:null,outputLatency:Number.isFinite(context?.outputLatency)?context.outputLatency:null,error:lastError?{code:lastError.code,message:lastError.message}:null};}
-    return {ready,unlock,setPreset,setEffects,setInputGain,playStringNote,stringChord,play,stop,reference,metronome,stopMetronome,chord,stopChord,startCapture,startTuner,stopTuner,playLoops,stopLoops,setLoopLevels,getLevel,getOutputLevel,status,dispose,presets:Object.keys(PRESETS)};
+    return {ready,unlock,setPreset,setEffects,setInputGain,playStringNote,stringChord,play,stop,reference,metronome,stopMetronome,countIn,chord,stopChord,startCapture,startTuner,stopTuner,playLoops,stopLoops,setLoopLevels,getLevel,getOutputLevel,status,dispose,presets:Object.keys(PRESETS)};
   }
   return {createAudioEngine,AudioEngineError,PRESETS,audibleContextTime};
 });

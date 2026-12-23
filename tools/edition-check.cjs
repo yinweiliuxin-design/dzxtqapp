@@ -115,10 +115,11 @@ server.listen(0,'127.0.0.1',async()=>{
     ok(third==='granted','第二次仍弹出说明：'+third);
     return {declined:'NotAllowedError',then:'granted',again:third};
   });
-  await step('跟奏后谱面标出每个音；只练一小节再回来',async()=>{
+  await step('先数一小节再跟奏，谱面标出每个音；只练一小节再回来',async()=>{
     // 模拟麦克风一直是 440 Hz，欢乐颂开头是 F♯4 F♯4 G4 A4。
     await go(p,'library');await p.locator('#main [data-action="choose-song"][data-id="S004"]').first().click();await wait(900);
-    await p.click('.transport [data-action="mic-practice"]');await wait(4600);await p.click('.transport [data-action="stop"]');await wait(500);
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});ok(await p.locator('#count-in i').count()===4,'没有数四拍');
+    await p.locator('#count-in').waitFor({state:'hidden',timeout:8000});await wait(4600);await p.click('.transport [data-action="stop"]');await wait(500);
     const cards=await p.$$eval('.note-card',e=>e.slice(0,4).map(x=>x.innerText.replace(/\s+/g,' ').trim()));
     ok(cards.join('|')==='F♯4 别的音|F♯4 别的音|G4 别的音|A4 拉准了','逐音结果 '+cards.join('|'));await p.locator('.note-review').scrollIntoViewIfNeeded();await shot(p,'note-review');
     await p.click('[data-action="review-bar"]');await wait(600);const only=await prefs(p);ok(only.from===1&&only.to===1,'只练一小节 '+only.from+'–'+only.to);
