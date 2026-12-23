@@ -1,7 +1,7 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T12:27:32.079Z",
-  "passed": 46,
+  "at": "2026-12-23T12:53:08.005Z",
+  "passed": 47,
   "total": 47,
   "results": [
     {
@@ -59,7 +59,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0155
+        "peakRms": 0.016
       }
     },
     {
@@ -116,7 +116,7 @@
       "detail": {
         "order": "示范,数拍,你拉,结果,示范,数拍",
         "missed": "数拍,你拉,结果,示范",
-        "loud": 0.015501084424598549
+        "loud": 0.016539439800434184
       }
     },
     {
@@ -136,7 +136,7 @@
         "hz": 440,
         "contrast": 7.1,
         "parts": "示范,我刚才拉的 1",
-        "loud": 0.032219807118720176
+        "loud": 0.03230202813286
       }
     },
     {
@@ -162,26 +162,31 @@
         "sum": "9 个音里，2 个没在拍子上",
         "seen": {
           "arrow": true,
-          "early": 0.29,
+          "early": 0.3,
           "bar": "第 2 小节",
           "card": "D5晚了",
           "wide": 0
         },
         "first": "F♯5 第 2 小节 ✓ 拉准了 ← 早了 拉准了 100% 的时长 早了大约四分之一拍。前一个音要拉满一整拍再换。 对比这个音 只练第 2 小节 · 放慢到 60 BPM 下一处",
-        "second": "D5 第 3 小节 ✓ 拉准了 → 晚了 拉准了 100% 的时长 晚了大约四分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。 对比这个音 只练第 3 小节 · 放慢到 60 BPM 下一处",
+        "second": "D5 第 3 小节 ✓ 拉准了 → 晚了 拉准了 100% 的时长 晚了大约八分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。 对比这个音 只练第 3 小节 · 放慢到 60 BPM 下一处",
         "clicks": 5
       }
     },
     {
       "name": "跟奏时一直有拍子：数完拍以后方块接着走，和音符同时亮，页面不动；拍子声默认不响，打开后接着数拍响，拉的时候也能关",
-      "pass": false,
-      "detail": "停下以后 第 1–4 小节 先练第 1 小节 ↓ 移动 0"
+      "pass": true,
+      "detail": {
+        "order": "123412341234123",
+        "apart": 0,
+        "clicks": 9,
+        "late": 41
+      }
     },
     {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.61283,
+        "t": 1.612333,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -193,8 +198,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.01,
-        "peakRms": 0.0227
+        "advanced": 1.02,
+        "peakRms": 0.0224
       }
     },
     {
@@ -203,9 +208,9 @@
       "detail": {
         "lessons": 6,
         "state": "running",
-        "advanced": 1.51,
-        "peakRms": 0.0208,
-        "seek": 1.74
+        "advanced": 1.52,
+        "peakRms": 0.0207,
+        "seek": 1.75
       }
     },
     {
@@ -245,10 +250,10 @@
       "pass": true,
       "detail": {
         "tracks": "2→3",
-        "autoStopSeconds": 3.2,
+        "autoStopSeconds": 3.3,
         "state": "running",
         "advanced": 1.02,
-        "peakRms": 0.0152
+        "peakRms": 0.0155
       }
     },
     {
@@ -256,7 +261,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0305,
+        "peakRms": 0.031,
         "export": "download"
       }
     },
@@ -292,7 +297,7 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.01,
+        "advanced": 1.02,
         "peakRms": 0.0374
       }
     },
@@ -303,7 +308,7 @@
         "bpm": "85",
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0261
+        "peakRms": 0.0319
       }
     },
     {
@@ -325,7 +330,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 182517,
+        "webmBytes": 181936,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -353,7 +358,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/5ff4ea1f-428f-4526-8174-22bb463b582c",
+          "url": "/api/community/videos/595f2ea0-8c25-44e1-bc74-f41eb7626c47",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -399,8 +404,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-122646.zip",
-        "bytes": 344634,
+        "file": "Silvio-workspace-20261223-125217.zip",
+        "bytes": 334236,
         "media": 3
       }
     },
