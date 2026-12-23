@@ -132,17 +132,24 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.locator('.note-card.is-other').first().click();await p.click('[data-action="review-bar"]');await wait(600);const bpm=(await prefs(p)).bpm;
     await p.click('.transport [data-action="mic-practice"]');await p.locator('#log-hint .drill-chip.bad').waitFor({timeout:20000});const says=await text('[data-drill=says]');
     ok(says.includes('留在 '+bpm+' BPM 再来一遍')&&/听到的是 A4/.test(says),'第一遍之后 '+says);await p.locator('.bar-drill').scrollIntoViewIfNeeded();await shot(p,'bar-drill');
-    await p.locator('#count-in i.on').first().waitFor({timeout:8000});ok(await tracks()==='live','第二遍时麦克风 '+await tracks());
+    await p.locator('#count-in i.on').first().waitFor({timeout:20000});ok(await tracks()==='live','第二遍时麦克风 '+await tracks());
     await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});await wait(600);
     const left=await text('.note-review h4');ok(left==='离开应用时已自动停下'&&await tracks()==='ended','离开应用后 '+left+' '+await tracks());
     await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await p.click('.transport [data-action="stop"]');await wait(500);ok(await tracks()==='ended,ended','停止后麦克风 '+await tracks());
     await p.click('[data-action="review-back"]');await wait(600);ok((await prefs(p)).to===0,'没有回到原来的段落');return {says,left};
   });
+  await step('听一遍，拉一遍：先放示范再轮到你拉；放示范时离开应用，声音和麦克风都会停',async()=>{
+    const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),status=()=>p.evaluate(()=>{const s=window.SVAudioEngine.status();return [s.playing===true,s.tuning===true].join();});
+    await p.locator('.bar-pick[data-bar="2"]').click();await wait(500);const ready=await text('#note-review');ok(/每遍先放示范，再轮到你拉/.test(ready),'说明 '+ready);
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('.drill-listen').waitFor({timeout:8000});await wait(700);ok(await status()==='true,true','放示范时 '+await status());await shot(p,'listen-first');
+    await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});await wait(600);const left=await text('.note-review h4');ok(left==='离开应用时已自动停下'&&await status()==='false,false','离开应用后 '+left+' '+await status());
+    const rule=await p.evaluate(async()=>(await fetch('legal/permissions.html')).text());ok(/放示范时听到的声音不算/.test(rule),'权限说明没有写放示范');await p.click('[data-action="choose-all"]');await wait(500);return {ready,left};
+  });
   await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
     const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};
     await pick(2);await pick(3);const some=await prefs(p);ok(some.from===2&&some.to===3&&some.bpm<before.bpm,'选段 '+[some.from,some.to,some.bpm]);ok((await text('.score-range')).includes('第 2–3 小节'),'谱面上方 '+await text('.score-range'));
     ok(/每一小节都拉准算一遍/.test(await text('#note-review')),'说明 '+await text('#note-review'));await p.locator('.score-panel').first().scrollIntoViewIfNeeded();await shot(p,'choose-bars');
-    await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await pick(1);const same=await prefs(p),said=await p.textContent('#notice');
+    await p.click('.transport [data-action="mic-practice"]');await p.click('[data-action="drill-skip"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await pick(1);const same=await prefs(p),said=await p.textContent('#notice');
     ok(same.from===2&&same.to===3&&await p.locator('.bar-drill').count()===1&&said.includes('先点“停止”'),'练的时候点谱面 '+said);await p.click('.transport [data-action="stop"]');await wait(500);
     await p.click('[data-action="choose-all"]');await wait(500);const back=await prefs(p);ok(back.from===1&&back.to===0&&back.bpm===before.bpm,'整首 '+[back.from,back.to,back.bpm]);return {range:[some.from,some.to,some.bpm],said};
   });

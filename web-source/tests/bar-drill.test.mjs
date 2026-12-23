@@ -68,21 +68,21 @@ test('after a finished bar the way back is the main button; otherwise the last r
 
 /* ---- The practice page ---- */
 const source=read('client.js'),from=source.indexOf('  const practicePositionKey='),until=source.indexOf('  function recordingPhrase()',from);
-const code=source.slice(from,until)+'\nglobalThis.practice={startPractice,finishPractice,chooseBar,pickOnStaff,barKeys,currentFocus,panel:logPanel,state:()=>drill?.state,ended:()=>drillEnd?.state,review:currentReview,html:reviewPanel,hint:logHint,hide(){drill.state=SVBarDrill.stop(drill.state,"hidden");return finishPractice();}};';
-function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2',bpm=75,goal=80,bar=2,last=bar,speedUp=true,countIn=true}={}){
-  let now=1000,id=0,tuner=null,opened=0,failing=null;const controls=new Map(),intervals=new Map(),timeouts=new Map(),counts=[],sessions=[],records=[],notices=[],locks=[];
+const code=source.slice(from,until)+'\nglobalThis.practice={startPractice,finishPractice,chooseBar,pickOnStaff,barKeys,currentFocus,panel:logPanel,state:()=>drill?.state,ended:()=>drillEnd?.state,review:currentReview,html:reviewPanel,hint:logHint,skip:()=>drill?.skip?.(),turn:()=>drill?.turn,hide(){drill.state=SVBarDrill.stop(drill.state,"hidden");return finishPractice();}};';
+function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2',bpm=75,goal=80,bar=2,last=bar,speedUp=true,countIn=true,hearFirst='off',volume=.75}={}){
+  let now=1000,id=0,tuner=null,opened=0,failing=null,mute=null;const demos=[],order=[],controls=new Map(),intervals=new Map(),timeouts=new Map(),counts=[],sessions=[],records=[],notices=[],locks=[];
   const score=model.createScore(melody,{numerator:4,denominator:4});score.barCount=Math.ceil(score.totalTicks/score.ticksPerBar);
   const context={E:String,SVScoreModel:model,SVNoteReview:review,SVPracticeLog:log,SVBarDrill:drill,SVDailyPlan:box.SVDailyPlan,workspace:box.SVWorkspaces.create({storage:null}),run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',
-    prefs:{song:'X',bpm,meter:'4/4',from:bar,to:last,semitone:0,repeat:false,countIn,speedUp,a4:440,lang:'zh',barFocus:{song:'X',meter:'4/4',bar,last,back:{from:1,to:0,bpm:goal}},effects:{volume:.75}},
+    prefs:{song:'X',bpm,meter:'4/4',from:bar,to:last,semitone:0,repeat:false,countIn,speedUp,hearFirst,preset:'Acoustic',demoVoice:'violin-sample',a4:440,lang:'zh',barFocus:{song:'X',meter:'4/4',bar,last,back:{from:1,to:0,bpm:goal}},effects:{volume}},
     performance:{now:()=>now},document:{querySelectorAll:()=>[]},navigator:{wakeLock:{request:async()=>{locks.push('on');return {release:async()=>{locks.push('off');}};}}},
     $:key=>{if(key==='#note-review .bar-drill')return null;if(!controls.has(key))controls.set(key,{style:{},textContent:'',innerHTML:'',children:[]});return controls.get(key);},seconds:String,song:()=>({id:'X',melody}),isPracticePage:()=>context.page==='practice',
     rangeModel:()=>{const range=model.selectBars(score,context.prefs.from,context.prefs.to);return {score,range,plan:model.plan(range,context.prefs.bpm)};},
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),persist(){},render(){},userError:e=>e.message,capture:null,capturePending:false,saving:false,T:x=>x,queueMicrotask,maybeBeginnerGuide(){},
-    engine:{stop(){},stopTuner(){tuner=null;},startTuner:async fn=>{opened++;tuner=fn;return {};},countIn:async(clicks,length,on)=>{if(failing)throw failing;counts.push({length,on});return {started:true};}},
+    engine:{stop(){},setPreset(){},setEffects(){},play:async(plan,on)=>{if(mute)throw mute;order.push('hear');demos.push({plan:plain(plan),on});return {started:true};},stopTuner(){tuner=null;},startTuner:async fn=>{opened++;tuner=fn;return {};},countIn:async(clicks,length,on)=>{if(failing)throw failing;order.push('count');counts.push({length,on});return {started:true};}},
     SVPitch:{freqToNote:()=>null},practiceLog:{record:(entry,marks)=>records.push(plain(marks)),bars:()=>({})},practicePickup:()=>0,title:s=>s.id,shownPitch:x=>x,scoreSVG:()=>'',noteCards:()=>'',
     setInterval:fn=>{intervals.set(++id,fn);return id;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,ms)=>{timeouts.set(++id,{fn,ms});return id;},clearTimeout:key=>timeouts.delete(key)};
   vm.createContext(context);vm.runInContext(code,context);const settle=()=>new Promise(r=>setImmediate(r));
-  const h={context,counts,sessions,records,notices,locks,timeouts,intervals,api:context.practice,opened:()=>opened,listening:()=>Boolean(tuner),live:()=>controls.get('#practice-live').textContent,fail(e){failing=e;},
+  const h={context,counts,sessions,records,notices,locks,timeouts,intervals,api:context.practice,opened:()=>opened,listening:()=>Boolean(tuner),live:()=>controls.get('#practice-live').textContent,fail(e){failing=e;},demos,order,mute(e){mute=e;},hear(hz){tuner?.(hz,{valid:true,confidence:.99});},
     // One round: the count ends, the player plays with this many cents off (null: silence), the bar runs out.
     async round(bend=0){const off=n=>typeof bend==='function'?bend(n):bend;counts.at(-1).on.onEnd({late:0});const plan=context.run.coverage.plan;for(let t=0;t<plan.at(-1).end+.32;t+=.02){now+=20;const n=plan.find(n=>t>=n.start&&t<n.end);const cents=n?off(n):null;if(cents!==null)tuner?.(n.freq*2**(cents/1200),{valid:true,confidence:.99});}for(const fn of [...intervals.values()])fn();await settle();},
     async next(){const [key,{fn}]=[...timeouts][0];timeouts.delete(key);fn();await settle();},settle};
@@ -179,4 +179,52 @@ test('the score works from the keyboard: arrows move, Enter or space chooses',as
   assert.equal(await press(1,'ArrowRight'),false);assert.equal(at,2);await press(8,'ArrowRight');assert.equal(at,2,'stops at the end');await press(3,'End');assert.equal(at,8);await press(3,'Home');assert.equal(at,1);assert.equal(await press(3,'Tab'),true);assert.equal(await press(3,'Enter',{ctrlKey:true}),true);
   assert.equal(await press(3,'Enter'),false);assert.deepEqual(chosen(h),[3,3,60]);await press(6,' ',{repeat:true});assert.deepEqual(chosen(h),[3,3,60]);await press(6,' ');assert.deepEqual(chosen(h),[3,6,60]);
   assert.match(source,/document\.addEventListener\('keydown',barKeys\);/);assert.match(source,/async 'choose-all'\(\)\{if\(!mayChoose\(\)\)return;const bpm=currentFocus\(\)\?\.back\.bpm\|\|prefs\.bpm;prefs\.barFocus=null;await practisePassage\(\{from:1,to:0,bpm\},\{stay:true\}\);\}/);
+});
+
+/* ---- The app plays the bars first, then it is the player's turn ---- */
+test('when the bars are played first: every round, only after a miss, or never',()=>{
+  const s=drill.create({from:2,bpm:60,goal:70}),missed=play(s,'F#5l'),good=play(s,'');
+  assert.deepEqual([s,missed,good].map(x=>plain(drill.FIRST).map(first=>Boolean(drill.plays(x,first)))),[[true,false,false],[true,true,false],[true,false,false]]);assert.equal(Boolean(drill.plays(play(s,undefined),'miss')),false,'not after a round nobody could judge');
+  for(const lang of ['zh','en','ja','de']){
+    const view={lang,describe,first:'every',turn:'count'},html=drill.panel(s,view),words=drill.copy(lang).hear;
+    assert.equal((html.match(/<li/g)||[]).length,4);assert.match(html,new RegExp(`aria-current="step">${words.turns[1]}<`));assert.equal((html.match(/aria-current/g)||[]).length,1);assert.ok(html.includes(words.mic));
+    const off=drill.panel(s,{...view,first:'off'});assert.doesNotMatch(off,/drill-turns/);assert.ok(!off.includes(words.mic));
+    const ready=plain(drill.FIRST).map(first=>drill.ready(s,70,lang,first));assert.equal(new Set(ready).size,3);assert.equal(ready[2],drill.ready(s,70,lang));assert.ok(ready[0].startsWith(ready[2]));
+    const chip=drill.chip(missed,{...view,turn:'hear',resting:true});assert.match(chip,/data-action="drill-skip"/);assert.ok(chip.includes(words.chip));assert.doesNotMatch(chip,/▼/);assert.match(drill.chip(missed,{...view,turn:'rest',resting:true}),/▼/);
+    const setting=drill.setting('miss',{lang});assert.match(setting,/<option value="miss" selected>/);assert.equal((setting.match(/<option/g)||[]).length,3);assert.doesNotMatch(setting,/disabled/);assert.match(drill.setting('off',{lang,off:true}),/ disabled>/);
+    for(const text of [html,chip,setting,...ready,words.failed]){assert.doesNotMatch(text,/undefined|NaN/);if(lang==='en'||lang==='de')assert.doesNotMatch(text,/[\u3000-\u9fff]/);}
+  }
+});
+test('listen, count, play: every round plays the same bars at the speed of that round, and what the speaker plays is not judged',async()=>{
+  const h=page({hearFirst:'every'});assert.match(h.api.html(),/每遍先放示范，再轮到你拉/);await h.api.startPractice('microphone');
+  assert.deepEqual(h.order,['hear']);assert.equal(h.counts.length,0,'the count waits');assert.equal(h.api.turn(),'hear');assert.equal(h.listening(),true,'asked for once, at the start');assert.equal(h.context.run,null);assert.equal(h.live(),'先听一遍示范，这时不用拉。');assert.match(h.api.hint(),/先听示范.*直接拉/);
+  assert.equal(h.demos[0].on.voice,'violin-sample');assert.ok(!h.demos[0].on.loop);near(h.demos[0].plan.at(-1).end,3.2);h.hear(200);h.demos[0].on.onPosition(4,.5,3.2);
+  h.demos[0].on.onEnd();await h.settle();assert.deepEqual(h.order,['hear','count']);assert.equal(h.api.turn(),'count');h.demos[0].on.onEnd();await h.settle();assert.equal(h.counts.length,1,'it ends once');assert.equal(h.context.run.coverage.plan.length,2);
+  await h.round();assert.equal(h.api.state().event,'once','the wrong note from the speaker did not count');assert.equal(h.api.turn(),'rest');assert.match(h.api.hint(),/再来一遍/);
+  await h.next();assert.deepEqual(h.order,['hear','count','hear']);h.demos[1].on.onEnd();await h.settle();await h.round();assert.equal(h.context.prefs.bpm,80);
+  await h.next();near(h.demos[2].plan.at(-1).end,3);h.demos[2].on.onEnd();await h.settle();await h.round();await h.next();h.demos[3].on.onEnd();await h.settle();await h.round();
+  assert.equal(h.api.ended().over,'done');assert.equal(h.opened(),1);assert.equal(h.demos.length,4);assert.deepEqual(h.records,[{2:''},{2:''}]);near(h.sessions[0].duration,2*3.2+2*3);assert.equal(h.api.turn(),undefined);
+});
+test('only after a miss: the first round and a round after one in tune start with the count',async()=>{
+  const h=page({hearFirst:'miss'});await h.api.startPractice('microphone');assert.deepEqual(h.order,['count']);await h.round(-50);await h.next();assert.deepEqual(h.order,['count','hear']);assert.ok(h.api.review(),'the wrong note is still marked while it is played');
+  h.demos[0].on.onEnd();await h.settle();await h.round();await h.next();assert.deepEqual(h.order,['count','hear','count','count']);await h.round(null);await h.next();assert.equal(h.demos.length,1);await h.api.finishPractice();
+});
+test('a player can skip it or stop during it; an interruption ends the drill',async()=>{
+  const h=page({hearFirst:'every'});await h.api.startPractice('microphone');h.api.skip();await h.settle();assert.equal(h.counts.length,1);h.demos[0].on.onEnd();await h.settle();assert.equal(h.counts.length,1);h.api.skip();await h.settle();assert.equal(h.counts.length,1,'only while it plays');
+  await h.round();await h.next();assert.equal(h.demos.length,2,'only this round');await h.api.finishPractice();assert.equal(h.listening(),false);assert.equal(h.api.ended().over,'stopped');h.demos[1].on.onEnd();h.api.skip();await h.settle();assert.equal(h.counts.length,1);assert.equal(h.context.run,null);assert.deepEqual(h.records,[{2:''}]);
+  const first=page({hearFirst:'every'});await first.api.startPractice('microphone');await first.api.finishPractice();assert.deepEqual(first.records,[]);assert.deepEqual(first.sessions,[],'listening alone is not practice');assert.deepEqual(first.locks,['on','off']);
+  const gone=page({hearFirst:'every'});await gone.api.startPractice('microphone');await gone.api.hide();assert.match(gone.api.html(),/离开应用时已自动停下/);assert.equal(gone.listening(),false);
+  const cut=page({hearFirst:'every'});await cut.api.startPractice('microphone');cut.demos[0].on.onEnd({error:{message:'声音被中断'}});await cut.settle();assert.deepEqual(cut.notices,['声音被中断']);assert.equal(cut.listening(),false);assert.equal(cut.api.state(),undefined);assert.equal(cut.counts.length,0);
+  assert.match(source,/'drill-skip'\(\)\{const go=drill\?\.skip;if\(!go\)return;engine\.stop\(\);go\(\);/);
+});
+test('without sound the drill goes on: a demonstration that fails is left out, and none is tried at volume 0',async()=>{
+  const h=page({hearFirst:'every'});h.mute(Error('采样加载失败'));await h.api.startPractice('microphone');await h.settle();assert.equal(h.counts.length,1);assert.match(h.notices[0],/示范没能播放/);assert.doesNotMatch(h.api.html(),/drill-turns/);h.mute(null);await h.round();await h.next();assert.equal(h.demos.length,0,'not tried again');assert.equal(h.notices.length,1);await h.api.finishPractice();
+  await h.api.startPractice('microphone');assert.equal(h.demos.length,1,'the next drill tries again');await h.api.finishPractice();
+  const silent=page({hearFirst:'every',volume:0});assert.doesNotMatch(silent.api.html(),/先放示范/);await silent.api.startPractice('microphone');assert.deepEqual(silent.order,['count']);assert.deepEqual(silent.notices,[]);
+  const once=page({hearFirst:'every',speedUp:false});await once.api.startPractice('microphone');assert.deepEqual(once.order,['count'],'it belongs to bars that repeat');
+});
+test('the choice is kept, travels with a backup, and the preview violin waits for its turn',()=>{
+  assert.match(source,/speedUp:true,hearFirst:'every',/);assert.match(source,/if\(!SVBarDrill\.FIRST\.includes\(prefs\.hearFirst\)\)prefs\.hearFirst='every';/);assert.match(source,/if\(key==='hearFirst'\)\{if\(!SVBarDrill\.FIRST\.includes\(value\)\)return;/);
+  assert.match(read('workspace-backup.js'),/hearFirst:\['every','miss','off'\]/);assert.match(fs.readFileSync(new URL('../../tools/online-preview/violin-demo.js',import.meta.url),'utf8'),/status\(\)\.playing\?null:/);
+  const i18n={window:{}};i18n.globalThis=i18n;vm.runInNewContext(read('i18n.js'),i18n);const locale=i18n.SVLocale||i18n.window.SVLocale,text='先听一遍示范，这时不用拉。';assert.ok(source.includes(text));for(const lang of ['en','ja','de'])assert.notEqual(locale.text(text,lang,'us'),text);
 });

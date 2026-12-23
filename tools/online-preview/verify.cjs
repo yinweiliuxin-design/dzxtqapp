@@ -64,6 +64,14 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.locator('#log-hint .drill-chip.good',{hasText:'↑'}).waitFor({timeout:30000});const up=(await chip('good').textContent()).trim(),second=await speed();ok(up==='↑ '+second+' BPM'&&Number(second)>120,'升速 '+up+' '+second);
     await click('#main [data-action="stop"]');await wait(500);const h=(await p.textContent('.note-review h4')).trim();ok(h.includes('练到 '+second+' BPM'),'停下后 '+h);await click('[data-action="review-back"]');await wait(500);return {miss,up,stopped:h};
   });
+  await step('听一遍，拉一遍：放示范时演示琴声先等着；选“没拉准以后才放”，拉准后就不放了',async()=>{
+    const start=await p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();}),turn=name=>p.locator('.drill-turns [aria-current]',{hasText:name}).waitFor({timeout:30000});
+    await p.evaluate(()=>{window.__turns=[];let last='';window.__watch=setInterval(()=>{const now=document.querySelector('.drill-turns [aria-current]')?.textContent||'';if(now&&now!==last)window.__turns.push(now);last=now;},30);});
+    await click('.bar-pick[data-bar="2"]');await wait(500);await reveal('[data-pref="hearFirst"]');await p.locator('[data-pref="hearFirst"]').selectOption('miss');await wait(300);await click('#main [data-action="mic-practice"]');await click('[data-violin=yes]');
+    await turn('结果');const miss=(await p.locator('#log-hint .drill-chip.bad').textContent()).trim();await turn('示范');const a=await audio(900);ok(a.peakRms>0,'示范没有声音 '+JSON.stringify(a));await turn('你拉');await turn('结果');const good=(await p.locator('#log-hint .drill-chip.good').textContent()).trim();await turn('数拍');
+    await click('#main [data-action="stop"]');await wait(500);const order=await p.evaluate(()=>{clearInterval(window.__watch);return window.__turns.join();});ok(order==='数拍,你拉,结果,示范,数拍,你拉,结果,数拍','顺序 '+order);
+    await reveal('[data-pref="hearFirst"]');await p.locator('[data-pref="hearFirst"]').selectOption('every');await wait(300);await click('[data-action="choose-all"]');await wait(500);const back=await p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();});ok(back===start,'整首 '+start+' → '+back);return {miss,good,order};
+  });
   await step('点谱面选两小节：一起重复，说明里写明哪一小节的哪个音；点“整首”回来',async()=>{
     const stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();}),start=await stored();
     for(const n of [2,3]){const el=p.locator(`.bar-pick[data-bar="${n}"]`);await el.scrollIntoViewIfNeeded();const box=await el.boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await wait(500);}

@@ -165,6 +165,19 @@ function launchPreview(){
     await click('[data-action="review-back"]');await wait(600);const back=await stored();ok(back.join()==='8,0,200','没有回到原来的段落 '+back);await speed(80);await wait(400);await set('from',1);await wait(400);return {title,rounds:seen.length,back};
   });
 
+  await step('听一遍，拉一遍：每遍先放示范，再数拍，再轮到你拉；能跳过，也能改成没拉准才放或不放',async()=>{
+    // 模拟麦克风一直是 440 Hz：放示范时也有这个声音，但不能算进结果。第 8 小节拉准，第 6 小节拉不准。
+    const turns='.drill-turns [aria-current]',turn=name=>p.locator(turns,{hasText:name}).waitFor({timeout:20000}),status=()=>p.evaluate(()=>{const s=window.SVAudioEngine.status();return {playing:s.playing===true,tuning:s.tuning===true,rms:s.outputRms};}),stop=async()=>{await click('#main [data-action="stop"]');await wait(500);};
+    const choose=async v=>{await reveal('[data-pref="hearFirst"]');await p.locator('[data-pref="hearFirst"]').selectOption(v);await wait(300);},bar=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);},start=()=>click('#main [data-action="mic-practice"]');
+    const watch=()=>p.evaluate(()=>{window.__turns=[];let last='';window.__watch=setInterval(()=>{const now=document.querySelector('.drill-turns [aria-current]')?.textContent||'';if(now&&now!==last)window.__turns.push(now);last=now;},30);}),seen=()=>p.evaluate(()=>{clearInterval(window.__watch);return window.__turns.join();});
+    await bar(8);ok(/每遍先放示范，再轮到你拉/.test(await p.textContent('#note-review')),'说明 '+await p.textContent('#note-review'));await watch();await start();await turn('示范');let loud=0;for(let i=0;i<8;i++){loud=Math.max(loud,(await status()).rms);await wait(80);}const first=await status();
+    ok(first.playing&&first.tuning&&loud>.005&&await p.locator('.note-card.current').count()===1&&/这时不用拉/.test(await p.textContent('#practice-live')),'放示范时 '+JSON.stringify({...first,loud}));
+    await turn('数拍');ok(!(await status()).playing,'数拍时示范还在响');await turn('结果');await turn('示范');await click('[data-action="drill-skip"]');await wait(150);const skipped=await p.textContent(turns);ok(skipped==='数拍'&&!(await status()).playing,'点“直接拉”以后 '+skipped);await stop();const order=await seen();ok(order==='示范,数拍,你拉,结果,示范,数拍','顺序 '+order);
+    await choose('miss');await click('[data-action="choose-all"]');await wait(500);await bar(6);ok(await p.locator('.bar-pick[aria-pressed="true"]').count()===1,'只该选中第 6 小节');await watch();await start();await turn('结果');await turn('示范');await stop();const missed=await seen();ok(missed==='数拍,你拉,结果,示范','没拉准才放 '+missed);
+    await choose('off');await start();await p.locator('#count-in i.on').first().waitFor({timeout:8000});ok(await p.locator('.drill-turns').count()===0&&!(await status()).playing,'选了不放还在放');await stop();
+    ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs')).hearFirst)==='off','没有记住');await choose('every');await click('[data-action="choose-all"]');await wait(500);return {order,missed,loud};
+  });
+
   await step('点谱面选段：点一小节、再点一小节连成一段；示范只放这一段，太长就不自动重复，“整首”回到原速',async()=>{
     const stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();}),pick=async n=>{const at=()=>p.evaluate(()=>[document.querySelector('.score-scroll').scrollTop,Math.round(document.querySelector('.score-scroll').getBoundingClientRect().top)]);const el=p.locator(`.bar-pick[data-bar="${n}"]`);await el.scrollIntoViewIfNeeded();const box=await el.boundingBox(),before=await at();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await wait(600);const after=await at();ok(Math.abs(before[0]-after[0])<2&&Math.abs(before[1]-after[1])<2,`点第 ${n} 小节后谱面移动了 ${before} → ${after}`);};
     const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),bars=()=>p.$$eval('.bar-pick[aria-pressed="true"]',e=>e.map(x=>x.dataset.bar).join());
