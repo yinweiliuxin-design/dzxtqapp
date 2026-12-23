@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T03:43:01.878Z",
-  "passed": 37,
-  "total": 37,
+  "at": "2026-12-23T04:46:53.753Z",
+  "passed": 38,
+  "total": 38,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -44,12 +44,22 @@
       }
     },
     {
+      "name": "练习：播放时谱面和音名自动跟随",
+      "pass": true,
+      "detail": {
+        "lastNote": 23,
+        "staffVisible": "100%",
+        "cardVisible": "100%",
+        "contrast": 7.1
+      }
+    },
+    {
       "name": "练习：示范聆听出声",
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.0198
+        "advanced": 1.26,
+        "peakRms": 0.0174
       }
     },
     {
@@ -63,7 +73,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.609815,
+        "t": 1.612052,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -76,7 +86,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.0224
+        "peakRms": 0.0214
       }
     },
     {
@@ -86,8 +96,8 @@
         "lessons": 6,
         "state": "running",
         "advanced": 1.51,
-        "peakRms": 0.0213,
-        "seek": 1.72
+        "peakRms": 0.0209,
+        "seek": 1.75
       }
     },
     {
@@ -130,7 +140,7 @@
         "autoStopSeconds": 3.2,
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.015
+        "peakRms": 0.0155
       }
     },
     {
@@ -138,7 +148,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0288,
+        "peakRms": 0.028,
         "export": "download"
       }
     },
@@ -174,7 +184,7 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.01,
+        "advanced": 1.02,
         "peakRms": 0.0374
       }
     },
@@ -184,8 +194,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.26,
-        "peakRms": 0.0261
+        "advanced": 1.27,
+        "peakRms": 0.0262
       }
     },
     {
@@ -207,7 +217,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 182745,
+        "webmBytes": 182983,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -235,7 +245,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/6d802e61-2374-4870-812c-b975cea852d1",
+          "url": "/api/community/videos/bb3d9c96-464b-4b76-a218-7038a544f60d",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -281,8 +291,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-034224.zip",
-        "bytes": 303592,
+        "file": "Silvio-workspace-20261223-044615.zip",
+        "bytes": 335586,
         "media": 3
       }
     },

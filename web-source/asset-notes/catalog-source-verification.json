@@ -1109,7 +1109,7 @@
         "edition": "Sheet Music from Rev. Charles Lewis Hutchins, Carols Old and Carols New (Boston: Parish Choir, 1916), Carol #415 · Mutopia-2007/01/10-905",
         "license": "Public Domain — concrete Mutopia edition",
         "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
-        "attribution": "null; typeset by James Kilfiger; Mutopia-2007/01/10-905",
+        "attribution": "Anonymous; typeset by James Kilfiger; Mutopia-2007/01/10-905",
         "scoreUrl": "https://www.mutopiaproject.org/ftp/Anonymous/GoodKingWenceslas/GoodKingWenceslas-a4.pdf"
       },
       "verification": {
@@ -2208,17 +2208,17 @@
       "id": "S058",
       "key": "mutopia-198",
       "titles": {
-        "zh": "他早早降生了（文艺复兴圣诞歌）",
+        "zh": "他生逢良辰（文艺复兴情歌）",
         "en": "Il est de bonne heure né",
-        "ja": "早く生まれた子（ルネサンスのノエル）",
-        "de": "Er ist früh geboren (Renaissance-Noël)"
+        "ja": "よき時に生まれた人（ルネサンスの恋歌）",
+        "de": "Er ist zu guter Stunde geboren (Renaissance-Liebeslied)"
       },
       "source": {
         "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=198",
         "edition": "Unknown · Mutopia-2009/08/05-198",
         "license": "Public Domain — concrete Mutopia edition",
         "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
-        "attribution": "null; typeset by Peter Chubb; Mutopia-2009/08/05-198",
+        "attribution": "Anonymous; typeset by Peter Chubb; Mutopia-2009/08/05-198",
         "scoreUrl": "https://www.mutopiaproject.org/ftp/Anonymous/bonne_heure-song/bonne_heure-song-a4.pdf"
       },
       "verification": {

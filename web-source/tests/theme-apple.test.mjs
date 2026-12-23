@@ -35,12 +35,13 @@ test('glass and continuous corners degrade through @supports, dark mode is recol
   assert.match(css,/@media \(prefers-reduced-motion:reduce\)/);
 });
 
+const luminance=hex=>{const [r,g,b]=hex.match(/[0-9a-f]{2}/gi).slice(0,3).map(v=>parseInt(v,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+const ratio=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
+const block=(from,to)=>css.slice(css.indexOf(from),to?css.indexOf(to,css.indexOf(from)+1):undefined);
+const light=block(':root {',':root[data-theme=dark] {'),dark=block(':root[data-theme=dark] {','@media (prefers-contrast:more)'),more=block('@media (prefers-contrast:more)',':root:lang(ja)');
+const token=(b,name)=>new RegExp('--'+name+':(#[0-9a-f]{6})').exec(b)[1];
+
 test('text colour pairs meet 4.5:1 in light, dark and increased contrast',()=>{
-  const luminance=hex=>{const [r,g,b]=hex.match(/[0-9a-f]{2}/gi).slice(0,3).map(v=>parseInt(v,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
-  const ratio=(a,b)=>{const [x,y]=[luminance(a),luminance(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
-  const block=(from,to)=>css.slice(css.indexOf(from),to?css.indexOf(to,css.indexOf(from)+1):undefined);
-  const light=block(':root {',':root[data-theme=dark] {'),dark=block(':root[data-theme=dark] {','@media (prefers-contrast:more)');
-  const token=(b,name)=>new RegExp('--'+name+':(#[0-9a-f]{6})').exec(b)[1];
   for(const [b,label] of [[light,'light'],[dark,'dark']]){
     assert.ok(ratio(token(b,'muted'),token(b,'paper'))>=4.5,label+' secondary text on cards');
     assert.ok(ratio(token(b,'muted'),token(b,'bg'))>=4.5,label+' secondary text on the page');
@@ -49,13 +50,23 @@ test('text colour pairs meet 4.5:1 in light, dark and increased contrast',()=>{
     assert.ok(ratio(token(b,'sv-signal-ink'),token(b,'sv-signal-soft'))>=4.5,label+' in-tune label');
     assert.ok(ratio(token(b,'sv-off-ink'),token(b,'sv-off-soft'))>=4.5,label+' low/high label');
   }
-  const more=block('@media (prefers-contrast:more)',':root:lang(ja)');
   assert.ok(ratio(token(more,'muted'),'#ffffff')>=7,'increased contrast secondary text');
   for(const [b,label] of [[light,'light'],[dark,'dark']]){
     assert.ok(ratio(token(b,'green'),token(b,'paper'))>=4.5,label+' green text on cards');
     assert.ok(ratio(token(b,'sv-graphic'),token(b,'paper'))>=3,label+' progress fill on cards');
     assert.ok(ratio(token(b,'ink'),token(b,'sv-pale'))>=4.5,label+' glyphs on the pale accent');
   }
+});
+
+// The recolour of V29.4 had left dark brown text on the deep blue card (1.7:1), and a deep blue head is hard to find among black ones.
+test('the note being played stands out: white on deep blue in its card, a ringed head on the staff',()=>{
+  const sheets=[...read('client.html').matchAll(/<link rel="stylesheet" href="([^"?]+)\?v=/g)].map(m=>m[1]).map(name=>[name,read(name)]);
+  const rules=selector=>sheets.flatMap(([name,text])=>[...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m=>m[1].split(',').some(s=>s.trim().endsWith(selector))).map(m=>[name,m[2].replace(/\s+/g,'')]));
+  assert.deepEqual(rules('.note-card.current'),[['style.css','background:var(--am-solid);border-color:var(--am-solid);color:#fff']],'one rule, not overridden later');
+  assert.deepEqual(rules('.staff-note.current ellipse'),[['style.css','stroke:var(--sv-pale);stroke-width:7;paint-order:stroke;fill:var(--accent)']]);
+  const solid=[token(light,'am-solid'),token(dark,'am-solid'),...[...more.matchAll(/--am-solid:(#[0-9a-f]{6})/g)].map(m=>m[1])];assert.equal(solid.length,4);
+  for(const hex of solid)assert.ok(ratio('#ffffff',hex)>=4.5,'white on '+hex);
+  for(const [b,label] of [[light,'light'],[dark,'dark']])assert.ok(ratio(token(b,'accent'),token(b,'sv-pale'))>=3,label+' head on its ring');
 });
 
 test('V29.4 Mist palette: pale blue page, deep blue actions, no warm accent left in the theme',()=>{

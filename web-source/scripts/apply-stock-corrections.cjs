@@ -30,6 +30,12 @@ for(const entry of corrections.songs){
   if(entry.source)song.source=entry.source;
   // A tune that is not the version most people know names its version in the title.
   if(entry.titles)song.titles={...song.titles,...entry.titles};
+  // The import wrote “null” where a score names no composer, in the author and at the start of both attributions.
+  if(entry.author){
+    const named=text=>text.replace(/^null(?=;)/,entry.author);
+    song.author=entry.author;song.originalAttribution=named(song.originalAttribution);song.source.attribution=named(song.source.attribution);
+  }
+  if(entry.coverId)song.coverId=entry.coverId;
   if(entry.withheld)song.withheld=entry.withheld;else delete song.withheld;
   if(JSON.stringify(song)!==before)changed.push(entry.id);
 }

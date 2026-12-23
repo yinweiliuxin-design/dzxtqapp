@@ -1300,7 +1300,9 @@ main {
   color:var(--red)
 }
 .staff-note.current ellipse {
-  stroke:var(--accent-ink);
+  stroke:var(--sv-pale);
+  stroke-width:7;
+  paint-order:stroke;
   fill:var(--accent)
 }
 .staff-note.hit ellipse {
@@ -1343,9 +1345,9 @@ main {
   color:var(--muted)
 }
 .note-card.current {
-  background:var(--accent);
-  border-color:var(--accent);
-  color:#42321d
+  background:var(--am-solid);
+  border-color:var(--am-solid);
+  color:#fff
 }
 .note-card.current small {
   color:inherit
@@ -2569,10 +2571,6 @@ dialog pre {
   background:#9ac7aa;
   border-color:#9ac7aa
 }
-:root[data-theme=dark] .staff-note.current ellipse {
-  fill:var(--accent);
-  stroke:var(--accent)
-}
 @media(min-width:1600px) {
   main {
     max-width:1510px;
@@ -3585,7 +3583,8 @@ main>.profile-grid+.panel,main>.device-layout+.panel,main>.grid-three+.course-ba
 .score-panel>.score-progress {margin:0 23px;}
 .score-panel>.transport {margin:18px 14px 0;}
 .score-svg .staff-note line {stroke:currentColor;stroke-width:1.6;}
-.staff-note.current ellipse[fill^='var'],.staff-note.hit ellipse[fill^='var'],.staff-note.miss ellipse[fill^='var'] {fill:var(--paper);stroke:currentColor;}
+.staff-note.hit ellipse[fill^='var'],.staff-note.miss ellipse[fill^='var'] {fill:var(--paper);stroke:currentColor;}
+.staff-note.current ellipse[fill^='var'] {fill:var(--sv-pale);stroke:currentColor;stroke-width:1.6;}
 .settings-panel {gap:17px;}
 .settings-panel .section-header {margin:4px 0 -4px;}
 .settings-panel label {font-size:12px;}

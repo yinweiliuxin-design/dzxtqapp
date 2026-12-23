@@ -68,3 +68,19 @@ test('Hard Times plays the melody of the refrain, not the tenor of its four-part
   const record=JSON.parse(read('asset-notes/catalog-source-verification.json')).records.find(r=>r.id==='S044').verification;
   assert.match(record.sourceFile,/\/hardtimes\.mid$/);assert.equal((record.endTick-record.startTick)/record.ppq,32);
 });
+
+// “De bonne heure né” means born at a lucky hour, said of a man who holds his lady in a meadow. The titles had read it as an early birth, a carol.
+test('a love song is not called a Christmas carol, and songs without a composer say so in every language',()=>{
+  const s=song('S058');
+  assert.deepEqual(s.titles,{zh:'他生逢良辰（文艺复兴情歌）',en:'Il est de bonne heure né',ja:'よき時に生まれた人（ルネサンスの恋歌）',de:'Er ist zu guter Stunde geboren (Renaissance-Liebeslied)'});
+  assert.equal(s.coverId,'S007','a meadow, not the Christmas tree');
+  const locale={};vm.runInNewContext(read('dist/i18n.js'),{window:locale});
+  for(const id of ['S050','S058']){
+    const {author,originalAttribution,source}=song(id);
+    assert.equal(author,'Anonymous');assert.match(originalAttribution,/^Anonymous; typeset by /);assert.equal(source.attribution,originalAttribution);
+    assert.deepEqual(['zh','en','ja','de'].map(lang=>locale.SVLocale.text(author,lang)),['佚名','Anonymous','作者不詳','Anonym']);
+  }
+  const records=JSON.parse(read('asset-notes/catalog-source-verification.json')).records.filter(r=>['S050','S058'].includes(r.id));
+  for(const r of records)assert.deepEqual([r.titles,r.source.attribution],[song(r.id).titles,song(r.id).source.attribution],r.id+' source record');
+  assert.equal(records.length,2);
+});

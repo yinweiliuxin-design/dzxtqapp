@@ -5,6 +5,7 @@ const seed=seedContext.window.SV_SEED,scoreContext={module:{exports:{}}};vm.runI
 const ids=new Set(),titles=new Set(),markets=['us','uk','de','jp','cn','fr'],newSongs=seed.songs.filter(s=>s.catalogVersion===2);
 const checks=[];for(const song of seed.songs){
   assert(!ids.has(song.id),'Duplicate ID '+song.id);ids.add(song.id);assert(song.melody?.trim(),'Missing melody '+song.id);
+  assert(song.author?.trim(),'Missing author '+song.id);assert(![song.originalAttribution,song.source?.attribution].some(text=>/^null\b/.test(text)),'Attribution without a name '+song.id);
   const meter=(song.practice?.meter||'4/4').split('/').map(Number),score=model.createScore(song,{numerator:meter[0],denominator:meter[1],pickup:song.practice?.pickup});
   assert(score.events.some(n=>n.pitch!=='R'),'Silent score '+song.id);assert(score.totalTicks>0);assert(song.regions.every(r=>markets.includes(r)));
   // Spelling: one name per pitch class and no rare spellings. A score may need both B-flat and D-sharp (Caprice 24),
@@ -49,6 +50,7 @@ for(const entry of JSON.parse(fs.readFileSync(path.join(root,'catalog/stock-corr
   if(entry.melody)assert.equal(song.melody,entry.melody,'Corrected melody not applied '+entry.id);
   if(entry.meter)assert.deepEqual([song.practice.meter,song.practice.pickup??null],[entry.meter,entry.pickup??null],'Corrected meter not applied '+entry.id);
   for(const [lang,title] of Object.entries(entry.titles||{}))assert.equal(song.titles[lang],title,'Corrected title not applied '+entry.id);
+  for(const key of ['author','coverId'])if(entry[key])assert.equal(song[key],entry[key],'Corrected '+key+' not applied '+entry.id);
 }
 // Existing browser history/personal tunes must survive receiving the new stock catalog.
 const commonSource=fs.readFileSync(path.join(root,'dist/common.js'),'utf8'),stateKey='smartvio-mobile-state-v12-v1';
