@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Silvio V29.24 App</title>
+<title>Silvio V29.25 App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.24（基于 V29）：页面截图、功能、代码结构与版本记录。">
+<meta name="description" content="Silvio 电子小提琴 App 当前代码版本 V29.25（基于 V29）：页面截图、功能、代码结构与版本记录。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -237,7 +237,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
 <body>
 <header class="top"><div class="wrap">
   <div class="mark"><b>Silvio</b><span>电子小提琴 App · 当前代码版本</span></div>
-  <span class="chip cur">V29.24 · 0.29.24</span>
+  <span class="chip cur">V29.25 · 0.29.25</span>
 </div></header>
 
 <main>
@@ -294,7 +294,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
   <div class="accept">
     <h3>逐项验收覆盖的功能 <small><span class="mono">node tools/acceptance.cjs</span>，Chromium 手机视口，生成的 440 Hz 麦克风信号与虚拟摄像头</small></h3>
     <ul class="covered">
-      <li>首次引导与乐器选择</li><li>曲库搜索、分类、收藏</li><li>示范聆听出声</li><li>播放时谱面自动跟随</li><li>麦克风跟奏（A4 · 0 音分）、开始前数拍、逐音结果、难点本、拉准就加速、听一遍拉一遍、听回自己拉的、拍子早晚、点谱面选段与每天的练习单</li><li>伴奏播放与弦乐按键</li><li>动作跟练与课程云进度</li><li>六步主线与八阶段学习</li><li>录音、录像、四轨</li><li>音色预设与云备份</li><li>MIDI 导出再导入</li><li>调音器判准（440.0 Hz 稳定）</li><li>节拍器</li><li>社区发帖、短视频、点赞评论</li><li>后台审核与九个管理页</li><li>导出记录与作品包恢复</li><li>离线断网重开</li><li>语言、主题、访客切换</li>
+      <li>首次引导与乐器选择</li><li>曲库搜索、分类、收藏</li><li>示范聆听出声</li><li>播放时谱面自动跟随</li><li>麦克风跟奏（A4 · 0 音分）、开始前数拍、逐音结果、难点本、拉准就加速、听一遍拉一遍、跟奏时的拍子、听回自己拉的、拍子早晚、点谱面选段与每天的练习单</li><li>伴奏播放与弦乐按键</li><li>动作跟练与课程云进度</li><li>六步主线与八阶段学习</li><li>录音、录像、四轨</li><li>音色预设与云备份</li><li>MIDI 导出再导入</li><li>调音器判准（440.0 Hz 稳定）</li><li>节拍器</li><li>社区发帖、短视频、点赞评论</li><li>后台审核与九个管理页</li><li>导出记录与作品包恢复</li><li>离线断网重开</li><li>语言、主题、访客切换</li>
     </ul>
     <p class="note">蓝牙 MIDI 和真实小提琴需要实体设备，验收只确认入口会给出明确提示。</p>
   </div>
@@ -413,7 +413,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
         <tr><td>服务端</td><td><span class="mono">worker/community.mjs · lessons.mjs · video-inspection.mjs</span></td><td class="kb">—</td></tr>
         <tr><td>大陆版</td><td><span class="mono">editions/cn/</span> 配置、隐私同意、协议页面、手机号登录页；<span class="mono">server-cn/</span> 国内服务端（短信登录、微信小程序登录、注销、导出、日志、社区规则、合规管理页）；<span class="mono">scripts/build-shells.cjs</span> 生成大陆版安卓、小程序、iOS 工程；大陆版只打包核对过谱源的曲目（<span class="mono">catalog/source-check-20261221.json</span>）</td><td class="kb">—</td></tr>
         <tr><td>数据库</td><td><span class="mono">db/schema.ts</span> 13 张表，<span class="mono">drizzle/</span> 迁移 0000–0005</td><td class="kb">—</td></tr>
-        <tr><td>测试</td><td><span class="mono">tests/</span> 59 个测试文件，共 930 项</td><td class="kb">—</td></tr>
+        <tr><td>测试</td><td><span class="mono">tests/</span> 59 个测试文件，共 935 项</td><td class="kb">—</td></tr>
         <tr><td>Android 壳</td><td><span class="mono">android-source/</span> Java WebView，包名 <span class="mono">com.smartvio.studio.test</span> 0.27.1，minSdk 26 / target 35；大陆版包名 <span class="mono">com.smartvio.studio.cn</span>，首次启动先弹隐私提示</td><td class="kb">—</td></tr>
         <tr><td>微信小程序壳</td><td><span class="mono">miniprogram-source/</span> 登录页（手机号快速验证 / 短信）、web-view 页、协议页</td><td class="kb">—</td></tr>
         <tr><td>iOS 壳</td><td><span class="mono">ios-source/</span> Swift WKWebView，XcodeGen 工程模板，隐私清单；尚未在 Xcode 上编译</td><td class="kb">—</td></tr>
@@ -423,7 +423,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
       <div><h3>本地运行</h3>
 <pre><span class="c"># 在 web-source/ 目录，建议 Node.js 24</span>
 node scripts/build-worker.cjs   <span class="c"># 打包 152 个资源</span>
-node --test tests/*.test.mjs    <span class="c"># 930 项</span>
+node --test tests/*.test.mjs    <span class="c"># 935 项</span>
 node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></div>
       <div><h3>服务端接口</h3>
 <pre>/api/auth/config · /api/auth/session
@@ -444,7 +444,8 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
   </div>
   <div class="tl-head" aria-hidden="true"><span>版本</span><span>日期</span><span>主要变化</span><span>源码文件</span></div>
   <ol class="tl">
-    <li class="now"><span class="v">V29.24</span><span class="date">2026-12-23</span><span class="what">拍子准不准，也告诉你：跟奏结束后标出早了、晚了的音，画出谱面和你拉的上下对照，写明差几分之几拍、怎么改；回放可以带拍子声；听不清的不标，只作提醒，不影响成绩和升速；930 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
+    <li class="now"><span class="v">V29.25</span><span class="date">2026-12-23</span><span class="what">跟奏时一直有拍子可以跟：数完拍以后，谱面上方接着显示现在是第几拍，每小节第一拍带边框，重复练习轮到用户拉时也有；戴耳机可以打开拍子声，默认不响；935 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
+    <li><span class="v">V29.24</span><span class="date">2026-12-23</span><span class="what">拍子准不准，也告诉你：跟奏结束后标出早了、晚了的音，画出谱面和你拉的上下对照，写明差几分之几拍、怎么改；回放可以带拍子声；听不清的不标，只作提醒，不影响成绩和升速；930 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
     <li><span class="v">V29.23</span><span class="date">2026-12-23</span><span class="what">听听自己刚才拉的：跟奏结束后可以放“示范”和“我刚才拉的”，点谱面上的一个音先后对比；重复练习时也能停下来听；内存里只临时留最近一遍，再拉、换曲或离开练习页就删掉，不保存也不上传；909 项测试</span><span class="bar"><i style="width:100%"></i><b>330</b></span></li>
     <li><span class="v">V29.22</span><span class="date">2026-12-23</span><span class="what">听一遍，拉一遍：选一到四小节练时，每遍先放示范，再数拍，然后轮到你拉；没拉准的标记留在谱面上边听边看；可以点“直接拉”跳过，也可以改成没拉准以后才放或不放；放示范时听到的声音不算进结果；894 项测试</span><span class="bar"><i style="width:100%"></i><b>328</b></span></li>
     <li><span class="v">V29.21</span><span class="date">2026-12-23</span><span class="what">今天练什么：首页按难点本排出当天的练习单，先调音，再练最需要练的几处，最后整首拉一遍；点“开始”一项接一项，小节和放慢的速度都已选好；每天最多几分钟可以改；好几天没练的难点往前排；888 项测试</span><span class="bar"><i style="width:100%"></i><b>328</b></span></li>
@@ -516,7 +517,7 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
 </div></section>
 </main>
 
-<footer><div class="wrap"><span>Silvio Studio · V29.24 · 0.29.24</span><span>整理于 2026-10-27，2026-12-23 更新，依据 GitHub 现存源码</span></div></footer>
+<footer><div class="wrap"><span>Silvio Studio · V29.25 · 0.29.25</span><span>整理于 2026-10-27，2026-12-23 更新，依据 GitHub 现存源码</span></div></footer>
 
 <dialog class="lb" id="lightbox" aria-label="截图大图">
   <img id="lb-img" alt="">

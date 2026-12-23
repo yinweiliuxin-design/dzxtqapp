@@ -120,6 +120,8 @@
   function clicks({beats,beat,zero},from,to,late=0){
     const out=[];for(let k=Math.max(0,Math.ceil((from-late-zero)/beat-1e-6));zero+k*beat+late<to-.02;k++)out.push({at:zero+k*beat+late,first:k%beats===0});return out;
   }
+  // The beat of the bar at a moment of the passage, counted from 1.
+  const beatAt=({beats,beat,zero},seconds)=>Math.floor((seconds-zero)/beat+1e-6)%beats+1;
   // What there is to say about one play-along, or null when it cannot be told. `sound` as in SVReplay.sound, with the verdicts on the pitch as `notes`.
   function listen(sound,beats){const found=judge(sound.plan,onsets(sound),beats.beat);return found&&{...found,plan:sound.plan,grid:beats};}
 
@@ -201,5 +203,5 @@
     return {picture,off:i=>['early','late'].includes(find(timing,i)?.state),ok:i=>find(timing,i)?.state==='on',says:i=>says(timing,i,lang),chip:i=>{const note=find(timing,i);return note?`<span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span>`:'';},
       block:`<div class="beat-review"><h5>${E(summary(timing,lang))}</h5>${drift?`<p>${E(drift)}</p>`:''}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul><div id="note-review-beat">${picture}</div><p class="help-text">${E(c.rows+(untold?near(lang)+c.untold(untold):''))}</p></div>`};
   }
-  return {...api,onsets,tolerance,judge,grid,clicks,listen,amount,wrong,find,summary,drifted,says,round,line,view,label,copy,LEAST,MARKS};
+  return {...api,onsets,tolerance,judge,grid,clicks,beatAt,listen,amount,wrong,find,summary,drifted,says,round,line,view,label,copy,LEAST,MARKS};
 });

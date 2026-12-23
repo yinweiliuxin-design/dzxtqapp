@@ -117,7 +117,7 @@ test('only chosen bars are repeated, it can be switched off, and it always count
   const off=page({speedUp:false});assert.match(off.api.html(),/再来一遍/);await off.api.startPractice('microphone');assert.equal(off.api.state(),undefined);await off.round();assert.equal(off.timeouts.size,0);assert.equal(off.listening(),false);assert.equal(off.sessions.length,1);
   const whole=page();whole.context.prefs.barFocus=null;await whole.api.startPractice('microphone');assert.equal(whole.api.state(),undefined);
   const uncounted=page({countIn:false});await uncounted.api.startPractice('microphone');assert.equal(uncounted.counts.length,1,'a bar that starts again without warning cannot be played');
-  assert.match(source,/countIn:true,speedUp:true,/);assert.match(source,/prefs\.speedUp=prefs\.speedUp!==false;/);assert.match(source,/data-pref="speedUp" \$\{prefs\.speedUp\?'checked':''\}>谱面上选一到四小节时自动重复，拉准就加速/);assert.match(read('workspace-backup.js'),/'countIn','speedUp','replayBeat'\]/);
+  assert.match(source,/countIn:true,speedUp:true,/);assert.match(source,/prefs\.speedUp=prefs\.speedUp!==false;/);assert.match(source,/data-pref="speedUp" \$\{prefs\.speedUp\?'checked':''\}>谱面上选一到四小节时自动重复，拉准就加速/);assert.match(read('workspace-backup.js'),/'countIn','speedUp','replayBeat','beatSound'\]/);
   assert.match(source,/audioPending\|\|run\|\|drill\|\|tuner/);for(const file of ['index.html','client.html'])assert.match(read(file),/bar-drill\.js/);assert.match(read('sw.js'),/"bar-drill\.js"/);
   const i18n={window:{}};i18n.globalThis=i18n;vm.runInNewContext(read('i18n.js'),i18n);const locale=i18n.SVLocale||i18n.window.SVLocale;for(const lang of ['en','ja','de'])assert.notEqual(locale.text('谱面上选一到四小节时自动重复，拉准就加速',lang,'us'),'谱面上选一到四小节时自动重复，拉准就加速');
 });

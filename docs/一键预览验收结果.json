@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T11:59:19.556Z",
+  "at": "2026-12-23T12:27:32.079Z",
   "passed": 46,
-  "total": 46,
+  "total": 47,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -59,7 +59,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0174
+        "peakRms": 0.0155
       }
     },
     {
@@ -102,7 +102,7 @@
       "pass": true,
       "detail": {
         "title": "第 8 小节练好了，已经到 200 BPM",
-        "rounds": 12,
+        "rounds": 13,
         "back": [
           8,
           0,
@@ -136,7 +136,7 @@
         "hz": 440,
         "contrast": 7.1,
         "parts": "示范,我刚才拉的 1",
-        "loud": 0.032078454755580535
+        "loud": 0.032219807118720176
       }
     },
     {
@@ -162,7 +162,7 @@
         "sum": "9 个音里，2 个没在拍子上",
         "seen": {
           "arrow": true,
-          "early": 0.24,
+          "early": 0.29,
           "bar": "第 2 小节",
           "card": "D5晚了",
           "wide": 0
@@ -173,10 +173,15 @@
       }
     },
     {
+      "name": "跟奏时一直有拍子：数完拍以后方块接着走，和音符同时亮，页面不动；拍子声默认不响，打开后接着数拍响，拉的时候也能关",
+      "pass": false,
+      "detail": "停下以后 第 1–4 小节 先练第 1 小节 ↓ 移动 0"
+    },
+    {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.612374,
+        "t": 1.61283,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -198,9 +203,9 @@
       "detail": {
         "lessons": 6,
         "state": "running",
-        "advanced": 1.52,
-        "peakRms": 0.0209,
-        "seek": 1.75
+        "advanced": 1.51,
+        "peakRms": 0.0208,
+        "seek": 1.74
       }
     },
     {
@@ -242,8 +247,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.01,
-        "peakRms": 0.0149
+        "advanced": 1.02,
+        "peakRms": 0.0152
       }
     },
     {
@@ -251,7 +256,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0308,
+        "peakRms": 0.0305,
         "export": "download"
       }
     },
@@ -297,8 +302,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.26,
-        "peakRms": 0.0242
+        "advanced": 1.27,
+        "peakRms": 0.0261
       }
     },
     {
@@ -320,7 +325,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181968,
+        "webmBytes": 182517,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -348,7 +353,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/71466512-3b72-4ea5-9904-d13c5236bdbf",
+          "url": "/api/community/videos/5ff4ea1f-428f-4526-8174-22bb463b582c",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -394,8 +399,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-115834.zip",
-        "bytes": 339631,
+        "file": "Silvio-workspace-20261223-122646.zip",
+        "bytes": 344634,
         "media": 3
       }
     },
@@ -465,7 +470,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.24",
+    "release": "V29.25",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",
