@@ -10,9 +10,9 @@ const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'..'),release=JSON.parse(fs.readFileSync(path.join(root,'web-source','release.json'),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const major=Number(release.label.match(/\d+/)[0]);
-const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first'];
-// The last four: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
-// the app plays them, with the practice settings open.
+const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first','listen-again','listen-note'];
+// The last six: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
+// the app plays them, with the practice settings open; then the end of that round, when it can be heard again, and one note of it being compared.
 async function openPage(p,id){
   if(id==='plan-home'){
     await p.evaluate(()=>{const songs=window.SV_SEED.songs,tune=(id,bars,days)=>{const s=songs.find(s=>s.id===id);return {song:id,meter:s.practice.meter,semitone:0,tune:window.SVPracticeLog.fingerprint(s.melody+'|'+(Number(s.practice.pickup)||0)),at:new Date(Date.now()-days*864e5).toISOString(),bars};};
@@ -20,6 +20,8 @@ async function openPage(p,id){
     await p.reload({waitUntil:'networkidle'});await wait(2500);await p.evaluate(()=>{location.hash='home';});
   }else if(id==='plan-tuner')await p.locator('[data-action="plan-start"]').click();else if(id==='plan-practice')await p.locator('[data-action="plan-next"]').click();else if(id==='listen-first'){
     await p.evaluate(()=>{document.querySelector('.practice-settings details').open=true;});await p.locator('.transport [data-action="mic-practice"]').click();await p.locator('.drill-listen').waitFor({timeout:8000});
+  }else if(id==='listen-again')await p.locator('.bar-drill [data-action="hear"]').waitFor({timeout:40000});else if(id==='listen-note'){
+    await p.locator('.bar-drill [data-action="hear"]').click();await wait(400);await p.locator('[data-action="review-note"]:not(.is-unclear)').first().click();
   }else await p.evaluate(h=>{location.hash=h;},id);
 }
 const countries={en:0,ja:2,de:3,zh:4};
@@ -40,7 +42,9 @@ function launchPreview(){
 (async()=>{
   let preview=null,base=process.argv[2];
   if(!base){preview=await launchPreview();base=preview.url;}
-  const browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+  // A steady A4 stands in for the player.
+  const tone=path.join(fs.mkdtempSync(path.join(require('os').tmpdir(),'text-audit-')),'a4.wav');require('./sine-wav.cjs')(tone);
+  const browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+tone]});
   const findings=[],seen=new Set(),add=(flag,lang,page,text)=>{const key=flag+'|'+lang+'|'+text;if(seen.has(key))return;seen.add(key);findings.push({flag,lang,page,text});};
   try{
     for(const lang of ['zh','en','ja','de'])for(const instrument of [0,1]){

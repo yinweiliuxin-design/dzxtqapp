@@ -145,6 +145,13 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});await wait(600);const left=await text('.note-review h4');ok(left==='离开应用时已自动停下'&&await status()==='false,false','离开应用后 '+left+' '+await status());
     const rule=await p.evaluate(async()=>(await fetch('legal/permissions.html')).text());ok(/放示范时听到的声音不算/.test(rule),'权限说明没有写放示范');await p.click('[data-action="choose-all"]');await wait(500);return {ready,left};
   });
+  await step('听听自己刚才拉的：麦克风关掉以后才放；没有上传；权限说明和隐私政策写明只临时留着',async()=>{
+    const status=()=>p.evaluate(()=>{const s=window.SVAudioEngine.status();return [s.playing===true,s.tuning===true].join();}),sent=[],listen=r=>{if(r.method()!=='GET')sent.push(r.method()+' '+r.url());};p.on('request',listen);
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('.note-card.current').first().waitFor({timeout:15000});await wait(2600);await p.click('.transport [data-action="stop"]');await p.locator('.replay [data-id="mine"]').waitFor({timeout:8000});await p.locator('.note-review').scrollIntoViewIfNeeded();
+    await p.click('.replay [data-id="mine"]');await wait(500);const own=await status();ok(own==='true,false','放刚才拉的 '+own);await shot(p,'listen-again');const says=(await p.locator('.note-review > .help-text').innerText()).trim();ok(/只在这台设备上临时留着这一遍/.test(says),'说明 '+says);await p.click('.replay [data-id="mine"]');await wait(200);ok(await status()==='false,false','没有停下 '+await status());
+    p.off('request',listen);ok(!sent.length,'有上传 '+sent.join());for(const [file,rule] of [['permissions',/临时留在内存里，供你和示范对比着听.*不存成文件，也不上传/],['privacy',/最近一遍的声音只临时留在内存里供你回听/]])ok(rule.test(await p.evaluate(async f=>(await fetch('legal/'+f+'.html')).text(),file)),file+' 没有写明');
+    await p.click('[data-action="review-clear"]');await wait(300);ok(await p.locator('[data-action="hear"]').count()===0,'清除以后还在');return {says};
+  });
   await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
     const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};
     await pick(2);await pick(3);const some=await prefs(p);ok(some.from===2&&some.to===3&&some.bpm<before.bpm,'选段 '+[some.from,some.to,some.bpm]);ok((await text('.score-range')).includes('第 2–3 小节'),'谱面上方 '+await text('.score-range'));

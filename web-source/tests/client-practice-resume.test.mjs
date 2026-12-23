@@ -64,7 +64,7 @@ function reviewHarness(){
   const h=harness(),notes=[{i:0,bar:1,pitch:'A4',state:'ok',share:.9,cents:2,hz:440},{i:1,bar:2,pitch:'B4',state:'low',share:.1,cents:-50,hz:480},{i:2,bar:2,pitch:'C5',state:'unclear',reason:'quiet',share:null,cents:null,hz:null}];
   Object.assign(h.context,{shownPitch:name=>name,scoreSVG:()=>'staff',noteCards:()=>'cards',persist(){},render(){h.renders=(h.renders||0)+1;}});h.context.prefs.lang='zh';
   Object.assign(h.context.SVScoreModel,{coverageResult:()=>({validInputFraction:h.heard??.9,score:50,pitchCoverage:.5,notes:h.notes||notes}),midi:()=>71});
-  h.context.E=String;for(const file of ['note-review.js','bar-drill.js','daily-plan.js'])vm.runInContext(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),h.context);
+  h.context.E=String;for(const file of ['note-review.js','bar-drill.js','daily-plan.js','replay.js'])vm.runInContext(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),h.context);
   vm.runInContext('(function(){'+actual.replace('globalThis.practice={','globalThis.practice={currentReview,currentFocus,practisePassage,focusOn(bar,back){prefs.barFocus={song:prefs.song,meter:prefs.meter,bar,back};},')+'})()',h.context);h.api=h.context.practice;return h;
 }
 test('a play-along leaves a result for that passage and speed only, and the next one clears it',async()=>{
