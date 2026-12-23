@@ -149,6 +149,21 @@ function launchPreview(){
     await click('#practice-log-overview [data-action="log-open"]');await wait(900);ok((await p.textContent('.score-top h3')).includes('欢乐颂')&&/今天先练第/.test(await p.textContent('#practice-log h4')),'没有回到那首曲子');
     return {bar,row,says:(await p.textContent('#practice-log .log-says')).trim()};
   });
+  await step('拉准就加速：一小节自动重复，连续拉准两遍升一档，到原速后提示回到整首',async()=>{
+    // 模拟麦克风一直是 440 Hz，S003《轻轻划船》第 8 小节只有一个 A4，所以这一小节每遍都拉准。
+    const set=(key,v)=>p.evaluate(([key,v])=>{const el=document.querySelector(`[data-pref="${key}"]`);el.value=v;for(const type of ['input','change'])el.dispatchEvent(new Event(type,{bubbles:true}));},[key,v]),speed=v=>set('bpm',v),stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm];});
+    await go('library');await click('[data-action="choose-song"][data-id="S003"]');await wait(900);await speed(200);await wait(400);await set('from',8);await wait(400);
+    await click('#main [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await p.locator('#count-in').waitFor({state:'hidden',timeout:8000});await wait(3000);await click('#main [data-action="stop"]');await wait(500);
+    await click('.note-card.is-ok');await wait(200);await click('[data-action="review-bar"][data-bar="8"]');await wait(600);await speed(195);await wait(500);
+    const ready=(await p.textContent('#note-review')).replace(/\s+/g,' ');ok(/从 195 BPM 开始.*直到 200 BPM/.test(ready),'开始前的说明 '+ready);
+    await p.evaluate(()=>{window.__drill=[];let last='';window.__watch=setInterval(()=>{const q=s=>document.querySelector(s)?.textContent.trim()||'',now=[document.querySelector('.transport-bpm strong').textContent,q('#log-hint .drill-chip'),q('[data-drill=says]')].join(' · ');if(now!==last){last=now;window.__drill.push(now);}},40);});
+    await click('#main [data-action="mic-practice"]');await p.locator('.bar-drill').waitFor({timeout:8000});await p.locator('.note-review h4',{hasText:'练好了'}).waitFor({timeout:45000});
+    const seen=await p.evaluate(()=>{clearInterval(window.__watch);return window.__drill;}),says=s=>seen.some(x=>x.includes(s));
+    ok(says('✓ 再来一遍')&&says('↑ 200 BPM')&&says('升到 200 BPM')&&says('再来一遍就练好了'),'过程 '+seen.join(' / '));
+    const title=(await p.textContent('.note-review h4')).trim(),done=await stored(),kept=await p.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')).tunes.find(t=>t.song==='S003').bars[8]);
+    ok(done.join()==='8,8,200'&&kept.length===3&&kept.every(m=>m===''),'练好后 '+done+' '+JSON.stringify(kept));ok(await p.locator('.button.primary[data-action="review-back"]').count()===1,'没有突出“回到原来的段落”');
+    await click('[data-action="review-back"]');await wait(600);const back=await stored();ok(back.join()==='8,0,200','没有回到原来的段落 '+back);await speed(80);await wait(400);await set('from',1);await wait(400);return {title,rounds:seen.length,back};
+  });
 
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
@@ -379,7 +394,7 @@ function launchPreview(){
     const confirm=q.locator('[data-action="backup-restore"]').first();if(await confirm.count()){await confirm.click();await wait(4000);}
     await q.waitForLoadState('load');await wait(1500);const m=await q.evaluate(async()=>{const s=window.SVMediaStore;for(const k of ['list','listMedia','all','getAll'])if(typeof s?.[k]==='function'){const r=await s[k]();return r.length;}return 'api:'+Object.keys(s||{}).join(',');});
     const n=await q.evaluate(()=>document.querySelector('#notice')?.textContent||''),log=await q.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')||'{}').tunes?.length);await c2.close();
-    ok(log===1,'难点本没有跟着恢复');ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m,practiceLog:log};
+    ok(log===2,'难点本没有跟着恢复 '+log);ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m,practiceLog:log};
   });
 
   await step('账号：切回访客',async()=>{

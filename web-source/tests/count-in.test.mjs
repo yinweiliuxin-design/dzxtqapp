@@ -120,7 +120,7 @@ test('the count can be switched off; a failed or interrupted count releases the 
 });
 test('the setting is on by default, kept in backups and translated',()=>{
   assert.match(source,/repeat:false,countIn:true,/);assert.match(source,/prefs\.countIn=prefs\.countIn!==false;/);assert.match(source,/data-pref="countIn" \$\{prefs\.countIn\?'checked':''\}>跟奏前先数一小节/);
-  assert.match(read('workspace-backup.js'),/\['alignLoops','repeat','countIn'\]/);
+  assert.match(read('workspace-backup.js'),/\['alignLoops','repeat','countIn','speedUp'\]/);
   const box={window:{}};box.globalThis=box;vm.runInNewContext(read('i18n.js'),box);const locale=box.SVLocale||box.window.SVLocale;
   assert.equal(locale.text('先数 7 拍，再从第 1 小节开始。','en','us'),'Counting 7 beats, then start at bar 1.');
   for(const lang of ['en','de'])for(const text of ['跟奏前先数一小节','先数 4 拍，再从第 2 小节开始。'])assert.doesNotMatch(locale.text(text,lang,'de'),/[\u3400-\u9fff]/);

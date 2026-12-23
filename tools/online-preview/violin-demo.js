@@ -1,6 +1,7 @@
 /* Online preview only: the page host blocks the microphone, so play-along can listen to the app's bundled violin recordings instead. Nothing in the app
  * is changed: this only answers the app's microphone request, after asking the viewer. The "player" watches which note the app highlights and plays it,
- * a moment late like a person, with a few mistakes on purpose. When only one bar is being practised it plays that bar in tune. */
+ * a moment late like a person, with a few mistakes on purpose. When only one bar is being practised the first round has one flat note and the others are
+ * in tune, so the viewer sees the speed stay and then go up. */
 (function(){
   'use strict';
   const RECORDINGS=[['A3',57],['E4',64],['A4',69],['E5',76],['A5',81],['E6',88],['A6',93]];
@@ -22,13 +23,16 @@
     const context=new (window.AudioContext||window.webkitAudioContext)();context.resume?.();
     const sounds=await Promise.all(RECORDINGS.map(async([name,midi])=>({midi,buffer:await context.decodeAudioData(await (await fetch('assets/audio/violin/'+name+'.wav')).arrayBuffer())})));
     const out=context.createMediaStreamDestination(),speaker=context.createGain(),track=out.stream.getAudioTracks()[0];speaker.gain.value=.35;speaker.connect(context.destination);
-    let current=null,voice=null,count=-1;const steady=oneBar();
+    let current=null,voice=null,count=-1,round=1,quietSince=0;const steady=oneBar();
     const quiet=()=>{if(!voice)return;const {gain,source}=voice,now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.08);voice=null;};
     const timer=setInterval(()=>{
       if(track.readyState==='ended'){clearInterval(timer);quiet();setTimeout(()=>context.close().catch(()=>{}),200);return;}
       const card=document.querySelector('.note-card.current'),id=card?.dataset.note??null;if(id===current)return;
+      // More than a second without a note is the pause before the next round, not a rest inside the bar.
+      if(current===null&&count>=0&&performance.now()-quietSince>1000){round++;count=-1;}
+      if(id===null)quietSince=performance.now();
       current=id;quiet();const midi=card&&midiOf(card.querySelector('strong').textContent.trim());if(!midi)return;
-      const {cents=0,silent=false}=steady?{cents:3}:slip(++count);if(silent)return;
+      count++;const {cents=0,silent=false}=steady?{cents:round===1&&count===1?-52:3}:slip(count);if(silent)return;
       const nearest=sounds.reduce((a,b)=>Math.abs(b.midi-midi)<Math.abs(a.midi-midi)?b:a),source=context.createBufferSource(),gain=context.createGain(),now=context.currentTime;
       source.buffer=nearest.buffer;source.playbackRate.value=2**((midi-nearest.midi+cents/100)/12);source.loop=true;source.loopStart=.7;source.loopEnd=2.2;
       gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.7,now+.03);source.connect(gain);gain.connect(out);gain.connect(speaker);source.start(now,.04);voice={gain,source};

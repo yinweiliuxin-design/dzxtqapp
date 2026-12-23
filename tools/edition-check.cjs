@@ -126,6 +126,18 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.click('[data-action="review-back"]');await wait(600);const back=await prefs(p);ok(back.from===1&&back.to===0,'没有回到原来的段落');
     return {cards,bpm:only.bpm};
   });
+  await step('拉准就加速：没拉准就留在原速，一直用同一个麦克风；离开应用或点停止都会关掉麦克风',async()=>{
+    await p.evaluate(()=>{const d=navigator.mediaDevices,g=d.getUserMedia.bind(d);window.__tracks=[];d.getUserMedia=async c=>{const s=await g(c);window.__tracks.push(...s.getAudioTracks());return s;};});
+    const tracks=()=>p.evaluate(()=>window.__tracks.map(t=>t.readyState).join()),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' ');
+    await p.locator('.note-card.is-other').first().click();await p.click('[data-action="review-bar"]');await wait(600);const bpm=(await prefs(p)).bpm;
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('#log-hint .drill-chip.bad').waitFor({timeout:20000});const says=await text('[data-drill=says]');
+    ok(says.includes('留在 '+bpm+' BPM 再来一遍')&&/听到的是 A4/.test(says),'第一遍之后 '+says);await p.locator('.bar-drill').scrollIntoViewIfNeeded();await shot(p,'bar-drill');
+    await p.locator('#count-in i.on').first().waitFor({timeout:8000});ok(await tracks()==='live','第二遍时麦克风 '+await tracks());
+    await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});await wait(600);
+    const left=await text('.note-review h4');ok(left==='离开应用时已自动停下'&&await tracks()==='ended','离开应用后 '+left+' '+await tracks());
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await p.click('.transport [data-action="stop"]');await wait(500);ok(await tracks()==='ended,ended','停止后麦克风 '+await tracks());
+    await p.click('[data-action="review-back"]');await wait(600);ok((await prefs(p)).to===0,'没有回到原来的段落');return {says,left};
+  });
   await step('难点本：记下没拉准的小节，关掉再开还在；能清空；收集清单里写明只存本机',async()=>{
     const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' ');
     ok(/先练第 1 小节/.test(await text('#practice-log')),'没有记下 '+await text('#practice-log'));await p.reload({waitUntil:'networkidle'});await wait(3500);

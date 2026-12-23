@@ -128,6 +128,6 @@ test('another meter, key or a rewritten tune does not borrow old marks',async()=
 test('it is loaded, kept offline, exported and cleared with the other records',()=>{
   for(const file of ['index.html','client.html']){const html=read('dist/'+file);assert.ok(html.indexOf('practice-log.js')>html.indexOf('note-review.js')&&html.indexOf('practice-log.js')<html.indexOf('client.js?'),file);}
   assert.match(read('dist/sw.js'),/"practice-log\.js"/);assert.match(source,/workspaces:workspace\.state\(\),practiceLog:practiceLog\.state\(\),/);assert.match(source,/if\(!practiceLog\.clear\(\)\.committed\)throw/);
-  assert.match(source,/async 'log-open'\(el\)\{[^\n]*noteReview=null;persist\(\);/,'the way in from the settings page shows the log, not the last result');
+  assert.match(source,/async 'log-open'\(el\)\{[^\n]*noteReview=null;drillEnd=null;persist\(\);/,'the way in from the settings page shows the log, not the last result');
   for(const page of ['collection','privacy'])assert.match(read('editions/cn/legal/'+page+'.html'),/难点本/);
 });
