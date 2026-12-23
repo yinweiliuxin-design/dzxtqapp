@@ -1,7 +1,7 @@
 /* Explicit offline preparation. This module never registers or downloads on load. */
 'use strict';
 (() => {
-  const VERSION='20261223-v29-11-cn-6';
+  const VERSION='20261223-v29-12-cn-7';
   const base=new URL('./',document.currentScript?.src||location.href);
   const supported=Boolean(navigator.serviceWorker&&typeof MessageChannel==='function'&&window.isSecureContext!==false);
   const listeners=new Set();
