@@ -34,7 +34,7 @@ body,.workspace { background:var(--bg); }
 .page-heading h2,.workspace-header h2 { font-size:clamp(25px,3vw,36px); font-weight:720; letter-spacing:-.035em; line-height:1.25; }
 .page-heading p,.workspace-header p { line-height:1.7; color:var(--muted); }
 .button.primary,.primary:not(.country-option) { background:var(--am-solid); border-color:var(--am-solid); color:#fff; }
-.button.primary:hover:enabled { background:var(--am-solid-hover); border-color:var(--am-solid-hover); }
+.button.primary:hover:enabled { background:var(--am-solid-hover); border-color:var(--am-solid-hover); color:#fff; }
 #main :is(button,.button,summary) { min-height:44px; }
 #main :is(.icon-button,.favorite) { min-width:44px; }
 .button,.tool-tile,.home-feature-card { transition:background-color .16s,border-color .16s; }

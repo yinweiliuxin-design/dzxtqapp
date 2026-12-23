@@ -292,12 +292,14 @@
       if(anchor&&anchor.parentElement===main)anchor.insertAdjacentElement('afterend',options);else main.append(options);
     }else if(hint){const recorder=main.querySelector(':scope > #performance-recorder');if(recorder)recorder.insertAdjacentElement('afterend',hint);}
   }
+  // The browser's own bar takes the page colour of the current theme (theme-boot.js does the same before the first paint).
+  function syncBrowserBar(){const bar=$('meta[name="theme-color"]'),color=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(bar&&color)bar.content=color;}
   function render(){if(!recoveryChecked)return;
     if(page==='studio')document.querySelectorAll('.studio-fold[id]').forEach(el=>{studioDetailsState[el.id]=el.open;});
     accountUI.unmount();curriculum.unmount();learningPath.unmount();journey?.unmount();lessons.unmount();window.SVCommunity?.deactivate?.();cloudCleanup?.dispose?.();if(typeof cloudCleanup==='function')cloudCleanup();cloudCleanup=null;midiStudio.unmount();performanceStudio.unmount();
     const settings=$('.practice-settings .compact-details');if(settings)practiceSettingsOpen=settings.open;
     const librarySoundOpen=$('.library-sound-details')?.open,active=document.activeElement,focusPref=active?.closest('.practice-settings,.library-sound-details')?active.dataset.pref:null;
-    window.SVLocale?.setLanguage(prefs.lang,prefs.region);document.documentElement.dataset.theme=prefs.theme==='dark'?'dark':'light';document.documentElement.lang=prefs.lang;document.documentElement.dataset.instrument=prefs.instrument;
+    window.SVLocale?.setLanguage(prefs.lang,prefs.region);document.documentElement.dataset.theme=prefs.theme==='dark'?'dark':'light';syncBrowserBar();document.documentElement.lang=prefs.lang;document.documentElement.dataset.instrument=prefs.instrument;
     $('#page-title').textContent=nameOf(page);document.title=brand()+' · '+nameOf(page);$('#page-kicker').textContent=nav.find(n=>n[0]===page)?.[7]||'';
     const primary=SVWorkspaces.primary(page),navigationButton=(n,bottom=false)=>'<button class="'+(bottom?'':'nav-button ')+(primary===n[0]?'active':'')+'" data-go="'+n[0]+'" data-route="'+n[0]+'" '+(primary===n[0]?'aria-current="page"':'')+'>'+icon(n[6])+'<span data-i18n-ignore>'+E(nameOf(n[0]))+'</span></button>';
     $('#desktop-nav').innerHTML=navigationRows().map(n=>navigationButton(n)).join('')+'<div class="nav-divider"></div><button class="nav-button" data-action="menu">'+icon('grid-2x2')+'<span data-i18n-ignore>'+E(W('全部工具与设置','Tools and settings','ツールと設定','Werkzeuge und Einstellungen'))+'</span></button>';

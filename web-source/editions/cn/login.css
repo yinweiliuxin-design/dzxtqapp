@@ -12,6 +12,7 @@ h1{font-size:24px;line-height:1.3;margin:0 0 6px}
 .field{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .row{display:flex;gap:8px;align-items:stretch}
 input[type=tel],input:not([type]),input[inputmode]{flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;font-size:17px}
+input::placeholder{color:var(--muted);opacity:1}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .prefix{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--muted)}
 .captcha{flex:none;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#eef3f9;cursor:pointer;height:48px;width:130px}

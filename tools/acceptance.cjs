@@ -308,6 +308,32 @@ function launchPreview(){
     await p.selectOption('[data-pref="lang"]','zh');await p.selectOption('[data-pref="theme"]',{index:0});await wait(600);
     ok(/Settings/.test(t)&&/dark/.test(dark),'语言/主题 '+t+' '+dark);return {en:t,theme:dark};
   });
+  await step('深色主题：一打开就是深色，谱线和教程按钮看得清',async()=>{
+    // 另开一页，用同一份本机设置，主题存为深色。第一帧画面里界面还没生成，这时页面和浏览器顶栏就应该是深色。
+    const q=await ctx.newPage();q.on('pageerror',e=>errs.push(e.message));
+    await q.addInitScript(()=>{
+      const prefs=JSON.parse(localStorage.getItem('sv12-prefs')||'{}');prefs.theme='dark';localStorage.setItem('sv12-prefs',JSON.stringify(prefs));
+      const look=()=>{if(!document.body)return requestAnimationFrame(look);window.firstFrame={page:getComputedStyle(document.body).backgroundColor,bar:document.querySelector('meta[name="theme-color"]').content,ready:!!document.querySelector('#bottom-nav button')};};requestAnimationFrame(look);
+    });
+    try{
+      await q.goto(base+'#learn',{waitUntil:'load'});await q.waitForSelector('#bottom-nav button',{state:'attached'});
+      const first=await q.evaluate(()=>window.firstFrame);
+      ok(first&&!first.ready&&first.page==='rgb(19, 23, 29)'&&first.bar==='#13171d','第一帧不是深色 '+JSON.stringify(first));
+      await q.waitForSelector('[data-action="legacy-tutorial-restart"],[data-action="legacy-tutorial"]',{state:'attached'});
+      const contrast=(selector,property)=>q.evaluate(([selector,property])=>{
+        const parse=color=>color.match(/[\d.]+/g).map(Number),light=rgb=>{const [r,g,b]=rgb.slice(0,3).map(v=>v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+        const el=document.querySelector(selector);let box=property==='stroke'?el.closest('svg'):el;while(box&&(parse(getComputedStyle(box).backgroundColor)[3]??1)<1)box=box.parentElement;
+        const [x,y]=[light(parse(getComputedStyle(el)[property])),light(parse(getComputedStyle(box).backgroundColor))].sort((a,b)=>b-a);return +((x+.05)/(y+.05)).toFixed(1);
+      },[selector,property]);
+      await q.evaluate(()=>document.querySelector('[data-action="legacy-tutorial-restart"],[data-action="legacy-tutorial"]').click());await q.waitForSelector('[data-svt-action="next"]');await wait(300);
+      const next=await contrast('[data-svt-action="next"]','color');ok(next>=4.5,'教程按钮对比度 '+next);
+      await q.keyboard.press('Escape');await q.evaluate(()=>{location.hash='practice';});
+      // 前面的步骤最后停在“动作跟练”，五线谱在“曲库练习”里。
+      await q.waitForSelector('[data-action="practice-source"][data-id="catalog"]',{state:'attached'});await q.evaluate(()=>document.querySelector('[data-action="practice-source"][data-id="catalog"]').click());await q.waitForSelector('.score-svg .staff-line',{state:'attached'});await wait(300);
+      const staff=await contrast('.score-svg .staff-line','stroke');ok(staff>=3,'谱线对比度 '+staff);
+      return {firstFrame:first.page,staff,tutorialButton:next};
+    }finally{await q.evaluate(()=>{const prefs=JSON.parse(localStorage.getItem('sv12-prefs'));prefs.theme='light';localStorage.setItem('sv12-prefs',JSON.stringify(prefs));});await q.close();}
+  });
   await step('设置：切换为原声小提琴',async()=>{
     await click('[data-action="instrument-settings"]');await wait(800);
     await p.locator('[data-action="choose-instrument"]').nth(1).click();await click('[data-action="commit-instrument"]');await wait(1200);

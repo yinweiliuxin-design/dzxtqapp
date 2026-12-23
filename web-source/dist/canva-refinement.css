@@ -104,7 +104,7 @@
 .svcu-art .cu-symbol path,.svcu-art .cu-symbol line,.svcu-art .cu-symbol polyline,.svcu-art .cu-symbol ellipse { fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; opacity:1; }
 .svcu-art .cu-symbol circle { fill:currentColor; opacity:.8; }
 .svcu-art .cu-symbol text { font:650 14px system-ui,sans-serif; fill:currentColor; opacity:1; }
-.svcu-art .cu-order { font:700 23px system-ui,sans-serif; fill:currentColor; opacity:.7; }
+.svcu-art .cu-order { font:700 23px system-ui,sans-serif; fill:currentColor; opacity:.88; }
 .svcu-card-copy>span:not(.svcu-level),.svcu-card-copy small,.svcu-source p,.svcu-source small { font-size:12px; }
 .svcu-meta,.svcu-footer>p,.svcu-review>p { font-size:12px; }
 .svcu-card-copy { gap:10px; }

@@ -69,7 +69,7 @@ const adminPages=['admin-cn.html','admin-cn.js','admin-cn.css'].filter(file=>fs.
 if(adminPages.length&&adminPages.length!==3)throw Error('admin-cn.html, admin-cn.js and admin-cn.css go together');
 for(const file of adminPages){const text=fs.readFileSync(path.join(editionDir,file),'utf8');fs.writeFileSync(path.join(out,file),file.endsWith('.html')?fill(text):text);}
 
-/* App pages: name, edition styles after the theme, edition scripts before the app scripts. */
+/* App pages: name, edition styles after the theme, edition scripts before the app scripts (theme-boot.js stays alone in the head). */
 const v=release.assetsVersion;
 for(const name of ['index.html','client.html']){
   const file=path.join(out,name);let html=fs.readFileSync(file,'utf8');
@@ -79,7 +79,7 @@ for(const name of ['index.html','client.html']){
   replace(/<meta name="apple-mobile-web-app-title" content="[^"]*">/,`<meta name="apple-mobile-web-app-title" content="${config.name}">`);
   if(config.locale)replace(/data-action="country-settings" aria-label="[^"]*"/,'data-go="home" aria-label="返回首页"');
   replace(/(<link rel="stylesheet" href="theme-apple\.css\?v=[^"]*">)/,`$1<link rel="stylesheet" href="edition.css?v=${v}">`);
-  replace(/<script /,`<script src="edition-config.js?v=${v}"></script><script src="edition.js?v=${v}"></script><script `);
+  replace(/(<body>[\s\S]*?)<script /,`$1<script src="edition-config.js?v=${v}"></script><script src="edition.js?v=${v}"></script><script `);
   fs.writeFileSync(file,html);
 }
 

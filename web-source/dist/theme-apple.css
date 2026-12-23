@@ -17,7 +17,8 @@
  --sv-cover-a:#e3ecf8; --sv-cover-b:#d2e0f1; --sv-cover-c:#e9eef5;
  --sv-signal:#248a3d; --sv-signal-soft:#e3f3e7; --sv-signal-ink:#1d7032;
  --sv-off:#c93400; --sv-off-soft:#fdebe2; --sv-off-ink:#a32a00;
- --sv-glass:#ffffffb8; --sv-separator:#1e27332e;
+ --sv-on-green:#ffffff; --sv-staff:#7f8b9b;
+ --sv-glass:#ffffffe6; --sv-separator:#1e27332e;
  --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
 }
 /* Dark mode is a recolour, not an inversion: blue-grey layers step from #13171D to #1E242C, never pure black. */
@@ -35,11 +36,12 @@
  --sv-cover-a:#22324a; --sv-cover-b:#2a3d57; --sv-cover-c:#252d38;
  --sv-signal:#30d158; --sv-signal-soft:#1f3a26; --sv-signal-ink:#7ee69a;
  --sv-off:#ff9f0a; --sv-off-soft:#3d2c12; --sv-off-ink:#ffc266;
- --sv-glass:#1e242cc7; --sv-separator:#5a667599;
+ --sv-on-green:#10151b; --sv-staff:#738091;
+ --sv-glass:#1e242ce6; --sv-separator:#5a667599;
 }
 @media (prefers-contrast:more) {
- :root { --muted:#3d4756; --line:#c5cfdb; --line-strong:#8794a5; --accent:#234a75; --accent-ink:#234a75; --am-solid:#234a75; --am-action:#234a75; }
- :root[data-theme=dark] { --muted:#c9d1dc; --line:#4a5563; --line-strong:#8794a5; --accent:#bcd5f5; --accent-ink:#bcd5f5; --am-solid:#2e5a8c; --am-action:#bcd5f5; }
+ :root { --muted:#3d4756; --line:#c5cfdb; --line-strong:#8794a5; --accent:#234a75; --accent-ink:#234a75; --am-solid:#234a75; --am-action:#234a75; --sv-staff:#5d6878; }
+ :root[data-theme=dark] { --muted:#c9d1dc; --line:#4a5563; --line-strong:#8794a5; --accent:#bcd5f5; --accent-ink:#bcd5f5; --am-solid:#2e5a8c; --am-action:#bcd5f5; --sv-staff:#9ca7b6; }
 }
 :root:lang(ja) { --sv-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo","Segoe UI",system-ui,sans-serif; }
 
@@ -50,7 +52,7 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
 :where(#main,.app-header,.bottom-nav,.sidebar,.app-footer,dialog,#welcome-layer,#startup-layer,#instrument-layer) :where(*) { font-weight:inherit !important; }
 :where(#main,.app-header,.bottom-nav,.sidebar,.app-footer,dialog,#welcome-layer,#startup-layer,#instrument-layer) :is(h1,h2,h3,h4,h5,h6,strong,b,th,summary,legend,.button,.primary,.song-title,.eyebrow,.badge,.pill-tab.active,.collection-tab.active,.workspace-tab.is-active,.bottom-nav button.active,.sidebar .nav-item.active,.chord-pad,.price,.avatar,.track-color,.song-cover-cta,.lj-step-title,.lj-kicker,.lj-primary,.lp-kicker,.sl-course-number,.sl-eyebrow,.svcu-eyebrow,.svcu-level,.svcu-card-copy small,.sl-course-copy small,.rc-eyebrow,.rc-record-button,.rc-mode button.active,.svip-kicker,.svip-step-number,.sv-account-state,.v29-cents) { font-weight:600 !important; }
 /* Supporting text never goes below 11 px. */
-:where(#main,.app-header,.bottom-nav,.app-footer,dialog) :is(.badge,.eyebrow,.sl-eyebrow,.svcu-eyebrow,.rc-eyebrow,.svcu-level,.lj-step-state,.lp-demo-label,.concept-label,.effect-number,.wave-empty,.week-day span,.note-card small,.track-title small,.track-level span,.track-controls small,.v29-strings .string-button small,.rc-steps li,.rc-steps li>span,.rc-meter-copy,.rc-status-help,.rc-storage-note p),.app-footer,.app-footer * { font-size:11px !important; }
+:where(#main,.app-header,.bottom-nav,.app-footer,dialog) :is(.badge,.eyebrow,.sl-eyebrow,.svcu-eyebrow,.rc-eyebrow,.svcu-level,.lj-step-state,.lp-demo-label,.concept-label,.effect-number,.wave-empty,.week-day span,.note-card small,.track-title small,.track-level span,.track-controls small,.v29-strings .string-button small,.rc-steps li,.rc-steps li>span,.rc-meter-copy,.rc-status-help,.rc-storage-note p,.sl-illustration-tag,.sl-score-caption),.app-footer,.app-footer * { font-size:11px !important; }
 .course-banner .button,.course-banner .button span { font-size:15px !important; }
 .svip-change { font-weight:600 !important; }
 .page-heading h2,.workspace-header h2,.v29-tuner .page-heading h1 { font-size:clamp(28px,4.2vw,34px); line-height:1.27; letter-spacing:0; }
@@ -92,6 +94,14 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
 .v29-tuner-main .tuner-feedback { color:var(--ink); }
 .collection-tab.active { box-shadow:inset 0 0 0 1px var(--am-action); }
 .sv-account-text-button:focus-visible,.sv-account-dialog :is(button,a):focus-visible { outline-color:var(--am-focus); }
+/* `button:hover` in style.css paints every button in the page colour. These filled buttons are styled by a single class,
+   so pointing at them (or tapping them on a phone) left a white label on a near-white button. */
+:is(.lj-primary,.svt-primary,.sv-account-guest,.svip-primary):hover:enabled { background:var(--am-solid-hover); border-color:var(--am-solid-hover); }
+.svip-primary:hover:disabled { background:var(--am-solid); }
+/* On the dark page the veil behind a dialog has to darken, not lighten. */
+:root[data-theme=dark] dialog::backdrop { background:rgba(6,9,13,.6); }
+/* Frog and tip of the bow are nearly black; on the dark page an outline keeps them in the picture. */
+:root[data-theme=dark] :is(.sva-bow-frog,.sva-bow-tip) { stroke:#93a4b5; }
 /* Progress reads in the mid blue on a pale track; the deep blue stays for buttons and links. */
 .goal-ring { background:conic-gradient(var(--sv-graphic) var(--progress,0deg),var(--sv-track) 0); }
 .lj-progress,.lp-progress { background:var(--sv-track); }
@@ -102,7 +112,8 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
 .recording-center .rc-mode button[aria-pressed=true] { background:var(--paper); color:var(--am-action); box-shadow:0 1px 3px #1e27331f; }
 @media (forced-colors:active) { .lj-progress>span,.lp-progress>span,.recording-center .rc-meter>span { background:Highlight; } }
 
-/* Materials: the header and the tab bar are the only translucent layers; elsewhere content is opaque. */
+/* Materials: the header and the tab bar are the only translucent layers; elsewhere content is opaque.
+   At 90% their labels keep 4.5:1 even with a white cover or a dark photo scrolling behind them. */
 .app-header { border-bottom:0.5px solid var(--sv-separator); }
 .bottom-nav { border-top:0.5px solid var(--sv-separator); box-shadow:none; }
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
