@@ -13,7 +13,7 @@ function harness(){
   const context={workspace,run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',
     prefs:{song:'S001',bpm:60,meter:'4/4',from:1,to:0,semitone:0,repeat:false,a4:440,preset:'Acoustic',effects:{volume:.75},demoVoice:'clean-synth'},
     performance:{now:()=>now},document:{querySelectorAll:()=>[]},$:id=>{if(!controls.has(id))controls.set(id,{style:{},textContent:''});return controls.get(id);},seconds:n=>String(n),song:()=>({id:context.prefs.song}),
-    isPracticePage:()=>['practice','lessons'].includes(context.page),rangeModel:()=>({score:{barCount:2},range:{startTick:0,endTick:2880,score:{barCount:2},events:[]},plan:plan.map(n=>({...n}))}),
+    isPracticePage:()=>['practice','lessons'].includes(context.page),rangeModel:()=>({score:{barCount:2},range:{startTick:0,endTick:2880,score:{barCount:2,ppq:480,ticksPerBar:1920,timeSignature:{numerator:4,denominator:4}},events:[]},plan:plan.map(n=>({...n}))}),
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),queueMicrotask,maybeBeginnerGuide(){},
     engine:{stop(){},stopTuner(){},setPreset(){},setEffects(){},play(notes,settings){plays.push({notes:JSON.parse(JSON.stringify(notes)),settings});return playGate||Promise.resolve({started:true});},startTuner:()=>micGate||Promise.resolve({started:true})},
     SVScoreModel:{createCoverage:value=>({plan:value}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,
@@ -64,7 +64,7 @@ function reviewHarness(){
   const h=harness(),notes=[{i:0,bar:1,pitch:'A4',state:'ok',share:.9,cents:2,hz:440},{i:1,bar:2,pitch:'B4',state:'low',share:.1,cents:-50,hz:480},{i:2,bar:2,pitch:'C5',state:'unclear',reason:'quiet',share:null,cents:null,hz:null}];
   Object.assign(h.context,{shownPitch:name=>name,scoreSVG:()=>'staff',noteCards:()=>'cards',persist(){},render(){h.renders=(h.renders||0)+1;}});h.context.prefs.lang='zh';
   Object.assign(h.context.SVScoreModel,{coverageResult:()=>({validInputFraction:h.heard??.9,score:50,pitchCoverage:.5,notes:h.notes||notes}),midi:()=>71});
-  h.context.E=String;for(const file of ['note-review.js','bar-drill.js','daily-plan.js','replay.js'])vm.runInContext(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),h.context);
+  h.context.E=String;for(const file of ['note-review.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js'])vm.runInContext(fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'),h.context);
   vm.runInContext('(function(){'+actual.replace('globalThis.practice={','globalThis.practice={currentReview,currentFocus,practisePassage,focusOn(bar,back){prefs.barFocus={song:prefs.song,meter:prefs.meter,bar,back};},')+'})()',h.context);h.api=h.context.practice;return h;
 }
 test('a play-along leaves a result for that passage and speed only, and the next one clears it',async()=>{

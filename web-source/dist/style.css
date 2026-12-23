@@ -4847,3 +4847,124 @@ main>.profile-grid+.panel,main>.device-layout+.panel,main>.grid-three+.course-ba
 #startup-layer .startup-art{width:min(76vw,330px);margin:0 auto 12px;}
 #startup-layer .startup-art>.sva-art{max-height:min(54dvh,410px);}
 @media(max-height:620px){#startup-layer .startup-art>.sva-art{max-height:44dvh;}#startup-layer .startup-card{padding:12px;}}
+/* Early or late (V29.24): one bar of the score above, what was played below, against the beats. */
+.is-on,.is-held {
+  --verdict:var(--sv-signal-ink);
+  --verdict-soft:var(--sv-signal-soft)
+}
+.is-early,.is-late {
+  --verdict:var(--sv-off-ink);
+  --verdict-soft:var(--sv-off-soft)
+}
+.staff-mark:is(.is-early,.is-late) {
+  stroke-width:2.2
+}
+.note-card:is(.is-early,.is-late):not(.current),button.note-card:is(.is-early,.is-late):not(.current):hover {
+  background:var(--verdict-soft);
+  color:var(--verdict)
+}
+.note-card:is(.is-early,.is-late):not(.current) small {
+  color:inherit;
+  white-space:nowrap
+}
+.beat-review {
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--line)
+}
+.beat-review h5 {
+  margin:0;
+  font-size:15px
+}
+.beat-review p {
+  margin:6px 0 0
+}
+.beat-review .beat-bar {
+  margin-top:12px;
+  color:var(--muted);
+  font-size:12px
+}
+.beat-line {
+  position:relative;
+  display:grid;
+  gap:5px;
+  margin-top:4px;
+  font-size:11px;
+  line-height:1
+}
+.beat-line>span {
+  position:relative;
+  display:block
+}
+.beat-line .beat-grid {
+  height:14px
+}
+.beat-line b,.beat-line i {
+  position:absolute;
+  box-sizing:border-box;
+  font-style:normal
+}
+.beat-grid i {
+  color:var(--muted);
+  transform:translateX(-50%)
+}
+.beat-grid i::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:14px;
+  height:58px;
+  border-left:1px dashed var(--line-strong)
+}
+.beat-score {
+  height:24px
+}
+.beat-score b {
+  display:grid;
+  place-items:center;
+  height:24px;
+  overflow:hidden;
+  border:1px solid var(--line-strong);
+  border-radius:6px;
+  background:var(--paper);
+  color:var(--ink);
+  font-weight:600
+}
+.beat-score b.is-selected {
+  border-color:var(--am-action);
+  box-shadow:inset 0 0 0 1px var(--am-action)
+}
+.beat-mine {
+  height:16px
+}
+.beat-mine b {
+  height:16px;
+  border-radius:5px;
+  border-right:2px solid var(--bg);
+  background:var(--verdict)
+}
+.beat-mine .is-untold {
+  border:1px dashed var(--line-strong);
+  background:transparent
+}
+.beat-words {
+  min-height:13px
+}
+.beat-words i {
+  color:var(--verdict);
+  font-weight:600;
+  white-space:nowrap
+}
+.replay-beat {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  font-size:13px
+}
+.replay-beat input {
+  width:20px;
+  height:20px;
+  margin:0;
+  accent-color:var(--am-solid)
+}

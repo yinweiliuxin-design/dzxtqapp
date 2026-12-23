@@ -1,14 +1,15 @@
 /* Online preview only: the page host blocks the microphone, so play-along can listen to the app's bundled violin recordings instead. Nothing in the app
  * is changed: this only answers the app's microphone request, after asking the viewer. The "player" watches which note the app highlights and plays it,
- * a moment late like a person, with a few mistakes on purpose. When one to four bars are being practised the first round has one flat note and the others are
- * in tune, so the viewer sees the speed stay and then go up. While the app itself plays the bars first, the player listens. */
+ * a moment late like a person, with a few mistakes on purpose: some notes are flat or sharp, one comes a quarter of a beat early and one as much late. When one to
+ * four bars are being practised the first round has one flat note and one late one and the others are right, so the viewer sees the speed stay and then go up. While the app itself plays the bars first, the player listens. */
 (function(){
   'use strict';
   const RECORDINGS=[['A3',57],['E4',64],['A4',69],['E5',76],['A5',81],['E6',88],['A6',93]];
   const SEMITONES={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
   const midiOf=name=>{const m=/^([A-G])([♯♭]?)(-?\d)$/.exec(name);return m?SEMITONES[m[1]]+(m[2]==='♯'?1:m[2]==='♭'?-1:0)+(Number(m[3])+1)*12:null;};
-  // Which notes go wrong, counted from the first note played: cents off, or silent.
-  const slip=count=>({2:{cents:-52},5:{cents:52},8:{silent:true},11:{cents:-200}}[count%14]||{cents:count%2?4:-4});
+  // Which notes go wrong, counted from the first note played: cents off, silent, or part of a beat early (negative) or late.
+  const slip=count=>({2:{cents:-52},4:{beat:-.25},5:{cents:52},7:{beat:.25},8:{silent:true},11:{cents:-200}}[count%14]||{cents:count%2?4:-4});
+  const PLAIN=180; // milliseconds: at a fast speed a quarter of a beat would be hard to hear
   const practising=()=>document.getElementById('practice-live')&&/^#(practice|lessons)$/.test(location.hash);
   function fewBars(){try{const p=JSON.parse(localStorage.getItem('sv12-prefs')||'{}');return p.to>0&&p.to-p.from<4;}catch{return false;}}
   function ask(){
@@ -25,17 +26,25 @@
     const out=context.createMediaStreamDestination(),speaker=context.createGain(),track=out.stream.getAudioTracks()[0];speaker.gain.value=.35;speaker.connect(context.destination);
     let current=null,voice=null,count=-1,round=1,quietSince=0;const steady=fewBars();
     const quiet=()=>{if(!voice)return;const {gain,source}=voice,now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.08);voice=null;};
-    const timer=setInterval(()=>{
-      if(track.readyState==='ended'){clearInterval(timer);quiet();setTimeout(()=>context.close().catch(()=>{}),200);return;}
-      const card=window.SVAudioEngine?.status().playing?null:document.querySelector('.note-card.current'),id=card?.dataset.note??null;if(id===current)return;
-      // More than a second without a note is the pause before the next round, not a rest in the music.
-      if(current===null&&count>=0&&performance.now()-quietSince>1000){round++;count=-1;}
-      if(id===null)quietSince=performance.now();
-      current=id;quiet();const midi=card&&midiOf(card.querySelector('strong').textContent.trim());if(!midi)return;
-      count++;const {cents=0,silent=false}=steady?{cents:round===1&&count===1?-52:3}:slip(count);if(silent)return;
+    const nameOf=card=>card.querySelector('strong').textContent.trim(),mistake=n=>steady?(round>1?{cents:3}:n===1?{cents:-52}:n===2?{cents:3,beat:.25}:{cents:3}):slip(n);let ahead=-1,waiting=0;
+    const sound=(card,n)=>{
+      quiet();const midi=midiOf(nameOf(card)),{cents=0,silent=false}=mistake(n);if(silent)return;
       const nearest=sounds.reduce((a,b)=>Math.abs(b.midi-midi)<Math.abs(a.midi-midi)?b:a),source=context.createBufferSource(),gain=context.createGain(),now=context.currentTime;
       source.buffer=nearest.buffer;source.playbackRate.value=2**((midi-nearest.midi+cents/100)/12);source.loop=true;source.loopStart=.7;source.loopEnd=2.2;
-      gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.7,now+.03);source.connect(gain);gain.connect(out);gain.connect(speaker);source.start(now,.04);voice={gain,source};
+      /* The bow turns: a moment of almost nothing. */gain.gain.setValueAtTime(0,now+.02);gain.gain.linearRampToValueAtTime(.7,now+.06);source.connect(gain);gain.connect(out);gain.connect(speaker);source.start(now,.04);voice={gain,source};
+    };
+    const timer=setInterval(()=>{
+      if(track.readyState==='ended'){clearInterval(timer);clearTimeout(waiting);quiet();setTimeout(()=>context.close().catch(()=>{}),200);return;}
+      const card=window.SVAudioEngine?.status().playing?null:document.querySelector('.note-card.current'),id=card?.dataset.note??null;if(id===current)return;
+      // More than a second without a note is the pause before the next round, not a rest in the music.
+      if(current===null&&count>=0&&performance.now()-quietSince>1000){round++;count=-1;ahead=-1;}
+      if(id===null)quietSince=performance.now();
+      current=id;clearTimeout(waiting);waiting=0;const beat=60000/(Number(document.querySelector('.transport-bpm strong')?.textContent)||80);
+      if(!card||!midiOf(nameOf(card))){quiet();return;}
+      count++;if(count!==ahead){const {beat:off=0}=mistake(count);if(off>0){const n=count;waiting=setTimeout(()=>sound(card,n),Math.max(PLAIN,off*beat));}else sound(card,count);}
+      // To be early the player has to go before the app does: just before the end of this note, if another follows.
+      const next=card.nextElementSibling,early=next&&midiOf(nameOf(next))?-(mistake(count+1).beat||0):0,length=parseFloat(card.querySelector('small')?.textContent);
+      if(early>0&&length>early)waiting=setTimeout(()=>{ahead=count+1;sound(next,ahead);},length*beat-Math.max(PLAIN,early*beat));
     },20);
     return out.stream;
   }

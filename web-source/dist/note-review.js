@@ -92,26 +92,30 @@
   const count=notes=>Object.fromEntries(STATES.map(state=>[state,notes.filter(n=>n?.state===state).length]));
   function summary(notes,lang){const n=count(notes),heard=n.ok+n.low+n.high+n.other;return heard?copy(lang).heard(n.ok,heard):copy(lang).none;}
   const problems=notes=>notes.filter(n=>PROBLEMS.includes(n?.state));
+  // Everything there is to go through, in the order of the score: wrong in pitch or, by `beat`, off the beat.
+  const trouble=(notes,beat)=>notes.filter(n=>n&&(PROBLEMS.includes(n.state)||beat?.off(n.i)));
   // The next slower speed: three quarters, on a round number, never below what the app offers.
   const slower=bpm=>Math.max(30,Math.min(bpm-1,Math.round(bpm*.75/5)*5));
   const E=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const button=(text,action,kind='secondary',extra='')=>`<button type="button" class="button ${kind} small" data-action="${action}"${extra}>${E(text)}</button>`;
   /* The panel under the staff. `review` = {notes, selected}; `focus` = {bar, last, back} while a few bars are being practised, with the passage and speed to go back to;
-     `replay` = {row, note, pick, kept}, the parts of replay.js, when the sound of the play-along can be heard again; `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
-  function panel({review,focus,bpm,from,to,lang,describe,ready,outcome,replay}){
+     `replay` = {row, note, pick, kept}, the parts of replay.js, when the sound of the play-along can be heard again; `beat` is the view of note-timing.js on the same sound; `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
+  function panel({review,focus,bpm,from,to,lang,describe,ready,outcome,replay,beat}){
     const c=copy(lang),back=focus?button(c.back(focus.back.bpm),'review-back',outcome?.done?'primary':'secondary'):'',ended=outcome?`<h4>${E(outcome.title)}</h4><p>${E(outcome.text)}</p>`:'';
-    if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}${review&&replay?replay.row:''}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div>${review&&replay?`<p class="help-text">${E(replay.kept)}</p>`:''}</section>`;
+    if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}${review&&beat?beat.block:''}${review&&replay?replay.row:''}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div>${review&&replay?`<p class="help-text">${E(replay.kept)}</p>`:''}</section>`;
     if(!review)return focus?`<div class="note-review"><p>${E(ready||c.focus(passage(focus.bar,focus.last,lang),focus.last>focus.bar,bpm))}</p><div class="note-review-actions">${back}</div></div>`:'';
     const n=count(review.notes),chips=STATES.filter(state=>n[state]).map(state=>`<li class="is-${state}"><span aria-hidden="true">${MARKS[state]}</span> ${E(label(state,lang))} <strong>${n[state]}</strong></li>`).join('');
-    return `<section class="note-review" aria-label="${E(c.title)}">${ended}${ended?`<p class="note-review-last">${E(summary(review.notes,lang))}</p>`:`<h4>${E(summary(review.notes,lang))}</h4>`}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul>${replay?.row||''}<div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe,replay})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate+(replay?(lang==='zh'||lang==='ja'?'':' ')+replay.kept:''))}</p></section>`;
+    return `<section class="note-review" aria-label="${E(c.title)}">${ended}${ended?`<p class="note-review-last">${E(summary(review.notes,lang))}</p>`:`<h4>${E(summary(review.notes,lang))}</h4>`}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul>${beat?.block||''}${replay?.row||''}<div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe,replay,beat})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate+(replay?(lang==='zh'||lang==='ja'?'':' ')+replay.kept:''))}</p></section>`;
   }
   const only=(bar,bpm,lang)=>copy(lang).only(bar,bpm);
-  function detail({review,bpm,from,to,lang,describe,replay}){
+  function detail({review,bpm,from,to,lang,describe,replay,beat}){
     const c=copy(lang),note=review.notes.find(n=>n&&n.i===review.selected);
     if(!note)return `<p>${E(replay?.pick||c.pick)}</p>`;
     const about=describe(note),line=measured(note,lang),alone=from===note.bar&&to===note.bar,pace=slower(bpm)<bpm?slower(bpm):0;
+    // A note that was in tune but off the beat does have something to change; one that could not be judged says so first.
+    const timing=beat?.says(note.i)||'',said=[...(note.state==='ok'&&beat?.off(note.i)?[]:[advice(note,{lang,...about})]),...(timing&&(note.state==='ok'||beat.off(note.i))?[timing]:[])].join(lang==='zh'||lang==='ja'?'':' ');
     const next=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
-    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${replay?.note||''}${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
+    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span>${beat?` ${beat.chip(note.i)}`:''}</p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(said)}</p><div class="note-review-actions">${replay?.note||''}${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${trouble(review.notes,beat).length>1?button(c.next,'review-next'):''}</div>`;
   }
-  return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,slower,panel,detail,signs,only,passage};
+  return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,trouble,slower,panel,detail,signs,only,passage};
 });

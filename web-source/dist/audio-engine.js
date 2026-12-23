@@ -384,8 +384,9 @@
       node.onaudioprocess=event=>take.add(event.inputBuffer.getChannelData(0),ctx.currentTime);source.connect(node);node.connect(ctx.destination);
       return run.recorder=recorder;
     }
-    // Plays part of a take, in seconds after the start of the music. It takes the place of the demonstration, so stop() ends it too.
-    async function playTake(take,{from=0,to=TAKE_SECONDS,onPosition,onEnd}={}){
+    // Plays part of a take, in seconds after the start of the music, with a click at each of `clicks` ({at, first}) on the same clock. It takes the place of the
+    // demonstration, so stop() ends it too.
+    async function playTake(take,{from=0,to=TAKE_SECONDS,clicks=[],onPosition,onEnd}={}){
       stopSequence();const generation=playGeneration,ctx=await playbackReady();if(generation!==playGeneration||disposed)return {started:false,cancelled:true};
       assertVolume();const samples=take.read(from,to);if(!samples)return {started:false,empty:true};
       const buffer=ctx.createBuffer(1,samples.length,take.rate),source=ctx.createBufferSource(),gain=ctx.createGain(),start=ctx.currentTime+.04,duration=samples.length/take.rate,edge=Math.min(.015,duration/4),level=take.gain();
@@ -393,7 +394,9 @@
       gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(level,start+edge);gain.gain.setValueAtTime(level,start+duration-edge);gain.gain.linearRampToValueAtTime(0,start+duration);
       source.connect(gain);gain.connect(graph.output);const voice={osc:source,nodes:[source,gain],category:'score'},run={timer:null,voice:'own-take',settings:{onEnd}};voices.add(voice);sequence=run;
       source.onended=()=>{voice.nodes.forEach(disconnect);voices.delete(voice);};source.start(start);
-      run.timer=interval(()=>{if(sequence!==run)return;const at=audibleContextTime(ctx,env.performance?.now?.())-start;if(at>=duration){stopSequence();onEnd?.();}else if(at>=0)onPosition?.(from+at);},25);
+      // Clicks are ordered a moment ahead, not all at once: a long take has hundreds. One that is already past is left out.
+      let next=0;const click=()=>{for(;next<clicks.length;next++){const due=start+clicks[next].at-from;if(due>=start+duration||due>ctx.currentTime+.4)break;if(due>=Math.max(start,ctx.currentTime))tone(clicks[next].first?1400:900,due,.04,'score',.07);}};click();
+      run.timer=interval(()=>{if(sequence!==run)return;try{click();}catch{next=clicks.length;}const at=audibleContextTime(ctx,env.performance?.now?.())-start;if(at>=duration){stopSequence();onEnd?.();}else if(at>=0)onPosition?.(from+at);},25);
       return {started:true,duration,source:'own-take'};
     }
     function stopTuner(){tunerGeneration++;if(tuner){tuner.alive=false;tuner.recorder?.finish();try{tuner.monitor?.stop();}catch{}stopTracks(tuner.stream);tuner=null;playbackSession();}}

@@ -90,7 +90,7 @@ function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F5:2',meter='4/4',pickup=0,count
     rangeModel:()=>{const r=model.selectBars(score,context.prefs.from,context.prefs.to);return {score,range:r,plan:model.plan(r,context.prefs.bpm)};},
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),queueMicrotask,maybeBeginnerGuide(){},
     engine:{stop(){calls.push('stop');},stopTuner(){calls.push('stopTuner');tuner=null;},startTuner:async fn=>{tuner=fn;return {};},countIn:(clicks,length,on)=>{counts.push({clicks,length,on});return engineCount();}},
-    SVScoreModel:{...model,observeCoverage:(state,sample,a,b)=>heard.push([a,b])},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,SVNoteReview:{panel:()=>'',problems:()=>[],detail:()=>''},shownPitch:x=>x,scoreSVG:()=>'',noteCards:()=>'',
+    SVScoreModel:{...model,observeCoverage:(state,sample,a,b)=>heard.push([a,b])},SVNoteTiming:{grid:()=>({})},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,SVNoteReview:{panel:()=>'',problems:()=>[],detail:()=>''},shownPitch:x=>x,scoreSVG:()=>'',noteCards:()=>'',
     setInterval:fn=>{timers.set(++timer,fn);return timer;},clearInterval:key=>timers.delete(key)};
   vm.createContext(context);vm.runInContext(code,context);
   return {context,counts,heard,sessions,notices,calls,circles,box,timers,api:context.practice,live:()=>controls.get('#practice-live').textContent,advance:ms=>now+=ms,sing:()=>tuner?.(440,{valid:true,confidence:.99}),failCount:e=>engineCount=()=>Promise.reject(e)};
@@ -120,7 +120,7 @@ test('the count can be switched off; a failed or interrupted count releases the 
 });
 test('the setting is on by default, kept in backups and translated',()=>{
   assert.match(source,/repeat:false,countIn:true,/);assert.match(source,/prefs\.countIn=prefs\.countIn!==false;/);assert.match(source,/data-pref="countIn" \$\{prefs\.countIn\?'checked':''\}>跟奏前先数一小节/);
-  assert.match(read('workspace-backup.js'),/\['alignLoops','repeat','countIn','speedUp'\]/);
+  assert.match(read('workspace-backup.js'),/\['alignLoops','repeat','countIn','speedUp','replayBeat'\]/);
   const box={window:{}};box.globalThis=box;vm.runInNewContext(read('i18n.js'),box);const locale=box.SVLocale||box.window.SVLocale;
   assert.equal(locale.text('先数 7 拍，再从第 1 小节开始。','en','us'),'Counting 7 beats, then start at bar 1.');
   for(const lang of ['en','de'])for(const text of ['跟奏前先数一小节','先数 4 拍，再从第 2 小节开始。'])assert.doesNotMatch(locale.text(text,lang,'de'),/[\u3400-\u9fff]/);

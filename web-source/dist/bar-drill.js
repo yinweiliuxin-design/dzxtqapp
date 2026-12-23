@@ -103,16 +103,16 @@
     return said?.[1]?`<strong class="drill-chip ${said[0]}">${E(said[1])}</strong>`:`<strong class="drill-chip">${speed(state)} BPM ${dots(state,lang)}</strong>`;
   }
   // The parts that change from round to round. The page swaps them one by one, so a screen reader hears only the new sentence.
-  // `first` as in plays(), `turn` the step the round is at: both only matter when the app plays the bars first. `replay` is the button that stops to listen, once there is a round to hear.
+  // `first` as in plays(), `turn` the step the round is at: both only matter when the app plays the bars first. `replay` is the button that stops to listen, once there is a round to hear, and `beat` a sentence on the timing of that round, which does not decide anything.
   function parts(state,view){
     const c=copy(view.lang),n=state.steps.length;
     return {turns:heard(view.first)?`<ol class="drill-turns" aria-label="${E(c.hear.steps)}">${c.hear.turns.map((name,i)=>`<li${TURNS[i]===view.turn?' aria-current="step"':''}>${E(name)}</li>`).join('')}</ol>`:'',now:`${E(c.now(speed(state)))} ${dots(state,view.lang)}`,
-      steps:`<div class="drill-steps" role="img" aria-label="${E(c.steps(state.at+1,n,speed(state)))}">${state.steps.map((bpm,i)=>`<span class="${i<state.at?'is-done':i===state.at?'is-now':''}"><i style="height:${n===1?100:Math.round(30+70*i/(n-1))}%"></i><b>${bpm}</b></span>`).join('')}</div>`,says:E(says(state,view)),replay:view.replay||''};
+      steps:`<div class="drill-steps" role="img" aria-label="${E(c.steps(state.at+1,n,speed(state)))}">${state.steps.map((bpm,i)=>`<span class="${i<state.at?'is-done':i===state.at?'is-now':''}"><i style="height:${n===1?100:Math.round(30+70*i/(n-1))}%"></i><b>${bpm}</b></span>`).join('')}</div>`,says:E(says(state,view)),beat:E(view.beat||''),replay:view.replay||''};
   }
   const heard=first=>first==='every'||first==='miss';
   function panel(state,view){
     const c=copy(view.lang),p=parts(state,view);
-    return `<section class="note-review bar-drill" aria-label="${E(c.title)}"><span class="eyebrow">${E(c.title)}</span><h4 data-drill="now">${p.now}</h4><div data-drill="turns">${p.turns}</div><p data-drill="says" role="status">${p.says}</p><div data-drill="replay">${p.replay}</div><div data-drill="steps">${p.steps}</div><p class="help-text">${E(heard(view.first)?c.hear.mic:c.mic)}</p></section>`;
+    return `<section class="note-review bar-drill" aria-label="${E(c.title)}"><span class="eyebrow">${E(c.title)}</span><h4 data-drill="now">${p.now}</h4><div data-drill="turns">${p.turns}</div><p data-drill="says" role="status">${p.says}</p><p data-drill="beat" role="status">${p.beat}</p><div data-drill="replay">${p.replay}</div><div data-drill="steps">${p.steps}</div><p class="help-text">${E(heard(view.first)?c.hear.mic:c.mic)}</p></section>`;
   }
   // Before the first round: what will happen. Afterwards: how far it got.
   const ready=(state,goal,lang,first='off')=>{const c=copy(lang),p=called(state,lang);return c.ready(p,speed(state),state.limited?state.steps.at(-1):goal)+(heard(first)?(lang==='zh'||lang==='ja'?'':' ')+c.hear.ready[first](p):'');};

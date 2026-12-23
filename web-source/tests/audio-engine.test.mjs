@@ -310,3 +310,10 @@ test('a take is played like a demonstration: it says where it is, ends by itself
   await h.engine.playTake(take,settings);ctx.emitState('interrupted');assert.equal(ended,2);assert.ok(h.last.error);assert.equal(h.engine.status().playing,false);ctx.emitState('running');
   assert.equal((await h.engine.playTake(take,{...settings,from:50,to:51})).empty,true);h.engine.setEffects({volume:0});await assert.rejects(h.engine.playTake(take,settings),{code:'OUTPUT_MUTED'});await h.engine.dispose();
 });
+test('clicks go with a take, on its clock, a few at a time, and end with it',async()=>{
+  const h=listening();await h.engine.unlock({gesture:true});h.engine.setEffects({volume:.75});const ctx=h.contexts[0],take=audio.createTake(8000);for(let i=0;i<8;i++)take.add(new Float32Array(4000).fill(.02),(i+1)*.5);take.mark(1);take.close();
+  const ticks=()=>ctx.nodes.filter(n=>n.kind==='oscillator'&&n.started).map(n=>[n.startAt,n.frequency.value]),clicks=[{at:1.1,first:true},{at:1.6,first:false},{at:2.4,first:false}],settings={from:1,to:2,clicks};
+  const base=ctx.currentTime+.04;await h.engine.playTake(take,settings);assert.equal(ticks().length,1,'only what is due soon');h.advance(.3);h.tick();assert.equal(ticks().length,2);h.advance(.9);h.tick();assert.equal(ticks().length,2,'none after the end');assert.equal(h.engine.status().playing,false);
+  assert.deepEqual(ticks().map(t=>[+(t[0]-base).toFixed(3),t[1]]),[[.1,1400],[.6,900]]);
+  await h.engine.playTake(take,settings);h.engine.stop();h.advance(.3);h.tick();assert.equal(ticks().length,3,'stop() ends the clicks as well');await h.engine.dispose();
+});

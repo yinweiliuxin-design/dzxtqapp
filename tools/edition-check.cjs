@@ -152,6 +152,12 @@ server.listen(0,'127.0.0.1',async()=>{
     p.off('request',listen);ok(!sent.length,'有上传 '+sent.join());for(const [file,rule] of [['permissions',/临时留在内存里，供你和示范对比着听.*不存成文件，也不上传/],['privacy',/最近一遍的声音只临时留在内存里供你回听/]])ok(rule.test(await p.evaluate(async f=>(await fetch('legal/'+f+'.html')).text(),file)),file+' 没有写明');
     await p.click('[data-action="review-clear"]');await wait(300);ok(await p.locator('[data-action="hear"]').count()===0,'清除以后还在');return {says};
   });
+  await step('拍子准不准：早了、晚了都标出来；只在本机比较，没有上传；权限说明、隐私政策和麦克风提示都写明',async()=>{
+    const sent=[],listen=r=>{if(r.method()!=='GET')sent.push(r.method()+' '+r.url());};const was=await p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs')).song),tune=async id=>{await go(p,'library');await p.locator(`#main [data-action="choose-song"][data-id="${id}"]`).first().click();await wait(900);};await tune('S001');p.on('request',listen);await p.evaluate(require('./bow-player.cjs'),{4:-.25,7:.25});await p.click('.transport [data-action="mic-practice"]');await p.locator('.note-card.current[data-note="9"]').waitFor({timeout:30000});await p.click('.transport [data-action="stop"]');await p.locator('#note-review-beat').waitFor({timeout:8000});await p.evaluate(()=>window.__microphone());
+    const sum=(await p.locator('.beat-review h5').innerText()).trim(),marks=await p.evaluate(()=>['early','late'].map(s=>document.querySelectorAll('.staff-mark.is-'+s).length).join());ok(/个音里，2 个没在拍子上/.test(sum)&&marks==='1,1','结果 '+sum+' '+marks);await p.locator('.beat-review').scrollIntoViewIfNeeded();await wait(400);await shot(p,'on-the-beat');p.off('request',listen);ok(!sent.length,'有上传 '+sent.join());
+    for(const [file,rule] of [['legal/permissions.html',/和拍子比较.*不存成文件，也不上传/],['legal/privacy.html',/供你回听，并在本机和拍子比较/],['edition.js',/看拍子准不准，不保存/]])ok(rule.test(await p.evaluate(async f=>(await fetch(f)).text(),file)),file+' 没有写明');
+    await p.click('[data-action="review-clear"]');await tune(was);return {sum};
+  });
   await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
     const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};
     await pick(2);await pick(3);const some=await prefs(p);ok(some.from===2&&some.to===3&&some.bpm<before.bpm,'选段 '+[some.from,some.to,some.bpm]);ok((await text('.score-range')).includes('第 2–3 小节'),'谱面上方 '+await text('.score-range'));

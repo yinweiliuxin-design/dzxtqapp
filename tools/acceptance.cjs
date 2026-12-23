@@ -216,6 +216,20 @@ function launchPreview(){
     await go('library');await click('[data-action="choose-song"][data-id="S003"]');await wait(800);ok(!(await p.locator('#daily-step').innerText()).trim()&&(await stored()).at==='S003,1,0,80','别的曲子不该显示练习单，速度也要回到平时 '+(await stored()).at);
     return {card,item:[item.song,item.from,item.to,item.minutes],spent,five};
   });
+  await step('拍子准不准：早了、晚了的音标出箭头，画出和谱面差多少；只有一个长音时不乱说；回放可以带拍子声，也能关掉',async()=>{
+    const marks=()=>p.evaluate(()=>['early','late'].map(s=>document.querySelectorAll('.staff-mark.is-'+s).length).join()),text=async s=>(await p.locator(s).innerText()).replace(/\s+/g,' ').trim(),until=n=>p.locator(`.note-card.current[data-note="${n}"]`).waitFor({timeout:30000}),was=await p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs')).song),tune=async id=>{await go('library');await click(`[data-action="choose-song"][data-id="${id}"]`);await wait(900);};await tune('S001');
+    await click('#main [data-action="mic-practice"]');await until(4);await click('#main [data-action="stop"]');await p.locator('.beat-review').waitFor({timeout:8000});const none=await text('.beat-review');ok(/没有判断拍子/.test(none)&&await marks()==='0,0','一直是一个长音 '+none+' '+await marks());
+    // 再拉会从停下的地方接着来，先回到开头。
+    await click('[data-action="replay-practice"]');await wait(300);await click('#main [data-action="stop"]');await wait(300);await p.evaluate(require('./bow-player.cjs'),{4:-.25,7:.25});await click('#main [data-action="mic-practice"]');await until(9);await click('#main [data-action="stop"]');await p.locator('#note-review-beat').waitFor({timeout:8000});await p.evaluate(()=>window.__microphone());
+    const sum=await text('.beat-review h5'),told=Number(/^(\d+) 个音里，2 个没在拍子上$/.exec(sum)?.[1]);ok(told>=6&&await marks()==='1,1','结果 '+sum+' '+await marks());
+    const seen=await p.evaluate(()=>{const x=e=>e.getBoundingClientRect(),row=s=>[...document.querySelectorAll('.beat-line '+s+' b')].map(e=>x(e).left),arrow=x(document.querySelector('.staff-mark.is-early')),note=x(document.querySelector('.staff-note[data-note="4"]')),grid=[...document.querySelectorAll('.beat-grid i')].map(e=>x(e).left+x(e).width/2),beat=grid[1]-grid[0];return {arrow:Math.abs(arrow.left+arrow.width/2-note.left-note.width/2)<14,early:+((row('.beat-score')[0]-row('.beat-mine')[0])/beat).toFixed(2),bar:document.querySelector('.beat-bar').textContent,card:document.querySelector('.note-card[data-note="7"]').textContent,wide:document.documentElement.scrollWidth-innerWidth};});
+    ok(seen.arrow&&seen.early>.12&&seen.early<.4&&seen.bar==='第 2 小节'&&/晚了/.test(seen.card)&&seen.wide<=0,'画出来的位置 '+JSON.stringify(seen));const first=await text('#note-review-detail');ok(/^F♯5 第 2 小节 ✓ 拉准了 ← 早了 .*早了大约.*拍。前一个音要拉满一整拍再换。/.test(first),'说明 '+first);
+    await p.evaluate(()=>{const v=document.querySelector('[data-audio-volume]');if(v){v.value=0;v.dispatchEvent(new Event('input',{bubbles:true}));}});await click('[data-action="review-next"]');const second=await text('#note-review-detail');ok(/^D5 第 3 小节 ✓ 拉准了 → 晚了/.test(second)&&/第 3 小节/.test(await text('#note-review-beat')),'下一处 '+second);await p.evaluate(()=>{const v=document.querySelector('[data-audio-volume]');if(v){v.value=75;v.dispatchEvent(new Event('input',{bubbles:true}));}});
+    await p.evaluate(()=>{window.__clicks=[];const make=BaseAudioContext.prototype.createOscillator;BaseAudioContext.prototype.createOscillator=function(){const o=make.call(this),start=o.start;o.start=function(t){if([900,1400].includes(o.frequency.value))window.__clicks.push([t,o.frequency.value]);return start.call(this,t);};return o;};});
+    const beat=60/Number(await p.locator('.transport-bpm strong').innerText()),clicks=()=>p.evaluate(()=>window.__clicks.splice(0));await click('.replay [data-id="mine"]');await wait(beat*4500);await click('.replay [data-id="mine"]');const on=await clicks();ok(on.length>=4&&on.slice(1).every((c,i)=>Math.abs(c[0]-on[i][0]-beat)<.002)&&on.filter(c=>c[1]===1400).length>=1,'拍子声 '+JSON.stringify(on));
+    await p.locator('[data-pref="replayBeat"]').click();await click('.replay [data-id="mine"]');await wait(900);const offNow=await clicks(),kept=await p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs')).replayBeat);ok(!offNow.length&&kept===false&&await p.locator('.replay [data-id="mine"]').getAttribute('aria-pressed')==='true','关掉以后 '+offNow.length+' '+kept);
+    await click('.replay [data-id="mine"]');await p.locator('[data-pref="replayBeat"]').click();await click('[data-action="review-clear"]');ok(await marks()==='0,0','清除以后箭头还在');await tune(was);return {none,sum,seen,first,second,clicks:on.length};
+  });
 
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
@@ -446,7 +460,7 @@ function launchPreview(){
     const confirm=q.locator('[data-action="backup-restore"]').first();if(await confirm.count()){await confirm.click();await wait(4000);}
     await q.waitForLoadState('load');await wait(1500);const m=await q.evaluate(async()=>{const s=window.SVMediaStore;for(const k of ['list','listMedia','all','getAll'])if(typeof s?.[k]==='function'){const r=await s[k]();return r.length;}return 'api:'+Object.keys(s||{}).join(',');});
     const n=await q.evaluate(()=>document.querySelector('#notice')?.textContent||''),log=await q.evaluate(()=>JSON.parse(localStorage.getItem('smartvio-practice-log-v1')||'{}').tunes?.length);await c2.close();
-    ok(log===2,'难点本没有跟着恢复 '+log);ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m,practiceLog:log};
+    ok(log===3,'难点本没有跟着恢复 '+log);ok(m===exported,'恢复后媒体数 '+m+'，导出时 '+exported+' '+n);return {exported,restored:m,practiceLog:log};
   });
 
   await step('账号：切回访客',async()=>{

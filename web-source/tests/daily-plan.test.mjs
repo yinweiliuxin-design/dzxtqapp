@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),plain=value=>JSON.parse(JSON.stringify(value));
-const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','workspace-state.js'])vm.runInContext(read('dist/'+file),box);
+const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js','workspace-state.js'])vm.runInContext(read('dist/'+file),box);
 const {SVScoreModel:model,SVPracticeLog:log,SVDailyPlan:daily}=box;
 const NOW=new Date(2026,11,23,18,0),ago=(days,hour=9)=>new Date(2026,11,23-days,hour).toISOString(),F='F#5l',G='G5h';
 const tune=(song,bars,extra={})=>({id:song+'/4/4/0',song,meter:'4/4',semitone:0,tune:'abc',title:song,name:x=>x,at:ago(0),bars,seconds:()=>24,...extra});
