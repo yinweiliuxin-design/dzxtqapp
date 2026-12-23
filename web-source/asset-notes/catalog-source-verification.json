@@ -119,9 +119,10 @@
         "track": 1,
         "trackName": "\\new",
         "ppq": 384,
-        "startTick": 3072,
+        "startTick": 3456,
         "endTick": 15360,
         "leadPaddingBeats": 0,
+        "tailPaddingBeats": 1,
         "transposeSemitones": 0
       }
     },
@@ -262,15 +263,15 @@
         "scoreUrl": "https://www.mutopiaproject.org/ftp/FosterSC/hardtimes/hardtimes-a4.pdf"
       },
       "verification": {
-        "method": "Verified monophonic source MIDI part; eight bars aligned to source beat grid; piano/accompaniment omitted",
-        "sourceFile": "sources/mutopia-371-midi-files/hardtimes-1.mid",
-        "sourceHash": "266e356df98fc913d60e98685c4c7ab4cc6936abb882ea8390c8ad8e8fbe0f6e",
+        "method": "Voice part of the main score, refrain only: one-beat pickup and eight bars. Pitches and lengths read from the LilyPond source and matched note by note to this MIDI track; piano, lyrics and fermatas omitted",
+        "sourceFile": "sources/mutopia-371-midi-files/hardtimes.mid",
+        "sourceHash": "67c2ea4288e133ceec672df3016b62c7497d12e53af9dcf7fe8d5e6e022080d2",
         "midiUrl": "https://www.mutopiaproject.org/ftp/FosterSC/hardtimes/hardtimes-mids.zip",
         "track": 1,
         "trackName": "",
         "ppq": 384,
-        "startTick": 0,
-        "endTick": 12288,
+        "startTick": 18432,
+        "endTick": 30720,
         "leadPaddingBeats": 0,
         "transposeSemitones": 0
       }
@@ -1108,7 +1109,7 @@
         "edition": "Sheet Music from Rev. Charles Lewis Hutchins, Carols Old and Carols New (Boston: Parish Choir, 1916), Carol #415 · Mutopia-2007/01/10-905",
         "license": "Public Domain — concrete Mutopia edition",
         "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
-        "attribution": "null; typeset by James Kilfiger; Mutopia-2007/01/10-905",
+        "attribution": "Anonymous; typeset by James Kilfiger; Mutopia-2007/01/10-905",
         "scoreUrl": "https://www.mutopiaproject.org/ftp/Anonymous/GoodKingWenceslas/GoodKingWenceslas-a4.pdf"
       },
       "verification": {
@@ -1772,8 +1773,8 @@
         "track": 1,
         "trackName": "mel",
         "ppq": 384,
-        "startTick": 1152,
-        "endTick": 10368,
+        "startTick": 1344,
+        "endTick": 10560,
         "leadPaddingBeats": 0,
         "transposeSemitones": 0
       }
@@ -2207,17 +2208,17 @@
       "id": "S058",
       "key": "mutopia-198",
       "titles": {
-        "zh": "他早早降生了（文艺复兴圣诞歌）",
+        "zh": "他生逢良辰（文艺复兴情歌）",
         "en": "Il est de bonne heure né",
-        "ja": "早く生まれた子（ルネサンスのノエル）",
-        "de": "Er ist früh geboren (Renaissance-Noël)"
+        "ja": "よき時に生まれた人（ルネサンスの恋歌）",
+        "de": "Er ist zu guter Stunde geboren (Renaissance-Liebeslied)"
       },
       "source": {
         "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=198",
         "edition": "Unknown · Mutopia-2009/08/05-198",
         "license": "Public Domain — concrete Mutopia edition",
         "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
-        "attribution": "null; typeset by Peter Chubb; Mutopia-2009/08/05-198",
+        "attribution": "Anonymous; typeset by Peter Chubb; Mutopia-2009/08/05-198",
         "scoreUrl": "https://www.mutopiaproject.org/ftp/Anonymous/bonne_heure-song/bonne_heure-song-a4.pdf"
       },
       "verification": {

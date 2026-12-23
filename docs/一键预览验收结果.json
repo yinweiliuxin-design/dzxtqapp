@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T03:23:10.562Z",
-  "passed": 37,
-  "total": 37,
+  "at": "2026-12-23T04:46:53.753Z",
+  "passed": 38,
+  "total": 38,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -44,12 +44,22 @@
       }
     },
     {
+      "name": "练习：播放时谱面和音名自动跟随",
+      "pass": true,
+      "detail": {
+        "lastNote": 23,
+        "staffVisible": "100%",
+        "cardVisible": "100%",
+        "contrast": 7.1
+      }
+    },
+    {
       "name": "练习：示范聆听出声",
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.019
+        "advanced": 1.26,
+        "peakRms": 0.0174
       }
     },
     {
@@ -63,7 +73,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.611747,
+        "t": 1.612052,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -75,8 +85,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0226
+        "advanced": 1.01,
+        "peakRms": 0.0214
       }
     },
     {
@@ -129,8 +139,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.015
+        "advanced": 1.01,
+        "peakRms": 0.0155
       }
     },
     {
@@ -138,7 +148,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0287,
+        "peakRms": 0.028,
         "export": "download"
       }
     },
@@ -184,8 +194,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.26,
-        "peakRms": 0.0263
+        "advanced": 1.27,
+        "peakRms": 0.0262
       }
     },
     {
@@ -235,7 +245,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/a329bf68-cf07-4d03-8a67-d65fb8e29d74",
+          "url": "/api/community/videos/bb3d9c96-464b-4b76-a218-7038a544f60d",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -281,8 +291,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-032233.zip",
-        "bytes": 335206,
+        "file": "Silvio-workspace-20261223-044615.zip",
+        "bytes": 335586,
         "media": 3
       }
     },
@@ -340,7 +350,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.12",
+    "release": "V29.13",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

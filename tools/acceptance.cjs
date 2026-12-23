@@ -94,6 +94,27 @@ function launchPreview(){
     return {search:'卡农→S006',beginner,favorites:fav};
   });
 
+  await step('练习：播放时谱面和音名自动跟随',async()=>{
+    // 《第24号随想曲》的十六分音符很密，几秒就会走出第一屏。谱面框和音名条要跟着走，页面本身不动。它是 2/4 拍，后面的步骤从下一步选的 4/4 拍曲目开始。
+    await click('[data-action="choose-song"][data-id="S012"]');await wait(1000);
+    await click('#main [data-action="play"]');const before=await p.evaluate(()=>scrollY),seen={samples:0,staff:0,card:0,contrast:99};
+    for(let i=0;i<40;i++){
+      const s=await p.evaluate(()=>{
+        const card=document.querySelector('.note-card.current'),strip=document.querySelector('.note-strip'),staff=document.querySelector('.score-scroll'),head=staff.querySelector('.staff-note.current');if(!card||!head)return null;
+        const inside=(el,box)=>{const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;};
+        const light=color=>{const [r,g,b]=color.match(/[\d.]+/g).slice(0,3).map(v=>v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+        const style=getComputedStyle(card),[x,y]=[light(style.color),light(style.backgroundColor)].sort((a,b)=>b-a);
+        return {staff:inside(head,staff),card:inside(card,strip),contrast:(x+.05)/(y+.05),moved:[staff.scrollLeft,strip.scrollLeft],note:Number(card.dataset.note)};
+      });
+      if(s){seen.samples++;seen.staff+=s.staff;seen.card+=s.card;seen.contrast=Math.min(seen.contrast,s.contrast);seen.note=s.note;seen.scrolled=Math.max(seen.scrolled||0,s.moved[1]);}
+      await wait(150);
+    }
+    const after=await p.evaluate(()=>scrollY);await click('#main [data-action="stop"]');await go('library');
+    const share=k=>seen[k]/seen.samples;ok(seen.samples>20&&seen.note>12,'没有播放到第一屏之外 '+JSON.stringify(seen));
+    // 换行时平滑滚动约 0.2 秒，这期间的取样允许不在框内。
+    ok(share('staff')>=.85&&share('card')>=.85&&seen.scrolled>0,'正在播放的音不在可见范围 '+JSON.stringify(seen));ok(before===after,'页面被带着滚动');ok(seen.contrast>=4.5,'高亮音名对比度 '+seen.contrast.toFixed(2));
+    return {lastNote:seen.note,staffVisible:Math.round(100*share('staff'))+'%',cardVisible:Math.round(100*share('card'))+'%',contrast:+seen.contrast.toFixed(1)};
+  });
   await step('练习：示范聆听出声',async()=>{
     await click('[data-action="choose-song"][data-id="S004"]');await wait(1200);
     ok((await p.textContent('#page-title')).includes('练习'),'未进入练习页');

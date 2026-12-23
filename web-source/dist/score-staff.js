@@ -1,5 +1,5 @@
 'use strict';
-/* The practice staff: writes score ticks as note values (dots, ties, triplets, beams, rests) and draws them as SVG. Pure: no DOM, device or network. */
+/* The practice staff: writes score ticks as note values (dots, ties, triplets, beams, rests) and draws them as SVG; also works out where to scroll while a tune plays. Pure: no DOM, device or network. */
 (function(root,factory){
   const api=factory(root.SVScoreModel);
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -236,5 +236,14 @@
     });
     return `<svg class="score-svg" viewBox="0 0 ${WIDTH} ${num(top+Math.max(112,below+8))}" role="img" aria-label="${label}">${shapes}</svg>`;
   }
-  return {notate,layout,svg};
+  /* Where a box scrolls to keep the note being played in view, or null when it can stay. `box` holds its edges, visible width, scroll offsets and their
+     limits; `note` and `row` are rectangles on screen; `from` is where a scroll still under way will end. The note stays in the left part of the box and
+     its row near the top, so the player sees what comes next. */
+  function follow(box,note,row,from={left:box.scrollLeft,top:box.scrollTop}){
+    const within=(value,max)=>Math.round(Math.max(0,Math.min(max,value))),x=note.left-box.left+box.scrollLeft,seen=x-from.left;
+    const left=seen<box.width*.05||seen+note.width>box.width*.62?within(x-box.width*.25,box.maxLeft):from.left;
+    const down=row?row.top-box.top+box.scrollTop-from.top:0,top=down<0||down>20?within(from.top+down-6,box.maxTop):from.top;
+    return Math.abs(left-from.left)<2&&Math.abs(top-from.top)<2?null:{left,top};
+  }
+  return {notate,layout,svg,follow};
 });

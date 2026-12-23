@@ -97,7 +97,7 @@ test('all 68 tunes: every sound is printed at its exact length, bars are full an
 test('four excerpts now have their bar lines where the source scores have them',()=>{
   const bars=id=>written(song(id),song(id).practice.meter,song(id).practice.pickup).split(' | ');
   assert.equal(bars('S039').length,8);assert.equal(bars('S039')[0],'Bb4/4. A4/16 Bb4/16 D5/4.. C5/16');assert.equal(bars('S039')[3],'D5/4 C#5/8. A4/16 C5/8. Bb4/16 A4/16t C5/16t D5/16t Eb5/16t C5/16t A4/16t');
-  assert.deepEqual([song('S044').practice.meter,song('S044').practice.pickup,bars('S044')[0]],['4/4',1,'Eb5/8 Eb5/8']);
+  assert.deepEqual([song('S044').practice.meter,song('S044').practice.pickup,bars('S044')[0]],['4/4',1,'G4/8 Ab4/8']);
   assert.deepEqual(bars('S052').slice(0,3),['R/4 R/4 G4/8 G4/8','Bb4/4. G4/8 G4/4','Bb4/4 R/4 G4/8 Bb4/8']);assert.equal(tuneScore(song('S052')).totalTicks,8*3*960);
   assert.deepEqual([song('S058').practice.meter,song('S058').practice.pickup,bars('S058')[0]],['2/2',2,'A4/4 A4/4']);
 });
@@ -119,6 +119,28 @@ test('A–B practice fades the other bars, and both pages load and cache the sta
   assert.deepEqual([...svg.matchAll(/data-note="(\d)"( opacity)?/g)].map(m=>Boolean(m[2])),[true,false,true]);assert.match(svg,/^<svg class="score-svg" viewBox="0 0 920 \d+(\.\d+)?" role="img" aria-label="三小节">/);
   for(const page of ['dist/index.html','dist/client.html']){const html=read(page);assert.ok(html.indexOf('score-staff.js')>html.indexOf('score-model.js')&&html.indexOf('score-staff.js')<html.indexOf('client.js?'),page);}
   assert.match(read('dist/sw.js'),/['"][^'"]*score-staff\.js/);assert.match(read('dist/client.js'),/SVScoreStaff\.svg\(score/);
+});
+
+test('while a tune plays, every note of all 68 tunes stays in view on a phone, with what comes next beside it',()=>{
+  const scale=560/920,height=160; // the staff is 560 px wide on a phone, in a box that shows 254 px (320 px screen) or 316 px (390 px screen)
+  for(const width of [254,316])for(const s of songs){
+    const score=tuneScore(s),svg=staff.svg(score),tops=[...svg.matchAll(/<g transform="translate\(0 ([\d.]+)\)">/g)].map(m=>m[1]*scale),place=new Map();
+    staff.layout(score).forEach((row,r)=>{for(const b of row)for(const x of b.symbols)for(const g of [...x.small,x,...x.tail])if(!place.has(g.source))place.set(g.source,{x:g.x*scale-6,row:r});});
+    const box={left:0,top:0,width,scrollLeft:0,scrollTop:0,maxLeft:560-width,maxTop:Math.max(0,/viewBox="0 0 920 ([\d.]+)"/.exec(svg)[1]*scale-height)};let moves=0;
+    for(const n of score.events){
+      const {x,row}=place.get(n.sourceIndex),goal=staff.follow(box,{left:x-box.scrollLeft,width:12},{top:tops[row]-box.scrollTop});
+      if(goal){box.scrollLeft=goal.left;box.scrollTop=goal.top;moves++;}
+      const left=x-box.scrollLeft,top=tops[row]-box.scrollTop,where=`${s.id} note ${n.sourceIndex}, ${width} px`;
+      assert.ok(left>=0&&left+12<=width,where+' is beside the box');assert.ok(top>=0&&top+48*scale<=height,where+' is above or below the box');
+      assert.ok(left+12<=width*.62+1||box.scrollLeft>=box.maxLeft-2,where+' has nothing after it in view');assert.ok(top<=20||box.scrollTop===Math.round(box.maxTop),where+' hides the next row');
+    }
+    assert.ok(moves<=5*tops.length,`${s.id} scrolls ${moves} times`); // in steps, not with every note
+  }
+  // A box with room for everything stays still, and a scroll still under way counts as done.
+  const box={left:20,top:100,width:600,scrollLeft:0,scrollTop:0,maxLeft:0,maxTop:0};assert.equal(staff.follow(box,{left:590,width:20},{top:180}),null);
+  assert.equal(staff.follow({...box,maxTop:80},{left:60,width:20},{top:113}),null,'the first row does not jump when the tune starts');
+  const strip={left:0,top:0,width:300,scrollLeft:0,scrollTop:0,maxLeft:900,maxTop:0};
+  assert.deepEqual({...staff.follow(strip,{left:200,width:44})},{left:125,top:0});assert.equal(staff.follow(strip,{left:250,width:44},undefined,{left:125,top:0}),null);
 });
 
 test('the note cards under the staff spell a note as the staff does',()=>{
