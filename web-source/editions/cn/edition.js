@@ -160,7 +160,13 @@
   }
   function accountPanel(appMode){
     if(account.status==='idle'&&consentState()==='accepted'&&appMode!=='offline')loadAccount();
-    return `<section class="panel sve-account" data-sve-account data-sve-mode="${E(appMode||'')}" aria-labelledby="sve-account-title"><div class="panel-header"><h3 id="sve-account-title">账号与数据</h3></div><div data-sve-account-body>${accountBody(appMode)}</div></section>`;
+    return `<section class="panel sve-account" data-sve-account data-sve-mode="${E(appMode||'')}" aria-labelledby="sve-account-title"><div class="panel-header"><h3 id="sve-account-title" tabindex="-1">账号与数据</h3></div><div data-sve-account-body>${accountBody(appMode)}</div></section>`;
+  }
+  // "管理账号" on the account card at the top of the settings page leads here.
+  function manageAccount(){
+    const title=document.querySelector('#sve-account-title');if(!title)return false;
+    if(account.status==='error')loadAccount(); // the page was opened without a network
+    title.closest('.sve-account').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});title.focus({preventScroll:true});return true;
   }
   function paintAccount(){document.querySelectorAll('[data-sve-account]').forEach(el=>{const body=el.querySelector('[data-sve-account-body]');if(body)body.innerHTML=accountBody(el.dataset.sveMode);});}
   function loadAccount(){
@@ -234,7 +240,7 @@
     locale:Object.freeze({...config.locale}),
     library:config.library,
     features:Object.freeze({...config.features}),
-    consent,aboutPanel,legalHref,accountCopy,
+    consent,aboutPanel,legalHref,accountCopy,manageAccount,
     /* '' in a browser; 'android', 'ios' or 'wechat' inside an app shell. */
     shell
   });

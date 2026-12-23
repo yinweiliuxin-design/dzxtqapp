@@ -23,6 +23,7 @@
 
 /* Account and data panel */
 .sve-account .sve-filings{margin-bottom:10px}
+#sve-account-title:focus-visible{outline:2px solid var(--am-focus,#2e5a8c);outline-offset:4px;border-radius:4px}
 .sve-account-warning{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--red-soft,#fde7e9);color:var(--ink,#1e2733);font-size:14px;line-height:1.5}
 .sve-account-message{margin-top:6px}
 .sve-danger{color:var(--red,#d70015)}

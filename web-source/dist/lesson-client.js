@@ -91,6 +91,10 @@
     const bottom=Math.max(82,...pitches.map(pitch=>pitch.y+(pitch.y<50?31:0)))+shift;
     const height=bottom+49,width=Math.max(count===4?320:500,slots.length*74+65),staffBottom=66+shift;
     let markup='<svg viewBox="0 0 '+width+' '+height+'" role="group" aria-label="'+E(text(lang,'staff'))+'"><g class="sl-staff-lines">'+[66,58,50,42,34].map(y=>'<path d="M20 '+(y+shift)+'H'+(width-16)+'"/>').join('')+'</g><text x="18" y="'+(69+shift)+'" font-size="47" class="sl-clef">𝄞</text>';
+    // There is no key signature and no bar line here: every sharp is written out, and a natural sign only cancels the last
+    // sharp on the same line or space. Earlier pages count too, so no page starts with a doubtful note.
+    const sharps=new Set(),signOf=event=>{const {y,sharp}=staffPitch(event.midi),cancels=!sharp&&sharps.delete(y);if(sharp)sharps.add(y);return sharp?'♯':cancels?'♮':'';};
+    lesson.events.slice(0,from).forEach(signOf);
     slots.forEach((event,i)=>{
       const x=75+i*74,beats=(event.end-event.start)*bpm/60,shape=durationShape(beats),beatsLabel=text(lang,'beats',{n:Number(beats.toFixed(2))});
       if(event.rest){const y=50+shift;let restShape=shape.kind==='whole'?'<rect x="'+(x-8)+'" y="'+(y-8)+'" width="16" height="5"/>':shape.kind==='half'?'<rect x="'+(x-8)+'" y="'+(y-5)+'" width="16" height="5"/>':shape.flags?'<circle cx="'+(x-5)+'" cy="'+(y-7)+'" r="3.5"/><path d="M'+(x-5)+' '+(y-5)+'q6 6 10-4l-8 27" fill="none" stroke="currentColor" stroke-width="2.5"/>':'<path d="m'+(x-3)+' '+(y-16)+' 9 9-8 8 7 8q-13-5-10 6l-5-6q3-7 10-4l-8-8 7-8Z"/>';markup+='<g class="sl-score-rest" role="img" data-rest-start="'+event.start+'" aria-label="'+E(text(lang,'rests')+' '+beatsLabel)+'">'+restShape+'<text x="'+x+'" y="'+(bottom+17)+'" class="sl-score-name">'+E(text(lang,'rests'))+'</text><text x="'+x+'" y="'+(bottom+32)+'" class="sl-score-beats">'+E(beatsLabel)+'</text></g>';return;}
@@ -98,8 +102,8 @@
       // Each note repeats its piece of the staff on top of the highlight, so the note being played still shows its line.
       markup+='<g role="button" tabindex="0" data-lesson-note="'+E(event.id)+'" data-midi="'+event.midi+'" data-note-y="'+pitch.y+'" data-duration-kind="'+shape.kind+'" aria-label="'+E(text(lang,'noteLabel',{n:noteName(event.midi)+' · '+beatsLabel}))+'"'+(active?' aria-current="true"':'')+'><rect x="'+(x-31)+'" y="4" width="65" height="'+(height-8)+'" rx="12" class="sl-note-hit"/><path d="'+[34,42,50,58,66].map(line=>'M'+(x-31)+' '+(line+shift)+'h65').join('')+'" class="sl-staff-lines"/><text x="'+x+'" y="17" class="sl-score-finger">'+E(event.finger??'')+'</text>';
       markup+=ledgerYs(pitch.y).map(line=>'<path d="M'+(x-12)+' '+(line+shift)+'h24" class="sl-ledger"/>').join('');
-      // Explicit accidentals make every excerpt unambiguous without assuming a key signature.
-      markup+='<text x="'+(x-23)+'" y="'+(y+6)+'" class="sl-score-accidental">'+(pitch.sharp?'♯':'♮')+'</text>';
+      const sign=signOf(event);
+      if(sign)markup+='<text x="'+(x-23)+'" y="'+(y+6)+'" class="sl-score-accidental">'+sign+'</text>';
       markup+=shape.kind==='custom'?'<path d="M'+(x-7)+' '+y+'l7-5 7 5-7 5Z" class="sl-score-custom"/>':'<ellipse cx="'+x+'" cy="'+y+'" rx="'+(shape.kind==='whole'?8:7)+'" ry="4.8" transform="rotate(-15 '+x+' '+y+')" class="sl-score-head'+(shape.hollow?' is-hollow':'')+'"/>';
       if(shape.stem)markup+='<path d="M'+stemX+' '+y+'V'+stemEnd+'" class="sl-score-stem"/>';
       for(let flag=0;flag<shape.flags;flag++){const flagY=stemEnd+(up?flag*7:-flag*7);markup+='<path d="M'+stemX+' '+flagY+(up?'q14 7 6 20q5-9-6-13':'q-14-7-6-20q-5 9 6 13')+'" class="sl-score-flag"/>';}
