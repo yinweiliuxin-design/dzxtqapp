@@ -85,6 +85,13 @@ test('the practice staff draws its lines and bar lines in the staff colour, one 
   assert.match(body('.score-svg :is(.staff-line,.staff-bar)','style.css'),/vector-effect:non-scaling-stroke/);
 });
 
+// V29.16: the note-by-note result. Triangles, ticks and crosses stand on the paper; labels stand on their own tint; the panel itself is the page colour.
+test('every verdict colour can be read on the staff, on its label and in both themes',()=>{
+  const css=read('style.css'),pairs=[...css.matchAll(/\.is-(ok|low,\.is-high|other|unclear) \{\n  --verdict:var\(--([\w-]+)\);\n  --verdict-soft:var\(--([\w-]+)\)\n\}/g)].map(m=>[m[2],m[3]]);
+  assert.equal(pairs.length,4);
+  for(const [name,block] of Object.entries(themes))for(const [ink,tint] of pairs)for(const on of [tint,'paper'])assert.ok(ratio(token(block,ink),token(block,on))>=4.5,`${name} ${ink} on ${on}: ${ratio(token(block,ink),token(block,on)).toFixed(2)}`);
+});
+
 test('the lesson staff follows the theme and keeps its lines on the highlighted note',()=>{
   const load=file=>{const module={exports:{}};vm.runInNewContext(read(file),{module,URL,Date});return module.exports;};
   const lesson=load('lesson-data.js').lessons[4],html=load('lesson-client.js').scoreMarkup(lesson,0,'zh',4);

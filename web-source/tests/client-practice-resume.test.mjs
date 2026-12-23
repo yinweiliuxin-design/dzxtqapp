@@ -59,3 +59,30 @@ test('a hand on one box holds only that box for four seconds; pressing play foll
   s.touch(null);s.touch(s.boxes[0]);s.touch(s.boxes[1]);await h.api.finishPractice();h.context.prefs.song='S002';await h.api.startPractice('synth');s.moves.length=0;s.play(2);assert.deepEqual(s.moves.map(m=>m[0]),['staff','cards']);
   assert.match(source,/for\(const type of \['pointerdown','touchmove','wheel','keydown'\]\)document\.addEventListener\(type,holdFollowing,\{passive:true,capture:true\}\);/);
 });
+// V29.16: the note-by-note result belongs to one tune, passage and speed.
+function reviewHarness(){
+  const h=harness(),notes=[{i:0,bar:1,pitch:'A4',state:'ok',share:.9,cents:2,hz:440},{i:1,bar:2,pitch:'B4',state:'low',share:.1,cents:-50,hz:480},{i:2,bar:2,pitch:'C5',state:'unclear',reason:'quiet',share:null,cents:null,hz:null}];
+  Object.assign(h.context,{shownPitch:name=>name,scoreSVG:()=>'staff',noteCards:()=>'cards',persist(){},render(){h.renders=(h.renders||0)+1;}});h.context.prefs.lang='zh';
+  Object.assign(h.context.SVScoreModel,{coverageResult:()=>({validInputFraction:h.heard??.9,score:50,pitchCoverage:.5,notes:h.notes||notes}),midi:()=>71});
+  vm.runInContext(fs.readFileSync(new URL('../dist/note-review.js',import.meta.url),'utf8'),h.context);
+  vm.runInContext('(function(){'+actual.replace('globalThis.practice={','globalThis.practice={currentReview,currentFocus,practisePassage,focusOn(bar,back){prefs.barFocus={song:prefs.song,meter:prefs.meter,bar,back};},')+'})()',h.context);h.api=h.context.practice;return h;
+}
+test('a play-along leaves a result for that passage and speed only, and the next one clears it',async()=>{
+  const h=reviewHarness();await h.api.startPractice('synth');h.advance(6000);await h.api.finishPractice();assert.equal(h.api.currentReview(),null,'listening is not judged');
+  await h.api.startPractice('microphone');h.advance(6000);await h.api.finishPractice();
+  assert.equal(h.api.currentReview().selected,1,'the first note to work on is opened');assert.match(h.controls.get('#note-review').innerHTML,/听清了 2 个音，拉准 1 个/);assert.match(h.controls.get('#practice-live').textContent,/^本段音高覆盖 50%/);
+  for(const [key,value] of [['bpm',90],['to',1],['song','S002'],['semitone',2],['a4',442],['meter','3/4']]){const before=h.context.prefs[key];h.context.prefs[key]=value;assert.equal(h.api.currentReview(),null,key);h.context.prefs[key]=before;}
+  assert.ok(h.api.currentReview());await h.api.startPractice('microphone');assert.equal(h.api.currentReview(),null);assert.equal(h.controls.get('#note-review').innerHTML,'');
+});
+test('a short but clear start is marked without a score; nothing heard gives no marks',async()=>{
+  const h=reviewHarness();h.heard=.1;await h.api.startPractice('microphone');h.advance(2000);await h.api.finishPractice();
+  assert.equal(h.sessions.at(-1).score,null);assert.match(h.controls.get('#practice-live').textContent,/只听清了一小段/);assert.ok(h.api.currentReview());
+  const silent=reviewHarness();silent.heard=0;silent.notes=[{i:0,state:'unclear',share:null},null];await silent.api.startPractice('microphone');silent.advance(6000);await silent.api.finishPractice();
+  assert.equal(silent.api.currentReview(),null);assert.match(silent.controls.get('#practice-live').textContent,/未取得足够可靠/);
+});
+test('practising one bar starts at its beginning and remembers the way back until the passage changes',async()=>{
+  const h=reviewHarness();let focused=0;h.controls.set('.transport [data-action="mic-practice"]',{focus(){focused++;},scrollIntoView(){}});h.api.focusOn(2,{from:1,to:0,bpm:60});await h.api.practisePassage({from:2,to:2,bpm:45});
+  assert.deepEqual([h.context.prefs.from,h.context.prefs.to,h.context.prefs.bpm,h.renders],[2,2,45,1]);assert.equal(focused,1,'play-along is the next press');assert.equal(h.workspace.position(h.api.key(),6),0);
+  h.context.prefs=JSON.parse(JSON.stringify(h.context.prefs));assert.equal(h.api.currentFocus().back.bpm,60,'still there after the app was closed');h.context.prefs.to=3;assert.equal(h.api.currentFocus(),null);h.context.prefs.to=2;assert.equal(h.api.currentFocus(),null,'a changed passage is the user’s own choice');
+  for(const back of [undefined,{},{from:1,to:0,bpm:900},{from:'1',to:0,bpm:60}]){h.api.focusOn(2,back);h.context.prefs.from=2;assert.equal(h.api.currentFocus(),null,'damaged settings are ignored');}
+});

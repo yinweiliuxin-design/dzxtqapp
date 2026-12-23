@@ -42,6 +42,15 @@ server.listen(0,'127.0.0.1',async()=>{
   });
   await step('曲库搜索与收藏',async()=>{await go('library');await p.fill('#song-search','卡农');await wait(600);ok(await p.locator('#main [data-action="choose-song"][data-id="S006"]').count(),'搜索失败');await p.fill('#song-search','');await click('[data-action="favorite"][data-id="S001"]');await click('[data-action="category"][data-id="favorites"]');await wait(500);ok((await p.$$eval('#main [data-action="favorite"]',e=>e.map(x=>x.dataset.id))).includes('S001'),'收藏失败');await click('[data-action="category"][data-id="all"]');});
   await step('练习示范出声',async()=>{await click('[data-action="choose-song"][data-id="S004"]');await wait(1000);await click('#main [data-action="play"]');const a=await audio();await click('#main [data-action="stop"]');ok(a.state==='running'&&a.peakRms>0,JSON.stringify(a));return a;});
+  await step('跟奏：不能用麦克风时，先说明再用录音演示，故意拉错的音都标对',async()=>{
+    await click('#main [data-action="mic-practice"]');await p.locator('#svp-violin[open]').waitFor({timeout:4000});await click('[data-violin=no]');await wait(600);const n=await notice();ok(/[\u4e00-\u9fff]/.test(n),'取消后没有提示');
+    await click('#main [data-action="mic-practice"]');await click('[data-violin=yes]');await p.locator('.note-review h4').waitFor({timeout:30000});
+    const states=await p.$$eval('.note-card',e=>e.map(x=>/is-(\w+)/.exec(x.className)?.[1]));
+    // 上一步示范停在哪里，跟奏就从哪里接着开始；故意拉错的是从那里数起的第 3、6、9、12 个音，接着开始的那个音可能只剩一小截。
+    const start=states.findIndex(Boolean),planned={2:'low',5:'high',8:'unclear',11:'other'},bad=states.slice(start).map((s,i)=>[i,s]).filter(([i,s])=>s!==(planned[i]||'ok')&&!(i===0&&start>0&&s==='unclear'));
+    ok(start>=0&&states.length-start>=12&&!bad.length,'逐音结果 '+states);
+    await click('[data-action="review-bar"]');await wait(500);await click('[data-action="review-back"]');await wait(500);return {notice:n.slice(0,30),states:states.join(' ')};
+  });
   await step('伴奏播放',async()=>{await go('performance');await click('[data-perf-track="warm"]');await click('[data-perf-action="play"]');await wait(1500);const m=await p.evaluate(()=>window.__media.filter(x=>!x.paused).map(x=>x.currentTime));await click('[data-perf-action="pause"]');ok(m.some(t=>t>0.5),'未播放 '+JSON.stringify(m));return {t:m[0]};});
   await step('动作跟练：课程与播放',async()=>{await go('lessons');const n=await p.locator('[data-lesson-select]').count();ok(n===6,'课程 '+n);await click('[data-lesson-select="open-strings"]');await wait(1000);await click('[data-lesson-action="play"]');const a=await audio(1500);ok(a.state==='running'&&a.advanced>0.5,JSON.stringify(a));return {lessons:n,...a};});
   await step('课程云进度',async()=>{await click('[data-lesson-action="cloud-read"]');await wait(1500);await click('[data-lesson-action="cloud-merge"]');await wait(1500);const r=await p.evaluate(async()=>{const x=await fetch('/api/me/lesson-progress');return {status:x.status,body:(await x.text()).slice(0,120)};});ok(r.status===200&&/open-strings/.test(r.body),JSON.stringify(r));return {status:r.status};});

@@ -161,17 +161,21 @@
     for(let i=0;i<hooks;i++){const hx=x+1.5-i*2.6,hy=17+i*9;parts.push(dot(hx-4.5,hy,2.9).replace('staff-dot','staff-rest'),curve(`M${num(hx-4.5)} ${num(hy+2)}q5.4 2.6 9-3.2`,1.7));}
     return parts.join('')+curve(`M${num(x+6)} 15.6L${num(x+6-hooks*2.6-3.8)} ${num(15.6+9*hooks+11)}`,1.7);
   }
-  function svg(score,{pitch,from=1,to=0,label=''}={}){
+  /* Marks under the staff after a play-along: a tick, a triangle pointing down (flat) or up (sharp), a cross (another note), a question mark (not heard). */
+  const MARK={ok:'M-5 0L-1.5 4L5-4.5',low:'M-6-4.5H6L0 5.5Z',high:'M-6 4.5H6L0-5.5Z',other:'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',unclear:'M-3.6-2.6C-3.6-7.6 3.8-7.4 3.6-2.8C3.4.2 0-.2 0 3M0 6.4V6.6'};
+  // `marks` maps a note's sourceIndex to its verdict; `selected` is the one whose detail is shown.
+  function svg(score,{pitch,from=1,to=0,label='',marks=null,selected=null}={}){
     const rows=layout(score,{pitch});let top=0,below=0,shapes='';
     rows.forEach((row,index)=>{
       let high=-22,low=48,out='';const reach=(...ys)=>{for(const y of ys){high=Math.min(high,y);low=Math.max(low,y);}};
       const right=row.at(-1).x+row.at(-1).width-9,flat=row.flatMap(b=>b.symbols);
+      const verdict=source=>marks?.[source]?' is-'+marks[source]:'';
       const fade=number=>number<from||(to>0&&number>to)?' opacity=".28"':'';
       // Small notes stand before the note they lead into.
       const ornaments=(list,number)=>{
         if(!list.length)return '';
         const tip=Math.min(...list.map(g=>g.y))-19,a=list[0].x+4,b=list.at(-1).x+4;reach(tip-2);
-        const heads=list.map(g=>`<g class="staff-note staff-small" data-note="${g.source}"${fade(number)}>${g.ledgerYs.map(y=>line(g.x-7,y,g.x+7,y)).join('')}${g.sign?sign(g.x-13,g.y+4,g.sign,13):''}<ellipse cx="${num(g.x)}" cy="${num(g.y)}" rx="4.4" ry="3.2" transform="rotate(-18 ${num(g.x)} ${num(g.y)})" fill="currentColor" stroke="currentColor"/>${line(g.x+4,g.y,g.x+4,tip,1.2)}</g>`).join('');
+        const heads=list.map(g=>`<g class="staff-note staff-small${verdict(g.source)}" data-note="${g.source}"${fade(number)}>${g.ledgerYs.map(y=>line(g.x-7,y,g.x+7,y)).join('')}${g.sign?sign(g.x-13,g.y+4,g.sign,13):''}<ellipse cx="${num(g.x)}" cy="${num(g.y)}" rx="4.4" ry="3.2" transform="rotate(-18 ${num(g.x)} ${num(g.y)})" fill="currentColor" stroke="currentColor"/>${line(g.x+4,g.y,g.x+4,tip,1.2)}</g>`).join('');
         return heads+(list.length>1?strip(a,tip,b,tip,2.4)+strip(a,tip+4,b,tip+4,2.4):curve(`M${num(a)} ${num(tip)}q8 5 2.5 11M${num(a-4)} ${num(tip+10)}l10-7`,1.2));
       };
       for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="895" y2="${l*12}" class="staff-line"/>`;
@@ -208,7 +212,7 @@
             out+=`<g class="staff-note" data-note="${s.source}"${fade(b.number)}>${restShape(s)}${s.dots?dot(s.x+11,18):''}</g>`;
           }else{
             const {x,y}=s,hollow=s.value<2;reach(y-6,y+6,s.value?s.end:y);if(s.sign)reach(y-12);
-            out+=`<g class="staff-note" data-note="${s.source}"${fade(b.number)}>${s.ledgerYs.map(at=>line(x-10.5,at,x+10.5,at)).join('')}${s.sign?sign(x-(s.ledgerYs.length?23:21),y+5,s.sign):''}`
+            out+=`<g class="staff-note${verdict(s.source)}" data-note="${s.source}"${fade(b.number)}>${s.ledgerYs.map(at=>line(x-10.5,at,x+10.5,at)).join('')}${s.sign?sign(x-(s.ledgerYs.length?23:21),y+5,s.sign):''}`
               +`<ellipse cx="${num(x)}" cy="${num(y)}" rx="7" ry="5" transform="rotate(-18 ${num(x)} ${num(y)})" fill="${hollow?'var(--paper,#fff)':'currentColor'}" stroke="currentColor" stroke-width="1.6"/>`
               +(s.value?line(s.stem,y,s.stem,s.end,1.7):'')
               +Array.from({length:s.flags},(_,i)=>`<path class="staff-flag" d="M${num(s.stem)} ${num(s.end+(s.up?8:-8)*i)}q${flag(s)}" fill="none" stroke="currentColor" stroke-width="2"/>`).join('')
@@ -230,6 +234,13 @@
         const edge=up?Math.min(0,...notes.map(s=>s.end),...notes.map(s=>s.y-6))-5:Math.max(48,...notes.map(s=>s.end),...notes.map(s=>s.y+6))+15;reach(edge-(up?12:0),edge+(up?0:3));
         out+=`<text class="staff-triplet" x="${num(mid)}" y="${num(edge)}" text-anchor="middle" font-size="14" font-style="italic" font-family="Georgia,serif"${fade(a.bar)}>3</text>`;
         if(!beamed){const y=edge-5,hook=up?5:-5;out+=`<g${fade(a.bar)}>${curve(`M${num(x1)} ${num(y+hook)}V${num(y)}H${num(mid-7)}M${num(mid+7)} ${num(y)}H${num(x2)}V${num(y+hook)}`,1.1)}</g>`;}
+      }
+      // The marks stand in one line below everything else in the row, so they never touch beams, ties or a triplet's 3.
+      const judged=marks?flat.filter(s=>!s.rest&&!s.tieIn&&marks[s.source]):[];
+      if(judged.length){
+        const y=low+15,start=high+4;reach(y+8);
+        out=judged.map(s=>`<rect class="staff-pick${s.source===selected?' is-selected':''}" data-pick="${s.source}" x="${num(s.x-12)}" y="${num(start)}" width="24" height="${num(y+11-start)}" rx="7"/>`).join('')+out
+          +judged.map(s=>`<path class="staff-mark is-${marks[s.source]}" d="${MARK[marks[s.source]]}" transform="translate(${num(s.x)} ${num(y)})"/>`).join('');
       }
       top=index?top+Math.max(BETWEEN,below-high+10):Math.max(38,4-high);below=low;
       shapes+=`<g transform="translate(0 ${num(top)})">${out}</g>`;
