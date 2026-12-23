@@ -118,8 +118,7 @@
     }
     return lag;
   }
-  function reviewNotes(state,until=state.lastEnd){
-    const lag=playingLag(state);
+  function reviewNotes(state,until=state.lastEnd,lag=playingLag(state)){
     return state.plan.map((n,i)=>{
       if(!state.eligible[i]||n.end>until+.02)return null;
       const from=n.start+lag+WINDOW/2+SETTLE,to=Math.min(n.end+lag,until)-WINDOW/2,room=to-from,base={i:n.i,bar:n.bar,pitch:n.pitch};
@@ -143,7 +142,8 @@
     const covered=state.covered.reduce((a,b)=>a+b,0),valid=state.valid.reduce((a,b)=>a+b,0);
     const pitchCoverage=state.activeDuration?Math.min(1,covered/state.activeDuration):null;
     const validInputFraction=state.activeDuration?Math.min(1,valid/state.activeDuration):null;
-    return {score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start)),notes:reviewNotes(state)};
+    const lag=playingLag(state);
+    return {lag,score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start)),notes:reviewNotes(state,state.lastEnd,lag)};
   }
   return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,barStart,countIn,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes,judgeable};
 });

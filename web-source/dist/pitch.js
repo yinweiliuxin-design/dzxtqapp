@@ -138,7 +138,7 @@ const SVPitch=(()=>{
         const result=estimatePitch(buf,context.sampleRate);
         cb(result.frequency,{...result,audioTime:context.currentTime,analysisWindowMs:buf.length/context.sampleRate*1000});
       },40);
-      return {context,stop};
+      return {context,source,stop};
     }catch(cause){stop();throw cause;}
   }
   function setGate(v){gate=Math.min(0.05,Math.max(0.001,Number(v)||0.008));return gate;}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),plain=value=>JSON.parse(JSON.stringify(value));
-const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','workspace-state.js'])vm.runInContext(read('dist/'+file),box);
+const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','workspace-state.js'])vm.runInContext(read('dist/'+file),box);
 const {SVScoreModel:model,SVPracticeLog:log,SVDailyPlan:daily}=box;
 const NOW=new Date(2026,11,23,18,0),ago=(days,hour=9)=>new Date(2026,11,23-days,hour).toISOString(),F='F#5l',G='G5h';
 const tune=(song,bars,extra={})=>({id:song+'/4/4/0',song,meter:'4/4',semitone:0,tune:'abc',title:song,name:x=>x,at:ago(0),bars,seconds:()=>24,...extra});
@@ -86,7 +86,7 @@ const from=source.indexOf('  const practicePositionKey='),until=source.indexOf('
 function app(){
   const storage={map:new Map(),getItem(k){return this.map.get(k)??null;},setItem(k,v){this.map.set(k,String(v));},removeItem(k){this.map.delete(k);}},visited=[],notices=[],saved=[];let at=1000;
   const songs=[{id:'A',title:'甲',melody:'A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2 G5:4',practice:{}},{id:'B',title:'乙',melody:'D5:2 E5:2 F#5:4 D5:4 A4:4',practice:{}}],stamp=new Date();
-  const context=vm.createContext({E:String,SVBarDrill:box.SVBarDrill,SVDailyPlan:daily,SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now:()=>stamp.toISOString()}),workspace:box.SVWorkspaces.create({storage:null}),stopWorkspaceAudio:async()=>{},practiceMeter:()=>'4/4',
+  const context=vm.createContext({E:String,SVBarDrill:box.SVBarDrill,SVDailyPlan:daily,SVReplay:box.SVReplay,SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now:()=>stamp.toISOString()}),workspace:box.SVWorkspaces.create({storage:null}),stopWorkspaceAudio:async()=>{},practiceMeter:()=>'4/4',
     run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,capture:null,capturePending:false,saving:false,page:'home',svState:{songs},songAvailable:()=>true,date:String,T:x=>x,
     prefs:{song:'A',bpm:80,meter:'4/4',from:1,to:0,semitone:0,repeat:false,countIn:true,speedUp:true,planMinutes:10,a4:440,lang:'zh'},performance:{now:()=>at},document:{querySelectorAll:()=>[]},window:{scrollTo(){}},location:{hash:'#home'},history:{pushState(a,b,hash){context.location.hash=hash;}},
     $:()=>({style:{},dataset:{},textContent:'',innerHTML:'',focus(){},scrollIntoView(){}}),seconds:String,title:s=>s.title,isPracticePage:()=>context.page==='practice',practicePickup:()=>0,action:async()=>true,notify:x=>notices.push(x),queueMicrotask,setInterval,clearInterval,setTimeout,clearTimeout,maybeBeginnerGuide(){},persist(){saved.push(plain(context.prefs.dailyPlan||null));},render(){},scoreSVG:()=>'',noteCards:()=>'',SVPitch:{freqToNote:()=>null},engine:{stop(){},stopTuner(){}}});

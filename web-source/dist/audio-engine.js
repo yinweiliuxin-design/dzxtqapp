@@ -37,6 +37,34 @@
     const delay=[ctx?.baseLatency,ctx?.outputLatency].reduce((sum,v)=>sum+(Number.isFinite(v)&&v>=0&&v<=2?v:0),0);
     return Math.max(0,current-Math.min(2,delay));
   }
+  /* The sound of one play-along, in memory only. Blocks of samples arrive with the moment each of them ended, on the clock the notes are timed by, so the sound
+   * of one note can be found again. A block that a busy phone lost leaves silence and does not shift what follows. */
+  const TAKE_BLOCK=8192,TAKE_SECONDS=300,TAKE_LEVEL=.04; // samples; longest play-along that is kept; as loud as the violin demonstration
+  function createTake(rate){
+    const blocks=[];let frames=0,base=Infinity,zero=0,open=true;
+    const end=()=>blocks.length?blocks.at(-1).at+blocks.at(-1).data.length:0;
+    return {
+      rate,
+      add(data,endedAt){
+        if(!open||frames/rate>=TAKE_SECONDS)return;
+        const size=data.length,started=()=>endedAt-(frames+size)/rate,lost=Math.floor((started()-base)*rate/size+.15);if(lost>0)frames+=lost*size;
+        base=Math.min(base,started());let sum=0,peak=0;const copy=new Int16Array(size);for(let i=0;i<size;i++){const v=Math.max(-1,Math.min(1,data[i]||0));copy[i]=v*32767;sum+=v*v;peak=Math.max(peak,Math.abs(v));}
+        blocks.push({at:frames,data:copy,level:Math.sqrt(sum/size),peak});frames+=size;
+      },
+      // The music starts at `at`. What was heard more than half a second earlier is not needed.
+      mark(at){zero=at;while(blocks.length&&base+(blocks[0].at+blocks[0].data.length)/rate<at-.5)blocks.shift();},
+      close(){open=false;return blocks.length>0;},
+      // The samples between two moments, in seconds after the mark, or null when nothing was kept of them.
+      read(from,to){
+        const first=Math.round((zero-base+from)*rate),length=Math.min(Math.round((to-from)*rate),end()-first);if(!(length>0))return null;
+        const out=new Float32Array(length);let any=false;
+        for(const {at,data} of blocks){const a=Math.max(first,at),b=Math.min(first+length,at+data.length);for(let i=a;i<b;i++)out[i-first]=data[i-at]/32767;any||=b>a;}
+        return any?out:null;
+      },
+      // How much louder or softer to play it, so that it can be compared with the demonstration.
+      gain(){const levels=blocks.map(b=>b.level).sort((a,b)=>a-b),level=levels[Math.floor(levels.length*.75)]||0;return level?Math.min(8,TAKE_LEVEL/level,.9/blocks.reduce((max,b)=>Math.max(max,b.peak),0)):1;}
+    };
+  }
   function createAudioEngine(options={}){
     const env=options.environment||(typeof globalThis==='object'?globalThis:{});
     const interval=options.setInterval||((fn,ms)=>env.setInterval(fn,ms));
@@ -348,7 +376,27 @@
       }catch(cause){stopTracks(stream);stopTracks(rawStream);disconnect(meterSource);disconnect(meter);disconnect(captureGain);if(destination){try{graph?.output.disconnect(destination);}catch{}disconnect(destination);}if(cause instanceof AudioEngineError)throw cause;lastError=error('CAPTURE_START_FAILED','未开始录音',cause);throw lastError;}
       finally{if(microphoneOpening){microphonePending--;playbackSession();}}
     }
-    function stopTuner(){tunerGeneration++;if(tuner){tuner.alive=false;try{tuner.monitor?.stop();}catch{}stopTracks(tuner.stream);tuner=null;playbackSession();}}
+    // Keeps what the open microphone hears until finish(), which gives the take, or null when there is none. mark() says how many seconds ago the music started.
+    function recordTake(){
+      const run=tuner,ctx=context,source=run?.monitor?.source;if(!source||typeof ctx?.createScriptProcessor!=='function')return null;
+      run.recorder?.finish();const node=ctx.createScriptProcessor(TAKE_BLOCK,1,1),take=createTake(ctx.sampleRate);
+      const recorder={mark(ago=0){take.mark(ctx.currentTime-ago);},finish(){node.onaudioprocess=null;try{source.disconnect(node);}catch{}disconnect(node);if(run.recorder===recorder)run.recorder=null;return take.close()?take:null;}};
+      node.onaudioprocess=event=>take.add(event.inputBuffer.getChannelData(0),ctx.currentTime);source.connect(node);node.connect(ctx.destination);
+      return run.recorder=recorder;
+    }
+    // Plays part of a take, in seconds after the start of the music. It takes the place of the demonstration, so stop() ends it too.
+    async function playTake(take,{from=0,to=TAKE_SECONDS,onPosition,onEnd}={}){
+      stopSequence();const generation=playGeneration,ctx=await playbackReady();if(generation!==playGeneration||disposed)return {started:false,cancelled:true};
+      assertVolume();const samples=take.read(from,to);if(!samples)return {started:false,empty:true};
+      const buffer=ctx.createBuffer(1,samples.length,take.rate),source=ctx.createBufferSource(),gain=ctx.createGain(),start=ctx.currentTime+.04,duration=samples.length/take.rate,edge=Math.min(.015,duration/4),level=take.gain();
+      buffer.getChannelData(0).set(samples);source.buffer=buffer;restoreOutput();
+      gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(level,start+edge);gain.gain.setValueAtTime(level,start+duration-edge);gain.gain.linearRampToValueAtTime(0,start+duration);
+      source.connect(gain);gain.connect(graph.output);const voice={osc:source,nodes:[source,gain],category:'score'},run={timer:null,voice:'own-take',settings:{onEnd}};voices.add(voice);sequence=run;
+      source.onended=()=>{voice.nodes.forEach(disconnect);voices.delete(voice);};source.start(start);
+      run.timer=interval(()=>{if(sequence!==run)return;const at=audibleContextTime(ctx,env.performance?.now?.())-start;if(at>=duration){stopSequence();onEnd?.();}else if(at>=0)onPosition?.(from+at);},25);
+      return {started:true,duration,source:'own-take'};
+    }
+    function stopTuner(){tunerGeneration++;if(tuner){tuner.alive=false;tuner.recorder?.finish();try{tuner.monitor?.stop();}catch{}stopTracks(tuner.stream);tuner=null;playbackSession();}}
     async function startTuner(callback){
       if(typeof callback!=='function')throw error('INVALID_VALUE','调音需要回调函数');
       const pitch=options.pitch||(typeof SVPitch!=='undefined'?SVPitch:env.SVPitch),devices=options.mediaDevices||env.navigator?.mediaDevices;
@@ -376,7 +424,7 @@
     function stop(){referenceGeneration++;stopSequence();stopMetronome();stopChord();stopLoops();stopVoices();if(graph&&context){graph.output.gain.cancelScheduledValues?.(context.currentTime);graph.output.gain.setValueAtTime(0,context.currentTime);}}
     async function dispose(){if(disposed)return;disposed=true;captureGeneration++;resuming?.cancel();stop();sampleCache.clear();stopTuner();await Promise.allSettled([...captures].map(capture=>capture.stop()));if(contextListener)context?.removeEventListener?.('statechange',contextListener);contextListener=null;restoreSession();Object.values(graph||{}).forEach(disconnect);graph=null;if(context)await context.close();context=null;}
     function status(){return {ready:!!context,state:context?.state||'not-started',contextTime:Number.isFinite(context?.currentTime)?context.currentTime:null,preset,effects:{...effects},inputGain,outputGain:Number.isFinite(graph?.output.gain.value)?graph.output.gain.value:null,outputRms:getOutputLevel(),muted:effects.volume===0,activeVoices:voices.size,audioSession:sessionStatus(),playing:!!sequence,demoVoice:sequence?.voice||null,sampleBuffers:sampleCache.size,sampleLoading:sampleLoads.size,metronome:!!metro,chord:!!chordRun,loops:loopNodes.length,captures:captures.size,tuning:!!tuner,source:'browser-synthesis',baseLatency:Number.isFinite(context?.baseLatency)?context.baseLatency:null,outputLatency:Number.isFinite(context?.outputLatency)?context.outputLatency:null,error:lastError?{code:lastError.code,message:lastError.message}:null};}
-    return {ready,unlock,setPreset,setEffects,setInputGain,playStringNote,stringChord,play,stop,reference,metronome,stopMetronome,countIn,chord,stopChord,startCapture,startTuner,stopTuner,playLoops,stopLoops,setLoopLevels,getLevel,getOutputLevel,status,dispose,presets:Object.keys(PRESETS)};
+    return {ready,unlock,setPreset,setEffects,setInputGain,playStringNote,stringChord,play,stop,reference,metronome,stopMetronome,countIn,chord,stopChord,startCapture,startTuner,stopTuner,recordTake,playTake,playLoops,stopLoops,setLoopLevels,getLevel,getOutputLevel,status,dispose,presets:Object.keys(PRESETS)};
   }
-  return {createAudioEngine,AudioEngineError,PRESETS,audibleContextTime};
+  return {createAudioEngine,createTake,AudioEngineError,PRESETS,audibleContextTime};
 });

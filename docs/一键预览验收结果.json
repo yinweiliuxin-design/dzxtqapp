@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T10:41:02.295Z",
-  "passed": 44,
-  "total": 44,
+  "at": "2026-12-23T11:08:54.809Z",
+  "passed": 45,
+  "total": 45,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -58,8 +58,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.26,
-        "peakRms": 0.016
+        "advanced": 1.27,
+        "peakRms": 0.0155
       }
     },
     {
@@ -116,7 +116,7 @@
       "detail": {
         "order": "示范,数拍,你拉,结果,示范,数拍",
         "missed": "数拍,你拉,结果,示范",
-        "loud": 0.017041030125493836
+        "loud": 0.016539439800434184
       }
     },
     {
@@ -130,10 +130,20 @@
       }
     },
     {
+      "name": "听听自己刚才拉的：出结果后可以放示范和刚才拉的，点一个音先后对比；重复练习时也能停下来听；离开就删掉，不保存",
+      "pass": true,
+      "detail": {
+        "hz": 440,
+        "contrast": 7.1,
+        "parts": "示范,我刚才拉的 1",
+        "loud": 0.030203313862436125
+      }
+    },
+    {
       "name": "今天练什么：首页按难点本排出练习单，点“开始”一项接一项，选好段落和速度；做到哪里关掉再开还在",
       "pass": true,
       "detail": {
-        "card": "今天练什么 今天练 10 分钟 每天最多 5 分钟 10 分钟 15 分钟 20 分钟 1 调好四根弦 G、D、A、E 1 分钟 2 《轻轻划船》第 6 小节 上次拉成别的音：D5 4 分钟 3 《欢乐颂》第 1 小节 上次拉成别的音：F♯4 3 分钟 4 《轻轻划船》整首拉一遍 看看接起来稳不稳 2 分钟 开始",
+        "card": "今天练什么 今天练 10 分钟 每天最多 5 分钟 10 分钟 15 分钟 20 分钟 1 调好四根弦 G、D、A、E 1 分钟 2 《轻轻划船》第 6 小节 常拉成别的音：D5 4 分钟 3 《欢乐颂》第 1 小节 上次拉成别的音：F♯4 3 分钟 4 《轻轻划船》整首拉一遍 看看接起来稳不稳 2 分钟 开始",
         "item": [
           "S003",
           6,
@@ -148,7 +158,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.613294,
+        "t": 1.614929,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -160,8 +170,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0207
+        "advanced": 1.01,
+        "peakRms": 0.0206
       }
     },
     {
@@ -171,7 +181,7 @@
         "lessons": 6,
         "state": "running",
         "advanced": 1.52,
-        "peakRms": 0.0207,
+        "peakRms": 0.0209,
         "seek": 1.75
       }
     },
@@ -215,7 +225,7 @@
         "autoStopSeconds": 3.2,
         "state": "running",
         "advanced": 1.02,
-        "peakRms": 0.0148
+        "peakRms": 0.0167
       }
     },
     {
@@ -223,7 +233,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0307,
+        "peakRms": 0.0317,
         "export": "download"
       }
     },
@@ -259,8 +269,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0374
+        "advanced": 1.01,
+        "peakRms": 0.0373
       }
     },
     {
@@ -270,7 +280,7 @@
         "bpm": "85",
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0306
+        "peakRms": 0.0313
       }
     },
     {
@@ -292,7 +302,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181954,
+        "webmBytes": 181968,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -320,7 +330,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/b642f183-61cf-46fa-a316-0c71905cadf8",
+          "url": "/api/community/videos/2f7bc7e9-f539-45f3-845a-935d42b0cec1",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -366,8 +376,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-104017.zip",
-        "bytes": 343557,
+        "file": "Silvio-workspace-20261223-110812.zip",
+        "bytes": 341823,
         "media": 3
       }
     },
@@ -437,7 +447,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.22",
+    "release": "V29.23",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

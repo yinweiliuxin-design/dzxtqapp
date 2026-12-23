@@ -1495,6 +1495,33 @@ button.note-card {
   padding-top:14px;
   border-top:1px solid var(--line)
 }
+/* Listening again: the demonstration and the player's own sound. */
+.replay {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:14px
+}
+.replay-button {
+  gap:8px
+}
+.replay-button svg {
+  width:16px;
+  height:16px;
+  fill:currentColor;
+  flex:none
+}
+.replay-button .is-stop,.replay-button[aria-pressed=true] .is-play {
+  display:none
+}
+.replay-button[aria-pressed=true] .is-stop {
+  display:inline
+}
+.button.replay-button[aria-pressed=true] {
+  background:var(--am-solid);
+  border-color:var(--am-solid);
+  color:#fff
+}
 .note-review-title {
   display:flex;
   flex-wrap:wrap;

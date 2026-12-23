@@ -97,21 +97,21 @@
   const E=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const button=(text,action,kind='secondary',extra='')=>`<button type="button" class="button ${kind} small" data-action="${action}"${extra}>${E(text)}</button>`;
   /* The panel under the staff. `review` = {notes, selected}; `focus` = {bar, last, back} while a few bars are being practised, with the passage and speed to go back to;
-     `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
-  function panel({review,focus,bpm,from,to,lang,describe,ready,outcome}){
+     `replay` = {row, note, pick, kept}, the parts of replay.js, when the sound of the play-along can be heard again; `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
+  function panel({review,focus,bpm,from,to,lang,describe,ready,outcome,replay}){
     const c=copy(lang),back=focus?button(c.back(focus.back.bpm),'review-back',outcome?.done?'primary':'secondary'):'',ended=outcome?`<h4>${E(outcome.title)}</h4><p>${E(outcome.text)}</p>`:'';
-    if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div></section>`;
+    if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}${review&&replay?replay.row:''}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div>${review&&replay?`<p class="help-text">${E(replay.kept)}</p>`:''}</section>`;
     if(!review)return focus?`<div class="note-review"><p>${E(ready||c.focus(passage(focus.bar,focus.last,lang),focus.last>focus.bar,bpm))}</p><div class="note-review-actions">${back}</div></div>`:'';
     const n=count(review.notes),chips=STATES.filter(state=>n[state]).map(state=>`<li class="is-${state}"><span aria-hidden="true">${MARKS[state]}</span> ${E(label(state,lang))} <strong>${n[state]}</strong></li>`).join('');
-    return `<section class="note-review" aria-label="${E(c.title)}">${ended}${ended?`<p class="note-review-last">${E(summary(review.notes,lang))}</p>`:`<h4>${E(summary(review.notes,lang))}</h4>`}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul><div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate)}</p></section>`;
+    return `<section class="note-review" aria-label="${E(c.title)}">${ended}${ended?`<p class="note-review-last">${E(summary(review.notes,lang))}</p>`:`<h4>${E(summary(review.notes,lang))}</h4>`}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul>${replay?.row||''}<div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe,replay})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate+(replay?(lang==='zh'||lang==='ja'?'':' ')+replay.kept:''))}</p></section>`;
   }
   const only=(bar,bpm,lang)=>copy(lang).only(bar,bpm);
-  function detail({review,bpm,from,to,lang,describe}){
+  function detail({review,bpm,from,to,lang,describe,replay}){
     const c=copy(lang),note=review.notes.find(n=>n&&n.i===review.selected);
-    if(!note)return `<p>${E(c.pick)}</p>`;
+    if(!note)return `<p>${E(replay?.pick||c.pick)}</p>`;
     const about=describe(note),line=measured(note,lang),alone=from===note.bar&&to===note.bar,pace=slower(bpm)<bpm?slower(bpm):0;
     const next=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
-    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
+    return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${replay?.note||''}${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
   }
   return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,slower,panel,detail,signs,only,passage};
 });
