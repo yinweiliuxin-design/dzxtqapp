@@ -24,7 +24,7 @@
       finger:(string,finger)=>`按第一把位，是 ${string} 弦 ${finger} 指。`,move:low=>low?'手指往琴马方向挪一点。':'手指往琴头方向退一点。',
       open:(string,low)=>`如果拉的是 ${string} 弦空弦，先用调音器把弦调准；如果是按弦，手指往${low?'琴马方向挪':'琴头方向退'}一点。`,
       only:(n,bpm)=>`只练第 ${n} 小节`+(bpm?` · 放慢到 ${bpm} BPM`:''),slower:bpm=>`再放慢到 ${bpm} BPM`,next:'下一处',clear:'清除标记',nudge:{low:n=>`${n} 偏低，`,high:n=>`${n} 偏高，`,open:low=>`空弦先调音，按弦的话手指往${low?'琴马方向挪':'琴头方向退'}一点。`,other:(heard,n)=>`${n} 拉成了别的音，听到的是 ${heard}。`},
-      focus:(n,bpm)=>`现在只练第 ${n} 小节，速度 ${bpm} BPM。点“跟奏练习”再来一遍。`,back:bpm=>`回到原来的段落 · ${bpm} BPM`,title:'逐音结果',list:'各类音的数量',estimate:'麦克风估算，仅供练习参考。'
+      bars:(a,b)=>`第 ${a}${b} 小节`,focus:(name,many,bpm)=>`现在只练${name}，速度 ${bpm} BPM。点“跟奏练习”再来一遍。`,back:bpm=>`回到原来的段落 · ${bpm} BPM`,title:'逐音结果',list:'各类音的数量',estimate:'麦克风估算，仅供练习参考。'
     },
     en:{
       heard:(ok,all)=>all===ok?`${all===1?'The one note':`All ${all} notes`} heard clearly ${all===1?'was':'were'} in tune`:`${all} ${all===1?'note':'notes'} heard clearly, ${ok} in tune`,none:'No note was heard clearly this time',pick:'Tap a note on the staff or its name to see what to change.',bar:n=>`Bar ${n}`,
@@ -35,7 +35,7 @@
       finger:(string,finger)=>`In first position: finger ${finger} on the ${string} string.`,move:low=>low?'Move the finger slightly towards the bridge.':'Move the finger slightly back towards the scroll.',
       open:(string,low)=>`If this was the open ${string} string, tune the string first. If it was fingered, move the finger slightly ${low?'towards the bridge':'back towards the scroll'}.`,
       only:(n,bpm)=>`Practise bar ${n} only`+(bpm?` · slow to ${bpm} BPM`:''),slower:bpm=>`Slow down to ${bpm} BPM`,next:'Next one',clear:'Clear marks',nudge:{low:n=>`${n} was flat. `,high:n=>`${n} was sharp. `,open:low=>`Tune the string if it was open; if not, move the finger slightly ${low?'towards the bridge':'back towards the scroll'}.`,other:(heard,n)=>`${heard} was heard instead of ${n}.`},
-      focus:(n,bpm)=>`Now practising bar ${n} only at ${bpm} BPM. Tap “Microphone play-along” to try again.`,back:bpm=>`Back to the whole passage · ${bpm} BPM`,title:'Note by note',list:'Notes by result',estimate:'Estimated by microphone; for practice only.'
+      bars:(a,b)=>`${b?'bars':'bar'} ${a}${b}`,focus:(name,many,bpm)=>`Now practising ${name} only at ${bpm} BPM. Tap “Microphone play-along” to try again.`,back:bpm=>`Back to the whole passage · ${bpm} BPM`,title:'Note by note',list:'Notes by result',estimate:'Estimated by microphone; for practice only.'
     },
     ja:{
       heard:(ok,all)=>all===ok?`はっきり聞き取れた ${all} 音はすべて合っていました`:`はっきり聞き取れた ${all} 音のうち ${ok} 音が合っていました`,none:'今回ははっきり聞き取れた音がありません',pick:'譜面の音か音名をタップすると、直し方が分かります。',bar:n=>`${n}小節目`,
@@ -46,7 +46,7 @@
       finger:(string,finger)=>`第1ポジションでは ${string} 線の ${finger} の指です。`,move:low=>low?'指を少し駒のほうへ動かしましょう。':'指を少し渦巻きのほうへ戻しましょう。',
       open:(string,low)=>`${string} 線の開放弦なら、先に調弦しましょう。押さえた音なら、指を少し${low?'駒のほうへ動かし':'渦巻きのほうへ戻し'}ましょう。`,
       only:(n,bpm)=>`${n}小節目だけ練習`+(bpm?` · ${bpm} BPM に落とす`:''),slower:bpm=>`さらに ${bpm} BPM に落とす`,next:'次の音',clear:'印を消す',nudge:{low:n=>`${n} が低めでした。`,high:n=>`${n} が高めでした。`,open:low=>`開放弦なら調弦を、押さえた音なら指を少し${low?'駒のほうへ動かし':'渦巻きのほうへ戻し'}ましょう。`,other:(heard,n)=>`${n} ではなく ${heard} が聞こえました。`},
-      focus:(n,bpm)=>`いまは${n}小節目だけを ${bpm} BPM で練習します。「マイクで合わせて弾く」をタップしてもう一度。`,back:bpm=>`元の範囲に戻る · ${bpm} BPM`,title:'音ごとの結果',list:'結果ごとの音の数',estimate:'マイクによる推定です。練習の参考にしてください。'
+      bars:(a,b)=>`${a}${b}小節目`,focus:(name,many,bpm)=>`いまは${name}だけを ${bpm} BPM で練習します。「マイクで合わせて弾く」をタップしてもう一度。`,back:bpm=>`元の範囲に戻る · ${bpm} BPM`,title:'音ごとの結果',list:'結果ごとの音の数',estimate:'マイクによる推定です。練習の参考にしてください。'
     },
     de:{
       heard:(ok,all)=>all===ok?`${all===1?'Der eine klar gehörte Ton war':`Alle ${all} klar gehörten Töne waren`} sauber`:`${all} ${all===1?'Ton':'Töne'} klar gehört, ${ok} sauber`,none:'Diesmal wurde kein Ton klar gehört',pick:'Tippe auf eine Note oder ihren Namen, um zu sehen, was zu ändern ist.',bar:n=>`Takt ${n}`,
@@ -57,7 +57,7 @@
       finger:(string,finger)=>`In der ersten Lage: ${finger}. Finger auf der ${string}-Saite.`,move:low=>low?'Den Finger etwas in Richtung Steg schieben.':'Den Finger etwas in Richtung Schnecke zurücknehmen.',
       open:(string,low)=>`War es die leere ${string}-Saite, stimme zuerst die Saite. War die Note gegriffen, den Finger etwas in Richtung ${low?'Steg schieben':'Schnecke zurücknehmen'}.`,
       only:(n,bpm)=>`Nur Takt ${n} üben`+(bpm?` · langsamer, ${bpm} BPM`:''),slower:bpm=>`Noch langsamer: ${bpm} BPM`,next:'Nächste Stelle',clear:'Markierungen löschen',nudge:{low:n=>`${n} war zu tief. `,high:n=>`${n} war zu hoch. `,open:low=>`War die Saite leer, stimme sie; sonst den Finger etwas in Richtung ${low?'Steg schieben':'Schnecke zurücknehmen'}.`,other:(heard,n)=>`Gehört wurde ${heard} statt ${n}.`},
-      focus:(n,bpm)=>`Du übst jetzt nur Takt ${n} mit ${bpm} BPM. Tippe auf „Mit Mikrofon mitspielen“ und versuche es noch einmal.`,back:bpm=>`Zurück zum ganzen Abschnitt · ${bpm} BPM`,title:'Ton für Ton',list:'Töne nach Ergebnis',estimate:'Mit dem Mikrofon geschätzt; nur zum Üben.'
+      bars:(a,b)=>`${b?'Takte':'Takt'} ${a}${b}`,focus:(name,many,bpm)=>`Du übst jetzt nur ${many?'die ':''}${name} mit ${bpm} BPM. Tippe auf „Mit Mikrofon mitspielen“ und versuche es noch einmal.`,back:bpm=>`Zurück zum ganzen Abschnitt · ${bpm} BPM`,title:'Ton für Ton',list:'Töne nach Ergebnis',estimate:'Mit dem Mikrofon geschätzt; nur zum Üben.'
     }
   };
   const copy=lang=>COPY[lang]||COPY.en,label=(state,lang)=>(LABELS[lang]||LABELS.en)[state];
@@ -77,6 +77,8 @@
     if(Math.abs(note.cents)>=75&&heard!==name)return c.near(signs(heard),signs(name))+(place?.finger?' '+c.finger(place.string,place.finger):'');
     return place?.finger===0?c.open(place.string,low):(place?c.finger(place.string,place.finger)+(lang==='zh'||lang==='ja'?'':' '):'')+c.move(low);
   }
+  // What a passage is called: 第 2 小节, 第 2–3 小节; `title` when the name starts a sentence.
+  function passage(from,to,lang,{title=false}={}){const name=copy(lang).bars(from,to>from?(lang==='ja'?'〜':'–')+to:'');return title?name[0].toUpperCase()+name.slice(1):name;}
   // One short sentence for a player who is about to play the bar again.
   function nudge(note,{lang,name,heard,midi}){
     const c=copy(lang),n=signs(name);
@@ -94,12 +96,12 @@
   const slower=bpm=>Math.max(30,Math.min(bpm-1,Math.round(bpm*.75/5)*5));
   const E=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const button=(text,action,kind='secondary',extra='')=>`<button type="button" class="button ${kind} small" data-action="${action}"${extra}>${E(text)}</button>`;
-  /* The panel under the staff. `review` = {notes, selected}; `focus` = {bar,bpm} while one bar is being practised, with the speed to go back to;
-     `describe(note)` gives {name, heard, midi}. When the bar repeats by itself, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
+  /* The panel under the staff. `review` = {notes, selected}; `focus` = {bar, last, back} while a few bars are being practised, with the passage and speed to go back to;
+     `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
   function panel({review,focus,bpm,from,to,lang,describe,ready,outcome}){
     const c=copy(lang),back=focus?button(c.back(focus.back.bpm),'review-back',outcome?.done?'primary':'secondary'):'',ended=outcome?`<h4>${E(outcome.title)}</h4><p>${E(outcome.text)}</p>`:'';
     if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div></section>`;
-    if(!review)return focus?`<div class="note-review"><p>${E(ready||c.focus(focus.bar,bpm))}</p><div class="note-review-actions">${back}</div></div>`:'';
+    if(!review)return focus?`<div class="note-review"><p>${E(ready||c.focus(passage(focus.bar,focus.last,lang),focus.last>focus.bar,bpm))}</p><div class="note-review-actions">${back}</div></div>`:'';
     const n=count(review.notes),chips=STATES.filter(state=>n[state]).map(state=>`<li class="is-${state}"><span aria-hidden="true">${MARKS[state]}</span> ${E(label(state,lang))} <strong>${n[state]}</strong></li>`).join('');
     return `<section class="note-review" aria-label="${E(c.title)}">${ended}${ended?`<p class="note-review-last">${E(summary(review.notes,lang))}</p>`:`<h4>${E(summary(review.notes,lang))}</h4>`}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul><div class="note-review-detail" id="note-review-detail" role="status">${detail({review,bpm,from,to,lang,describe})}</div><div class="note-review-actions">${back}${button(c.clear,'review-clear','ghost')}</div><p class="help-text">${E(c.estimate)}</p></section>`;
   }
@@ -111,5 +113,5 @@
     const next=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
     return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span></p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(advice(note,{lang,...about}))}</p><div class="note-review-actions">${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${problems(review.notes).length>1?button(c.next,'review-next'):''}</div>`;
   }
-  return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,slower,panel,detail,signs,only};
+  return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,slower,panel,detail,signs,only,passage};
 });

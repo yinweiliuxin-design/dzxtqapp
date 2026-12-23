@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'),plain=value=>JSON.parse(JSON.stringify(value));
-const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js'])vm.runInContext(read('dist/'+file),box);
+const source=read('dist/client.js'),box=vm.createContext({});for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js'])vm.runInContext(read('dist/'+file),box);
 const {SVScoreModel:model,SVPracticeLog:log}=box;
 function memory(start={}){const map=new Map(Object.entries(start));return {map,full:false,getItem:k=>map.has(k)?map.get(k):null,setItem(k,v){if(this.full)throw Error('quota');map.set(k,String(v));},removeItem:k=>map.delete(k)};}
 let clock=0;const now=()=>new Date(Date.UTC(2026,11,23)+(clock++)*6e4).toISOString();
@@ -65,19 +65,19 @@ test('the practice page names the bar, shows the marks in words and offers that 
   const fine=view({1:['']});assert.match(words(fine),/《小星星》最近都拉准了/);assert.doesNotMatch(fine,/<button/);assert.equal(view({}),'');
 });
 test('one bar alone shows only itself; a fresh result folds the log; a long tune shows what needs work',()=>{
-  assert.match(words(view(drawn,{focus:2})),/^第 2 小节最近几次 ▼ ▼ ✓ ▼ ▼ 常偏低：F♯5/);assert.equal(view(drawn,{focus:2}).match(/<li>/g).length,1);assert.equal(view(drawn,{focus:9}),'');assert.doesNotMatch(view(drawn,{focus:2}),/<button/);
+  assert.match(words(view(drawn,{focus:{bar:2,last:2}})),/^第 2 小节最近几次 ▼ ▼ ✓ ▼ ▼ 常偏低：F♯5/);assert.equal(view(drawn,{focus:{bar:2,last:2}}).match(/<li>/g).length,1);assert.equal(view(drawn,{focus:{bar:9,last:9}}),'');assert.doesNotMatch(view(drawn,{focus:{bar:2,last:2}}),/<button/);
   assert.match(view(drawn,{brief:true}),/^<details class="practice-log">/);assert.match(words(view(drawn,{brief:true})),/^难点本 先练第 2 小节/);assert.doesNotMatch(view(drawn,{brief:true}),/<button/);
   const long=Object.fromEntries(Array.from({length:16},(_,i)=>[i+1,i%3===1?[F,F]:['','','']])),html=view(long),[before,after]=html.split('<details>');
   assert.deepEqual([...before.matchAll(/第 (\d+) 小节<\/span>/g)].map(m=>Number(m[1])),[2,5,8,11]);assert.match(after,/看全部 16 小节/);assert.equal(after.match(/<li>/g).length,16);
 });
 test('the top of the page names the bar as well, except while one bar is being practised',()=>{
-  const hint=(bars,focus=null)=>log.hint({lang:'zh',bars,focus});assert.match(words(hint(drawn)),/^先练第 2 小节 ↓$/);assert.match(hint(drawn),/data-action="log-show"/);assert.equal(hint(drawn,2),'');assert.equal(hint({1:['']}),'');assert.equal(hint({}),'');
-  assert.match(source,/<span id="log-hint">\$\{logHint\(\)\}<\/span>/);assert.match(source,/top\.innerHTML=logHint\(\)/);
+  const hint=(bars,focus=null)=>log.hint({lang:'zh',bars,focus});assert.match(words(hint(drawn)),/^先练第 2 小节 ↓$/);assert.match(hint(drawn),/data-action="log-show"/);assert.equal(hint(drawn,{bar:2,last:2}),'');assert.equal(hint({1:['']}),'');assert.equal(hint({}),'');
+  assert.match(source,/<span id="log-hint" data-i18n-ignore>\$\{logHint\(\)\}<\/span>/);assert.match(source,/\['log-hint',logHint\(\)\]/);
 });
 test('text from tunes is escaped and every language has every line',()=>{
   const evil='<img src=x onerror=alert(1)>"',html=view(drawn,{title:evil})+view({1:['']},{title:evil})+log.overview({lang:'zh',tunes:[{id:evil,title:evil,date:evil,semitone:0,bars:drawn,name:x=>x}]});assert.doesNotMatch(html,/<img/);assert.doesNotMatch(html,/data-id="[^"]*</);
   const shape=value=>typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,shape(v)])):typeof value,zh=plain(shape(log.copy('zh')));
-  for(const lang of ['en','ja','de']){assert.deepEqual(plain(shape(log.copy(lang))),zh,lang);if(lang!=='ja')for(const bars of [drawn,{1:[F],2:[G],3:[X],4:[X,X],5:[G,G],6:[F,'',G,''],7:['']}])assert.doesNotMatch(view(bars,{lang,title:'X'})+view(bars,{lang,title:'X',brief:true})+view(bars,{lang,title:'X',focus:1})+log.overview({lang,tunes:[{id:'a',title:'X',date:'',semitone:-2,bars,name:x=>x}]})+log.overview({lang,tunes:[]}),/[\u3400-\u9fff]/);}
+  for(const lang of ['en','ja','de']){assert.deepEqual(plain(shape(log.copy(lang))),zh,lang);if(lang!=='ja')for(const bars of [drawn,{1:[F],2:[G],3:[X],4:[X,X],5:[G,G],6:[F,'',G,''],7:['']}])assert.doesNotMatch(view(bars,{lang,title:'X'})+view(bars,{lang,title:'X',brief:true})+view(bars,{lang,title:'X',focus:{bar:1,last:2}})+log.overview({lang,tunes:[{id:'a',title:'X',date:'',semitone:-2,bars,name:x=>x}]})+log.overview({lang,tunes:[]}),/[\u3400-\u9fff]/);}
 });
 test('the history page lists the tunes with a way in, and an empty log says what it is for',()=>{
   const html=log.overview({lang:'zh',tunes:[{id:'S001/4/4/2',title:'小星星',date:'12月23日',semitone:2,bars:drawn,name:()=>'G#5'},{id:'S002/3/4/0',title:'欢乐颂',date:'12月22日',semitone:0,bars:{1:['']},name:x=>x}]}),text=words(html);
@@ -90,7 +90,7 @@ const from=source.indexOf('  const practicePositionKey='),until=source.indexOf('
 const workspaceState={module:{exports:{}}};vm.runInNewContext(read('dist/workspace-state.js'),workspaceState);
 function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2 G5:4',storage=memory()}={}){
   let at=1000,listen=null;const controls=new Map(),timers=new Map(),sessions=[];let timer=0;
-  const context=vm.createContext({SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now}),workspace:workspaceState.module.exports.create({storage:null}),
+  const context=vm.createContext({E:String,SVBarDrill:box.SVBarDrill,SVScoreModel:model,SVNoteReview:box.SVNoteReview,SVPracticeLog:log,practiceLog:log.create({storage,now}),workspace:workspaceState.module.exports.create({storage:null}),
     run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',svState:{songs:[]},songAvailable:()=>true,date:String,
     prefs:{song:'S001',bpm:60,meter:'4/4',from:1,to:0,semitone:0,repeat:false,countIn:false,a4:440,lang:'zh'},performance:{now:()=>at},document:{querySelectorAll:()=>[]},
     $:id=>{if(!controls.has(id))controls.set(id,{style:{},textContent:'',innerHTML:''});return controls.get(id);},seconds:String,title:s=>s.title,isPracticePage:()=>true,practicePickup:()=>0,action:async value=>{sessions.push(value);return true;},notify(){},queueMicrotask,maybeBeginnerGuide(){},persist(){},render(){},scoreSVG:()=>'',noteCards:()=>'',SVPitch:{freqToNote:()=>null},

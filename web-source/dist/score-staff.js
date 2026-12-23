@@ -164,8 +164,11 @@
   /* Marks under the staff after a play-along: a tick, a triangle pointing down (flat) or up (sharp), a cross (another note), a question mark (not heard). */
   const MARK={ok:'M-5 0L-1.5 4L5-4.5',low:'M-6-4.5H6L0 5.5Z',high:'M-6 4.5H6L0-5.5Z',other:'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',unclear:'M-3.6-2.6C-3.6-7.6 3.8-7.4 3.6-2.8C3.4.2 0-.2 0 3M0 6.4V6.6'};
   // `marks` maps a note's sourceIndex to its verdict; `selected` is the one whose detail is shown.
-  function svg(score,{pitch,from=1,to=0,label='',marks=null,selected=null}={}){
+  /* `bars` = {label(n)} makes the bars something to choose by tapping: a bar anywhere on it, or only its number once `marks` are shown, because a tap on a
+     note then means that note. For a screen reader only the bars remain, as buttons. `from` and `to` are what is chosen now; anything less than the whole tune gets a coloured ground. */
+  function svg(score,{pitch,from=1,to=0,label='',marks=null,selected=null,bars=null}={}){
     const rows=layout(score,{pitch});let top=0,below=0,shapes='';
+    const count=rows.flat().length,last=to||count,part=from>1||last<count,within=b=>part&&b.number>=from&&b.number<=last;
     rows.forEach((row,index)=>{
       let high=-22,low=48,out='';const reach=(...ys)=>{for(const y of ys){high=Math.min(high,y);low=Math.max(low,y);}};
       const right=row.at(-1).x+row.at(-1).width-9,flat=row.flatMap(b=>b.symbols);
@@ -204,8 +207,8 @@
         reach(a.end,z.end);out+=`<g${fade(row.find(b=>b.symbols.includes(a)).number)}>${beams}</g>`;
       }
       for(const b of row){
-        const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22)):0,labelY=Math.min(-14,tops);reach(labelY-8);
-        out+=`<text class="bar-label" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" class="staff-bar"/>`;
+        const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22)):0,labelY=Math.min(-14,tops);reach(labelY-(bars?20:16));b.labelY=labelY;
+        out+=`<text class="bar-label${within(b)?' is-chosen':''}" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" class="staff-bar"/>`;
         for(const s of b.symbols){
           out+=ornaments(s.small,b.number);
           if(s.rest){
@@ -242,10 +245,16 @@
         out=judged.map(s=>`<rect class="staff-pick${s.source===selected?' is-selected':''}" data-pick="${s.source}" x="${num(s.x-12)}" y="${num(start)}" width="24" height="${num(y+11-start)}" rx="7"/>`).join('')+out
           +judged.map(s=>`<path class="staff-mark is-${marks[s.source]}" d="${MARK[marks[s.source]]}" transform="translate(${num(s.x)} ${num(y)})"/>`).join('');
       }
-      top=index?top+Math.max(BETWEEN,below-high+10):Math.max(38,4-high);below=low;
+      if(bars){
+        const ground=row.filter(within),edge=b=>b.x-9;
+        if(ground.length)out=`<rect class="bar-ground" x="${num(edge(ground[0]))}" y="${num(high)}" width="${num(ground.reduce((sum,b)=>sum+b.width,0))}" height="${num(low+6-high)}" rx="10"/>`+out;
+        const start=high-(marks?12:0),tall=b=>(marks?b.labelY+8:low+6)-start;
+        out=`<g aria-hidden="true">${out}</g>`+row.map(b=>`<rect class="bar-pick" role="button" tabindex="${b.number===from?0:-1}" data-bar="${b.number}" aria-label="${bars.label(b.number)}" aria-pressed="${within(b)}" x="${num(edge(b))}" y="${num(start)}" width="${num(marks?Math.min(72,b.width):b.width)}" height="${num(tall(b))}" rx="10"/>`).join('');
+      }
+      top=index?top+Math.max(BETWEEN,below-high+10):Math.max(38,(bars?16:4)-high);below=low;
       shapes+=`<g transform="translate(0 ${num(top)})">${out}</g>`;
     });
-    return `<svg class="score-svg" viewBox="0 0 ${WIDTH} ${num(top+Math.max(112,below+8))}" role="img" aria-label="${label}">${shapes}</svg>`;
+    return `<svg class="score-svg" viewBox="0 0 ${WIDTH} ${num(top+Math.max(112,below+8))}" role="${bars?'group':'img'}" aria-label="${label}">${shapes}</svg>`;
   }
   /* Where a box scrolls to keep the note being played in view, or null when it can stay. `box` holds its edges, visible width, scroll offsets and their
      limits; `note` and `row` are rectangles on screen; `from` is where a scroll still under way will end. The note stays in the left part of the box and

@@ -64,6 +64,13 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.locator('#log-hint .drill-chip.good',{hasText:'↑'}).waitFor({timeout:30000});const up=(await chip('good').textContent()).trim(),second=await speed();ok(up==='↑ '+second+' BPM'&&Number(second)>120,'升速 '+up+' '+second);
     await click('#main [data-action="stop"]');await wait(500);const h=(await p.textContent('.note-review h4')).trim();ok(h.includes('练到 '+second+' BPM'),'停下后 '+h);await click('[data-action="review-back"]');await wait(500);return {miss,up,stopped:h};
   });
+  await step('点谱面选两小节：一起重复，说明里写明哪一小节的哪个音；点“整首”回来',async()=>{
+    const stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();}),start=await stored();
+    for(const n of [2,3]){const el=p.locator(`.bar-pick[data-bar="${n}"]`);await el.scrollIntoViewIfNeeded();const box=await el.boundingBox();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await wait(500);}
+    const some=await stored();ok(some==='2,3,120','选段 '+start+' → '+some);await click('#main [data-action="mic-practice"]');await click('[data-violin=yes]');await p.locator('#log-hint .drill-chip.bad').waitFor({timeout:20000});
+    const says=(await p.textContent('[data-drill=says]')).trim();ok(/^第 [23] 小节的 .+ 偏低.*留在 120 BPM 再来一遍/.test(says),'第一遍 '+says);await click('#main [data-action="stop"]');await wait(500);
+    const h=(await p.textContent('.note-review h4')).trim();ok(h.includes('第 2–3 小节练到 120 BPM'),'停下后 '+h);await click('[data-action="choose-all"]');await wait(500);const back=await stored();ok(back===start,'整首 '+back);return {some,says,back};
+  });
   await step('伴奏播放',async()=>{await go('performance');await click('[data-perf-track="warm"]');await click('[data-perf-action="play"]');await wait(1500);const m=await p.evaluate(()=>window.__media.filter(x=>!x.paused).map(x=>x.currentTime));await click('[data-perf-action="pause"]');ok(m.some(t=>t>0.5),'未播放 '+JSON.stringify(m));return {t:m[0]};});
   await step('动作跟练：课程与播放',async()=>{await go('lessons');const n=await p.locator('[data-lesson-select]').count();ok(n===6,'课程 '+n);await click('[data-lesson-select="open-strings"]');await wait(1000);await click('[data-lesson-action="play"]');const a=await audio(1500);ok(a.state==='running'&&a.advanced>0.5,JSON.stringify(a));return {lessons:n,...a};});
   await step('课程云进度',async()=>{await click('[data-lesson-action="cloud-read"]');await wait(1500);await click('[data-lesson-action="cloud-merge"]');await wait(1500);const r=await p.evaluate(async()=>{const x=await fetch('/api/me/lesson-progress');return {status:x.status,body:(await x.text()).slice(0,120)};});ok(r.status===200&&/open-strings/.test(r.body),JSON.stringify(r));return {status:r.status};});
