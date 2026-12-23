@@ -142,6 +142,7 @@ function launchPreview(){
   await step('动作跟练：课程列表来自服务端并可播放',async()=>{
     await go('lessons');const n=await p.locator('[data-lesson-select]').count();ok(n===6,'课程数 '+n);
     await click('[data-lesson-select="open-strings"]');await wait(1200);
+    const signs=await p.locator('.sl-score-accidental').count();ok(signs===0,'空弦谱面不该有升号或还原号：'+signs);
     await click('[data-lesson-action="play"]');const a=await audio(1800);
     const seek=await p.$eval('[data-lesson-input="seek"]',e=>Number(e.value));
     await click('[data-lesson-action="replay"]').catch(()=>{});
@@ -299,7 +300,11 @@ function launchPreview(){
   });
   await step('离线：断网后重新打开仍可用',async()=>{
     await ctx.setOffline(true);await p.reload({waitUntil:'load'});await wait(2500);await go('tuner');
-    const t=await p.textContent('#page-title');await ctx.setOffline(false);ok(/调音/.test(t),'断网打开失败 '+t);return {title:t};
+    const t=await p.textContent('#page-title');await ctx.setOffline(false);ok(/调音/.test(t),'断网打开失败 '+t);
+    // 断网时无法确认账号，联网后应自动恢复，不用再登录一次。
+    const label=()=>p.evaluate(()=>document.querySelector('.sv-account-nav').textContent);const offline=await label();
+    await p.waitForFunction(()=>document.querySelector('.sv-account-nav').textContent==='已登录',null,{timeout:8000}).catch(()=>{});
+    const online=await label();ok(online==='已登录','联网后账号没有恢复：'+online);return {title:t,offline,online};
   });
   await step('设置：切换语言与深色主题',async()=>{
     await go('profile');await p.selectOption('[data-pref="lang"]','en');await wait(1000);const t=await p.textContent('#page-title');
@@ -357,7 +362,8 @@ function launchPreview(){
   });
 
   await step('账号：切回访客',async()=>{
-    await go('profile');await click('[data-account-action="open"]');await wait(800);await click('dialog[open] [data-account-action="guest"]');await wait(1200);
+    await go('profile');const label=(await p.textContent('#account-host [data-account-action="open"]')).trim();ok(label==='管理账号','登录后的按钮：'+label);
+    await click('[data-account-action="open"]');await wait(800);await click('dialog[open] [data-account-action="guest"]');await wait(1200);
     await go('community');const signIn=await p.locator('[data-svc-action="sign-in"]').count();ok(signIn,'访客模式仍可发帖');return {guestReadOnly:true};
   });
 

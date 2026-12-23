@@ -128,3 +128,18 @@ test('verified account explicitly reads cloud and adopts only the selected lesso
 test('manual current-lesson merge uses the cloud version and confirms local progress without auto uploading other lessons',async()=>{
   const calls=[],id=DATA[0].id,h=harness({getAccount:()=>({mode:'signed-in',verified:true,authenticated:true,user:{id:'alice'}}),cloudFetch:async(path,init)=>{calls.push({method:init.method,headers:init.headers,body:init.body?JSON.parse(init.body):null});return {ok:true,status:200,json:async()=>init.method==='GET'?{ok:true,viewer:{id:'alice'},progress:[]}:{ok:true,viewer:{id:'alice'},...JSON.parse(init.body),version:1}};}});h.api.mount(h.host);await flush();await h.api.choose(id);await h.api.setStage(2);await h.host.change({lessonInput:'seek'},{value:'3.25'});await h.host.click({lessonAction:'cloud-read'});await h.host.click({lessonAction:'cloud-merge'});assert.deepEqual(calls.map(c=>c.method),['GET','PUT']);assert.equal(calls[1].headers['X-Account-Id'],'alice');assert.equal(calls[1].body.id,id);assert.equal(calls[1].body.version,0);assert.equal(calls[1].body.position,3.25);assert.equal(h.api.state().cloud.pendingCount,0);assert.equal(h.api.state().stage,2);assert.match(h.notices.at(-1),/云进度已确认/);
 });
+const signsOf=(midis,index=0,count=8)=>{const html=UI.scoreMarkup({bpm:60,events:midis.map((midi,i)=>({id:'n'+i,start:i,end:i+1,midi,string:'A',finger:1}))},index,'en',count);return html.split('data-lesson-note=').slice(1).map(note=>/class="sl-score-accidental">([^<]*)</.exec(note)?.[1]||'').join(',');};
+test('notation marks a natural only where it cancels an earlier sharp on the same line or space',()=>{
+  assert.equal(signsOf([69,71,74,76]),',,,','plain notes carry no sign');
+  assert.equal(signsOf([73,72,72,73,73,72]),'♯,♮,,♯,♯,♮','one natural after a sharp, and every sharp is written');
+  assert.equal(signsOf([66,77,65]),'♯,,♮','another octave is another line');
+  assert.equal(signsOf([69,69,69,73,72,72],4,4),'♮,','a sharp at the end of the previous page still counts');
+  assert.equal(signsOf([73,72,69,69,72,69],4,4),',','unless it was cancelled there');
+});
+test('the six built-in lessons need no natural sign, and every sharp note keeps its sharp',()=>{
+  for(const lesson of DATA)for(const count of [4,8])for(let from=0;from<lesson.events.length;from+=count){
+    const html=UI.scoreMarkup(lesson,from,'zh',count),page=lesson.events.slice(from,from+count);
+    assert.ok(!html.includes('♮'),lesson.id);
+    assert.equal((html.match(/class="sl-score-accidental">♯</g)||[]).length,page.filter(event=>UI.staffPitch(event.midi).sharp).length,lesson.id);
+  }
+});

@@ -101,3 +101,26 @@ test('malformed identities and untrusted provider configuration cannot enable lo
  for(const user of [null,{id:''},{id:2},{displayName:'Only a label'}])assert.equal(api.normaliseSession({ok:true,authenticated:true,user}).authenticated,false);
  const h=harness();h.setConfig({ok:true,identityAuthority:'external',providers:[{id:'chatgpt',configured:true,available:true,signInPath:'https://evil.test'}]});h.account.open();await h.account.refresh();assert.equal(h.account.state().error,true);assert.equal(h.account.state().mode,'guest');assert.equal(h.dialog().querySelector('[data-account-action="signin"]'),null);h.account.dispose();
 });
+test('the signed-in card offers account management instead of another sign-in, in every language',async()=>{
+ const h=harness({session:signed}),button=()=>/data-account-action="open">([^<]+)</.exec(h.host.innerHTML)[1];h.account.mount(h.host);await h.account.refresh();
+ const labels={zh:['登录','管理账号','已登录'],en:['Sign in','Manage account','Signed in'],ja:['ログイン','アカウントを管理','ログイン中'],de:['Anmelden','Konto verwalten','Angemeldet']};
+ for(const [lang,[guest]] of Object.entries(labels)){h.setLang(lang);h.account.render();assert.equal(button(),guest);assert.equal(h.account.buttonLabel(),guest);assert.match(h.host.innerHTML,/sv-account-card-note/);}
+ assert.equal(await h.account.useVerified(),true);
+ // "Sign in when you publish" is advice for guests only.
+ for(const [lang,[,signedIn,sidebar]] of Object.entries(labels)){h.setLang(lang);h.account.render();assert.equal(button(),signedIn);assert.equal(h.account.buttonLabel(),sidebar);assert.doesNotMatch(h.host.innerHTML,/sv-account-card-note/);}
+ h.click('open',h.host);assert.equal(h.account.isOpen(),true);h.account.dispose();
+});
+test('an edition with its own account panel takes the signed-in button there; guests still get the sign-in sheet',async()=>{
+ const h=harness({session:signed});let calls=0,found=true;h.env.SVEdition={manageAccount(){calls++;return found;}};h.account.mount(h.host);await h.account.refresh();
+ h.click('open',h.host);assert.equal(calls,0);assert.equal(h.account.isOpen(),true);h.account.close();
+ await h.account.useVerified();assert(h.click('open',h.host).prevented);assert.equal(calls,1);assert.equal(h.account.isOpen(),false);
+ found=false;h.click('open',h.host);assert.equal(calls,2);assert.equal(h.account.isOpen(),true);h.account.dispose();
+});
+test('an app opened without a network confirms the account once the connection is back',async()=>{
+ const h=harness({storage:{[api.STORAGE_KEY]:'account'},session:signed,deferred:true}),opened=h.account.refresh();await turn();for(const request of h.events.splice(0))request.resolve({ok:false});await opened;
+ assert.equal(h.account.state().verified,false);assert.equal(h.account.state().mode,'guest');
+ const again=h.account.refresh();await turn();h.resolveRequests();await again;assert.equal(h.account.state().verified,true);assert.equal(h.account.state().mode,'signed-in');assert.equal(h.changes.at(-1).mode,'signed-in');h.account.dispose();
+ // A confirmed account is left alone, so a short drop in the connection cannot sign anyone out.
+ const client=readFileSync(new URL('../dist/client.js',import.meta.url),'utf8');
+ assert.match(client,/addEventListener\('online',\(\)=>\{[^\n]*?if\(prefs\.appMode==='full'\)\{[^\n]*?if\(!accountUI\.state\(\)\.verified\)void accountUI\.refresh\(\);/);
+});

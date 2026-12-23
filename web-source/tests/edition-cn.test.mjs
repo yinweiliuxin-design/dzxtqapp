@@ -153,7 +153,7 @@ test('account sheet understands the mainland phone sign-in without changing the 
   assert.match(account,/env\.SVEdition\?\.accountCopy/);
   assert.match(account,/\$\{config\.providers\.length\?`<div class="sv-account-divider">/,'no reserved Google/Apple rows when signing in by phone');
   const edition=read('editions/cn/edition.js');
-  assert.match(edition,/const accountCopy=Object\.freeze\(\{/);assert.match(edition,/consent,aboutPanel,legalHref,accountCopy/);
+  assert.match(edition,/const accountCopy=Object\.freeze\(\{/);assert.match(edition,/consent,aboutPanel,legalHref,accountCopy,manageAccount/);assert.match(edition,/id="sve-account-title" tabindex="-1"/,'"manage account" moves the focus to the panel');
   for(const action of ['account-export','account-logout','account-delete','account-cancel-deletion'])assert.ok(edition.includes(`data-sve-action="${action}"`),action);
   assert.match(edition,/if\(choice\)\{record\('declined'\);signOutQuietly\(\);\}/,'withdrawing consent also signs out');
   assert.match(edition,/consentState\(\)!=='accepted'\|\|appMode==='offline'/,'basic mode never contacts the account service');

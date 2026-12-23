@@ -241,8 +241,13 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     await p.waitForFunction(()=>/138\*\*\*\*8000/.test(document.querySelector('[data-sve-account]')?.textContent||''),null,{timeout:10000});
     const text=await p.textContent('[data-sve-account]');ok(text.includes('已满 18 周岁'),'年龄段：'+text);
     const card=await p.textContent('#account-host');ok(card.includes('已登录'),'账号卡片：'+card.trim().slice(0,80));
-    await p.locator('[data-sve-account]').scrollIntoViewIfNeeded();await shot(p,'server-account-panel');
-    return {panel:text.replace(/\s+/g,' ').trim().slice(0,80)};
+    // The card's button leads to the panel that has sign-out, export and deletion, not to the sign-in sheet.
+    const button=p.locator('#account-host [data-account-action="open"]'),label=(await button.textContent()).trim();ok(label==='管理账号','账号卡片按钮：'+label);ok(!card.includes('再登录'),'已登录的卡片仍提示登录');
+    await button.click();await wait(1200);
+    const jump=await p.evaluate(()=>{const t=document.querySelector('#sve-account-title'),r=t.getBoundingClientRect(),bar=document.querySelector('.app-header').getBoundingClientRect();return {below:Math.round(r.top-bar.bottom),inView:r.bottom<innerHeight,focused:document.activeElement===t,dialogs:document.querySelectorAll('dialog[open]').length};});
+    ok(jump.below>=0&&jump.inView&&jump.focused&&!jump.dialogs,'没有跳到“账号与数据”：'+JSON.stringify(jump));
+    await shot(p,'server-account-panel');
+    return {button:label,jump,panel:text.replace(/\s+/g,' ').trim().slice(0,80)};
   });
   await step('导出我的数据：下载 JSON，包含手机号和登录记录',async()=>{
     const download=p.waitForEvent('download',{timeout:15000});download.catch(()=>{});await p.click('[data-sve-action="account-export"]',{timeout:10000});
