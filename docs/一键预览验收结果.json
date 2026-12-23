@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T07:14:36.517Z",
+  "at": "2026-12-23T07:26:37.673Z",
   "passed": 39,
   "total": 39,
   "results": [
@@ -59,22 +59,22 @@
       "detail": {
         "state": "running",
         "advanced": 1.26,
-        "peakRms": 0.0156
+        "peakRms": 0.0174
       }
     },
     {
-      "name": "练习：麦克风跟奏，逐音标出结果，只练一小节再回来",
+      "name": "练习：先数一小节再跟奏，逐音标出结果，只练一小节再回来",
       "pass": true,
       "detail": {
-        "live": "本段音高覆盖 14% · 有效输入 43% · 参考结果",
+        "count": "先数 4 拍，再从第 1 小节开始。",
+        "live": "本段音高覆盖 13% · 有效输入 41% · 参考结果",
         "first": [
-          "F♯4 没听清",
-          "G4 别的音",
-          "A4 拉准了",
-          "A4 拉准了",
-          "G4 别的音",
           "F♯4 别的音",
-          "E4 别的音"
+          "F♯4 别的音",
+          "G4 别的音",
+          "A4 拉准了",
+          "A4 拉准了",
+          "G4 别的音"
         ],
         "only": [
           1,
@@ -92,7 +92,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.613837,
+        "t": 1.611775,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -105,7 +105,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.02,
-        "peakRms": 0.0203
+        "peakRms": 0.0208
       }
     },
     {
@@ -114,7 +114,7 @@
       "detail": {
         "lessons": 6,
         "state": "running",
-        "advanced": 1.53,
+        "advanced": 1.52,
         "peakRms": 0.0207,
         "seek": 1.75
       }
@@ -158,8 +158,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.01,
-        "peakRms": 0.015
+        "advanced": 1.02,
+        "peakRms": 0.0154
       }
     },
     {
@@ -167,7 +167,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0286,
+        "peakRms": 0.0287,
         "export": "download"
       }
     },
@@ -203,7 +203,7 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
+        "advanced": 1.01,
         "peakRms": 0.0374
       }
     },
@@ -214,7 +214,7 @@
         "bpm": "85",
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0261
+        "peakRms": 0.0317
       }
     },
     {
@@ -236,7 +236,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181968,
+        "webmBytes": 181920,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -264,7 +264,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/c8e0fb1f-496f-4340-a81e-5ede96f6eafc",
+          "url": "/api/community/videos/fd08b008-4ea0-4aba-b9b2-da3d07920a20",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -310,8 +310,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-071355.zip",
-        "bytes": 335587,
+        "file": "Silvio-workspace-20261223-072555.zip",
+        "bytes": 335944,
         "media": 3
       }
     },
@@ -380,7 +380,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.16",
+    "release": "V29.17",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

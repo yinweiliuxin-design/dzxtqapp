@@ -1257,6 +1257,48 @@ main {
 .score-body {
   padding:25px 24px 21px
 }
+/* The words beside a tick box wrap next to it, not below it. */
+.practice-settings label.row {
+  flex-wrap:nowrap
+}
+.practice-settings label.row input {
+  flex:none
+}
+/* The count before a play-along covers the line above the staff, so nothing on the page moves. */
+.score-range {
+  position:relative
+}
+.count-in {
+  position:absolute;
+  inset:-8px 0;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px,2vw,12px);
+  background:var(--paper)
+}
+.count-in[hidden] {
+  display:none
+}
+.count-in i {
+  flex:0 1 38px;
+  aspect-ratio:1;
+  min-width:0;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:var(--accent-soft);
+  color:var(--accent-ink);
+  font-size:17px;
+  font-weight:700;
+  font-style:normal;
+  line-height:1
+}
+.count-in i.on {
+  background:var(--am-solid);
+  color:#fff
+}
 .score-scroll {
   max-width:100%;
   overflow-x:auto;
