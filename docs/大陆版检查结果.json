@@ -1,6 +1,6 @@
 {
   "dir": "build/cn",
-  "at": "2026-12-21T08:25:15.594Z",
+  "at": "2026-12-23T02:18:49.630Z",
   "passed": 27,
   "total": 27,
   "results": [
@@ -44,7 +44,7 @@
       "name": "曲库显示已核对来源的全部曲目",
       "pass": true,
       "detail": {
-        "songs": 46,
+        "songs": 52,
         "tab": "全部曲目"
       }
     },
@@ -155,14 +155,14 @@
       "pass": true,
       "detail": {
         "format": "silvio-cn-export-v1",
-        "name": "silvio-data-20261221.json"
+        "name": "silvio-data-20261223.json"
       }
     },
     {
       "name": "注销账号：确认后进入 15 天冷静期，冻结提交，可以撤销",
       "pass": true,
       "detail": {
-        "warning": "账号将在 2027年1月5日 注销。到期前可以撤销；到期后账号、社区内容、预设和"
+        "warning": "账号将在 2027年1月7日 注销。到期前可以撤销；到期后账号、社区内容、预设和"
       }
     },
     {
@@ -241,5 +241,5 @@
       }
     }
   ],
-  "release": "V29.10"
+  "release": "V29.11"
 }

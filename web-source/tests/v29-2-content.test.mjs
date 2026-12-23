@@ -36,7 +36,7 @@ test('stock tunes carry their own meter and pickup, and their bars are complete'
     const score=model.createScore(s,{numerator,denominator,pickup:s.practice.pickup});
     if(s.catalogVersion!==2){const tail=score.totalTicks%score.ticksPerBar;assert.ok(tail===0||tail===score.leadTicks,s.id+' ends mid-bar');}
   }
-  for(const id of ['S005','S010','S015','S017','S018'])assert.equal(song(id).practice.meter,'3/4',id);
+  for(const id of ['S005','S010','S015','S017','S018','S032'])assert.equal(song(id).practice.meter,'3/4',id);
   for(const id of ['S019','S024'])assert.equal(song(id).practice.meter,'6/8',id);
   assert.equal(song('S007').practice.pickup,2,'a gavotte starts on a half-bar upbeat');
   // Caprice No. 24 is back: the 12-bar theme read from the Mutopia (Ricordi 1836) source, not a scale.
@@ -57,10 +57,8 @@ test('corrected melodies, keys and spellings',()=>{
   for(const id of ['S008','S009','S010','S012'])assert.match(song(id).source.url,/^https:\/\/www\.mutopiaproject\.org\//,id+' records the score it was checked against');
   const dMajor=new Set(['D','E','F#','G','A','B','C#']);
   for(const id of ['S002','S004','S060','S063'])for(const n of names(song(id)))assert.ok(dMajor.has(n),id+' uses '+n+' outside D major');
-  assert.ok(names(song('S032')).has('Bb')&&!names(song('S032')).has('A#'));
   for(const n of ['A#','D#'])assert.ok(!names(song('S040')).has(n),'S040 '+n);
   assert.ok(names(song('S057')).has('F#')&&!names(song('S057')).has('Gb'));
-  assert.ok(names(song('S018')).has('F')&&!names(song('S018')).has('F#'),'Scarborough Fair is Dorian');
   assert.match(song('S060').practice.adaptation,/移高大二度/);assert.match(song('S063').practice.adaptation,/移低小二度/);
 });
 
@@ -112,15 +110,18 @@ test('visible version text comes from the release manifest',()=>{
   assert.doesNotMatch(client,/feasibility-20261015/);
 });
 
-test('settings saved before V29.2 move to the tune\'s own meter once; a meter the user chose stays',()=>{
-  const line=client.match(/  if\(prefs\.meterSource===undefined\)\{.*\n/)?.[0];
+test('settings still at the old 4/4 move to the tune\'s own meter, also after a later correction; a meter the user chose stays',()=>{
+  const line=client.match(/  if\(prefs\.meterSource!=='user'\)\{.*\n/)?.[0];
   assert.ok(line,'shipped migration line');
   const run=prefs=>{const box={prefs,window:{SV_SEED:{songs}}};vm.runInNewContext(line,box);return {...box.prefs};};
   assert.deepEqual(run({song:'S005',meter:'4/4',from:3,to:5}),{song:'S005',meter:'3/4',from:1,to:0,meterSource:'song'});
   assert.equal(run({song:'S019',meter:'4/4'}).meter,'6/8');
   assert.equal(run({song:'S005',meter:'2/4'}).meter,'2/4','a non-default meter was a user choice');
   assert.equal(run({song:'S005',meter:'4/4',meterSource:'user'}).meter,'4/4');
-  assert.equal(run({song:'S005',meter:'4/4',meterSource:'song'}).meter,'4/4','runs only once');
+  // O Tannenbaum was 4/4 until V29.11: a browser that had it open moves to 3/4, unless the user picked 4/4.
+  assert.deepEqual(run({song:'S032',meter:'4/4',meterSource:'song',from:2,to:3}),{song:'S032',meter:'3/4',from:1,to:0,meterSource:'song'});
+  assert.equal(run({song:'S032',meter:'4/4',meterSource:'user'}).meter,'4/4');
+  assert.deepEqual(run({song:'S003',meter:'4/4',meterSource:'song',from:5,to:8}),{song:'S003',meter:'4/4',from:5,to:8,meterSource:'song'},'a 4/4 tune keeps the chosen bars');
   assert.deepEqual(run({song:'CUSTOM_1',meter:'4/4'}),{song:'CUSTOM_1',meter:'4/4',meterSource:'song'});
   assert.match(client,/if\(key==='meter'\)\{prefs\.meterSource='user';/);
   assert.match(client,/prefs\.meter=practiceMeter\(selected\);prefs\.meterSource='song';/);

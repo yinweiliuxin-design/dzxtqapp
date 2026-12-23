@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-21T08:27:49.273Z",
+  "at": "2026-12-23T02:20:43.972Z",
   "passed": 37,
   "total": 37,
   "results": [
@@ -48,8 +48,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.0206
+        "advanced": 1.26,
+        "peakRms": 0.0204
       }
     },
     {
@@ -63,7 +63,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.609533,
+        "t": 1.593802,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -75,8 +75,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.022
+        "advanced": 1.01,
+        "peakRms": 0.0224
       }
     },
     {
@@ -87,7 +87,7 @@
         "state": "running",
         "advanced": 1.51,
         "peakRms": 0.0209,
-        "seek": 1.75
+        "seek": 1.73
       }
     },
     {
@@ -129,8 +129,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0154
+        "advanced": 1.01,
+        "peakRms": 0.0156
       }
     },
     {
@@ -138,7 +138,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0287,
+        "peakRms": 0.029,
         "export": "download"
       }
     },
@@ -184,8 +184,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.26,
-        "peakRms": 0.0263
+        "advanced": 1.27,
+        "peakRms": 0.0285
       }
     },
     {
@@ -207,7 +207,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181968,
+        "webmBytes": 182983,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -235,7 +235,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/8fd06d97-471b-4d96-acda-68d75c9d5626",
+          "url": "/api/community/videos/de7028a1-33c1-4438-a83c-eccac6ad954a",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -281,8 +281,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261221-082711.zip",
-        "bytes": 334241,
+        "file": "Silvio-workspace-20261223-022006.zip",
+        "bytes": 339140,
         "media": 3
       }
     },
@@ -340,7 +340,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.10",
+    "release": "V29.11",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

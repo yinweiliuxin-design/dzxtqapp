@@ -46,9 +46,9 @@
   const engine=SVAudioEngine;engine.setEffects(prefs.effects);
   if(!['G3','D4','A4','E5'].includes(prefs.string))prefs.string='A4';
   prefs.a4=Number.isFinite(Number(prefs.a4))?Math.max(400,Math.min(480,Number(prefs.a4))):440;
-  // V29.2 gave stock tunes their own meter. Older saved settings still hold the former 4/4 default; move them to the
-  // selected tune's meter once. A meter the user picked themselves (meterSource 'user') is never changed.
-  if(prefs.meterSource===undefined){const stock=window.SV_SEED?.songs?.find(s=>s.id===prefs.song);const own=stock?.practice?.meter;if(prefs.meter==='4/4'&&typeof own==='string'&&/^\d{1,2}\/(2|4|8|16)$/.test(own)){prefs.meter=own;prefs.from=1;prefs.to=0;}prefs.meterSource='song';}
+  // Stock tunes got their own meter in V29.2, and a later release may correct one (O Tannenbaum in V29.11). Settings
+  // still at the old 4/4 move to the selected tune's meter. A meter the user picked (meterSource 'user') never changes.
+  if(prefs.meterSource!=='user'){const stock=window.SV_SEED?.songs?.find(s=>s.id===prefs.song);const own=stock?.practice?.meter;if(prefs.meter==='4/4'&&own!=='4/4'&&typeof own==='string'&&/^\d{1,2}\/(2|4|8|16)$/.test(own)){prefs.meter=own;prefs.from=1;prefs.to=0;}prefs.meterSource='song';}
   prefs.noiseGate=Number.isFinite(Number(prefs.noiseGate))?Math.max(1,Math.min(50,Number(prefs.noiseGate))):8;
   SVPitch.setGate(prefs.noiseGate/1000);
   const tunerModel=window.SVViolinTuner.create({target:prefs.string,a4:prefs.a4});

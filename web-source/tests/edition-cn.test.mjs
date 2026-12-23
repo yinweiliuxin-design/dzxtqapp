@@ -46,6 +46,7 @@ test('the cn build ships only tunes checked against a public score, and its serv
   assert.ok(cn.songs.every(s=>s.rights.status==='verified-source'&&s.source.url.startsWith('https://')));
   for(const id of unverified)assert.ok(!cn.songs.some(s=>s.id===id),id+' must stay out of the cn build');
   for(const id of ['S030','S026','S035'])assert.ok(unverified.includes(id),id);
+  for(const id of ['S003','S018','S019','S021','S032','S034'])assert.ok(cn.songs.some(s=>s.id===id),id+' came back after its correction');
   assert.ok(cn.songs.some(s=>s.id==='S001'),'the default tune stays');
   const {songs,...rest}=cn,{songs:_,...fullRest}=full;assert.deepEqual(rest,fullRest,'only the song list changes');
   assert.deepEqual([...loadSources(build().out).CATALOG_SOURCE.map(s=>s.id)],cn.songs.map(s=>s.id));
