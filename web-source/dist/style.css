@@ -206,7 +206,7 @@ button:hover,.button:hover {
   flex:0 0 39px
 }
 .icon-button:hover {
-  background:var(--green-soft);
+  background:var(--am-soft,var(--green-soft));
   border-color:transparent
 }
 .link-button {
@@ -3573,7 +3573,7 @@ main>.profile-grid+.panel,main>.device-layout+.panel,main>.grid-three+.course-ba
 .course-banner .eyebrow {margin:0;}
 .course-banner p {font-size:12px;margin:0;}
 .song-title {display:block;width:100%;min-height:0;padding:15px 17px 0;border:0;border-radius:0;background:transparent;text-align:left;line-height:1.6;}
-.song-title:hover {background:transparent;border:0;color:var(--green);}
+.song-title:hover {background:transparent;border:0;color:var(--am-action,var(--green));}
 .song-meta {font-size:11px;}
 .song-bottom .badge {font-size:10px;}
 .song-list {padding:0 22px;border:1px solid var(--line);border-radius:18px;background:var(--paper);}

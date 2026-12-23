@@ -109,7 +109,7 @@ test('lesson feedback is green only when the note is in tune',()=>{
   assert.match(body('[data-theme=dark] .sl-workspace .sl-feedback','apple-music-theme.css'),/color:var\(--muted\)/);
 });
 
-test('filled buttons keep their label when pointed at',()=>{
+test('buttons keep their label when pointed at, and green stays a signal',()=>{
   // style.css paints every hovered button in the page colour, which is stronger than a rule with a single class.
   assert.match(body('.button:hover','style.css'),/background:var\(--bg\)/);
   const hover=body(':is(.lj-primary,.svt-primary,.sv-account-guest,.svip-primary):hover:enabled','theme-apple.css');
@@ -117,6 +117,9 @@ test('filled buttons keep their label when pointed at',()=>{
   assert.match(body('.svip-primary:hover:disabled','theme-apple.css'),/background:var\(--am-solid\)/);
   assert.match(body('.button.primary:hover:enabled','interface-v27.css'),/background:var\(--am-solid-hover\);[^}]*color:#fff/);
   for(const [name,block] of Object.entries(themes))assert.ok(ratio('ffffff',token(block,'am-solid-hover'))>=4.5,name);
+  // On a phone the button that was tapped last stays in its hover state: the theme button used to keep a green square.
+  assert.deepEqual(rules.filter(r=>/:hover/.test(r.selector)&&/(?:^|[;:\s])var\(--green/.test(r.body)).map(r=>r.selector),[]);
+  for(const [selector,file] of [['.icon-button:hover','style.css'],['.song-title:hover','style.css'],['.svc-button:hover','community.css'],['.sl-workspace .sl-course:hover','lesson-client.css']])assert.match(body(selector,file),/var\(--(?:am-soft|am-action|line-strong)/,selector);
 });
 
 test('drawings: scale diagram, string letters, bow and captions follow the theme',()=>{

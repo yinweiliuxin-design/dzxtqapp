@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T05:57:53.607Z",
+  "at": "2026-12-23T06:07:09.343Z",
   "passed": 39,
   "total": 39,
   "results": [
@@ -58,8 +58,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.28,
-        "peakRms": 0.0149
+        "advanced": 1.27,
+        "peakRms": 0.0155
       }
     },
     {
@@ -73,7 +73,7 @@
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.613533,
+        "t": 1.612249,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -86,7 +86,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.0208
+        "peakRms": 0.0214
       }
     },
     {
@@ -139,7 +139,7 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
+        "advanced": 1.01,
         "peakRms": 0.0146
       }
     },
@@ -148,7 +148,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0285,
+        "peakRms": 0.0283,
         "export": "download"
       }
     },
@@ -194,8 +194,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.0318
+        "advanced": 1.26,
+        "peakRms": 0.0317
       }
     },
     {
@@ -217,7 +217,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181968,
+        "webmBytes": 182378,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -245,7 +245,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/7d2d8ee6-cebb-4e32-ba75-0042875c1a07",
+          "url": "/api/community/videos/5a4e34e1-b81f-4fe8-8735-80e0026ebc66",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -291,8 +291,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-055712.zip",
-        "bytes": 335614,
+        "file": "Silvio-workspace-20261223-060629.zip",
+        "bytes": 334647,
         "media": 3
       }
     },
