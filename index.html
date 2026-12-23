@@ -413,7 +413,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
         <tr><td>服务端</td><td><span class="mono">worker/community.mjs · lessons.mjs · video-inspection.mjs</span></td><td class="kb">—</td></tr>
         <tr><td>大陆版</td><td><span class="mono">editions/cn/</span> 配置、隐私同意、协议页面、手机号登录页；<span class="mono">server-cn/</span> 国内服务端（短信登录、微信小程序登录、注销、导出、日志、社区规则、合规管理页）；<span class="mono">scripts/build-shells.cjs</span> 生成大陆版安卓、小程序、iOS 工程；大陆版只打包核对过谱源的曲目（<span class="mono">catalog/source-check-20261221.json</span>）</td><td class="kb">—</td></tr>
         <tr><td>数据库</td><td><span class="mono">db/schema.ts</span> 13 张表，<span class="mono">drizzle/</span> 迁移 0000–0005</td><td class="kb">—</td></tr>
-        <tr><td>测试</td><td><span class="mono">tests/</span> 59 个测试文件，共 935 项</td><td class="kb">—</td></tr>
+        <tr><td>测试</td><td><span class="mono">tests/</span> 59 个测试文件，共 936 项</td><td class="kb">—</td></tr>
         <tr><td>Android 壳</td><td><span class="mono">android-source/</span> Java WebView，包名 <span class="mono">com.smartvio.studio.test</span> 0.27.1，minSdk 26 / target 35；大陆版包名 <span class="mono">com.smartvio.studio.cn</span>，首次启动先弹隐私提示</td><td class="kb">—</td></tr>
         <tr><td>微信小程序壳</td><td><span class="mono">miniprogram-source/</span> 登录页（手机号快速验证 / 短信）、web-view 页、协议页</td><td class="kb">—</td></tr>
         <tr><td>iOS 壳</td><td><span class="mono">ios-source/</span> Swift WKWebView，XcodeGen 工程模板，隐私清单；尚未在 Xcode 上编译</td><td class="kb">—</td></tr>
@@ -423,7 +423,7 @@ dialog.lb button{position:absolute;top:8px;right:8px;min-width:44px;min-height:4
       <div><h3>本地运行</h3>
 <pre><span class="c"># 在 web-source/ 目录，建议 Node.js 24</span>
 node scripts/build-worker.cjs   <span class="c"># 打包 152 个资源</span>
-node --test tests/*.test.mjs    <span class="c"># 935 项</span>
+node --test tests/*.test.mjs    <span class="c"># 936 项</span>
 node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></div>
       <div><h3>服务端接口</h3>
 <pre>/api/auth/config · /api/auth/session
@@ -444,7 +444,7 @@ node scripts/preview.mjs        <span class="c"># 127.0.0.1:18912</span></pre></
   </div>
   <div class="tl-head" aria-hidden="true"><span>版本</span><span>日期</span><span>主要变化</span><span>源码文件</span></div>
   <ol class="tl">
-    <li class="now"><span class="v">V29.25</span><span class="date">2026-12-23</span><span class="what">跟奏时一直有拍子可以跟：数完拍以后，谱面上方接着显示现在是第几拍，每小节第一拍带边框，重复练习轮到用户拉时也有；戴耳机可以打开拍子声，默认不响；935 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
+    <li class="now"><span class="v">V29.25</span><span class="date">2026-12-23</span><span class="what">跟奏时一直有拍子可以跟：数完拍以后，谱面上方接着显示现在是第几拍，每小节第一拍带边框，重复练习轮到用户拉时也有；戴耳机可以打开拍子声，默认不响；声音掉一小块时不再误判成晚了；936 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
     <li><span class="v">V29.24</span><span class="date">2026-12-23</span><span class="what">拍子准不准，也告诉你：跟奏结束后标出早了、晚了的音，画出谱面和你拉的上下对照，写明差几分之几拍、怎么改；回放可以带拍子声；听不清的不标，只作提醒，不影响成绩和升速；930 项测试</span><span class="bar"><i style="width:100%"></i><b>332</b></span></li>
     <li><span class="v">V29.23</span><span class="date">2026-12-23</span><span class="what">听听自己刚才拉的：跟奏结束后可以放“示范”和“我刚才拉的”，点谱面上的一个音先后对比；重复练习时也能停下来听；内存里只临时留最近一遍，再拉、换曲或离开练习页就删掉，不保存也不上传；909 项测试</span><span class="bar"><i style="width:100%"></i><b>330</b></span></li>
     <li><span class="v">V29.22</span><span class="date">2026-12-23</span><span class="what">听一遍，拉一遍：选一到四小节练时，每遍先放示范，再数拍，然后轮到你拉；没拉准的标记留在谱面上边听边看；可以点“直接拉”跳过，也可以改成没拉准以后才放或不放；放示范时听到的声音不算进结果；894 项测试</span><span class="bar"><i style="width:100%"></i><b>328</b></span></li>
