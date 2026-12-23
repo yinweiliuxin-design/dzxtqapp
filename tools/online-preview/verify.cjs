@@ -80,7 +80,14 @@ server.listen(0,'127.0.0.1',async()=>{
   await step('导出记录、CSV、作品包',async()=>{await go('profile');const before=(await saved()).length;await click('[data-action="export-data"]');await wait(1200);await click('[data-action="export-csv"]');await wait(1200);await click('[data-action="backup-export"]');await wait(4000);const s=(await saved()).slice(before);ok(s.length===3,JSON.stringify(s));return s.map(x=>x.filename);});
   await step('语言、主题、乐器、产品',async()=>{await p.selectOption('[data-pref="lang"]','en');await wait(800);const t=await p.textContent('#page-title');await p.selectOption('[data-pref="lang"]','zh');await wait(500);await go('shop');await click('[data-action="product-info"][data-id="air"]');await wait(400);const m=await p.evaluate(()=>document.querySelector('#modal')?.open);await p.keyboard.press('Escape');ok(/Settings/.test(t)&&m,JSON.stringify({t,m}));return {en:t};});
   await step('重新打开后数据仍在',async()=>{await p.reload({waitUntil:'networkidle'});await wait(3000);const r=await p.evaluate(async()=>(await (await fetch('/api/community/public')).json()).posts.map(x=>x.title));ok(r.includes('在线预览投稿')&&r.includes('在线预览短视频'),JSON.stringify(r));return {publicPosts:r};});
-  await step('在线预览面板与身份切换',async()=>{await click('#svp-chip');ok(await p.locator('#svp-sheet').evaluate(d=>d.open),'面板未打开');await p.selectOption('#svp-role','anonymous');await p.waitForLoadState('load');await wait(2500);const s=await session();ok(!s.authenticated,'仍为登录 '+JSON.stringify(s));await p.evaluate(()=>window.SVPreview.setRole('admin'));await wait(2500);return {anonymous:true};});
+  await step('在线预览面板与身份切换',async()=>{await click('#svp-chip');ok(await p.locator('#svp-sheet').evaluate(d=>d.open),'面板未打开');
+    // The sheet has its own buttons outside the app's stylesheets: their labels must be readable in both themes.
+    await click('#svp-reset');const labels={};
+    for(const theme of ['dark','light']){await p.evaluate(t=>{document.documentElement.dataset.theme=t},theme);await wait(400);
+      labels[theme]=await p.evaluate(()=>{const lum=c=>c.match(/[\d.]+/g).slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+        return Math.min(...[...document.querySelectorAll('#svp-sheet .svp-primary')].map(e=>{const s=getComputedStyle(e),[x,y]=[lum(s.color),lum(s.backgroundColor)].sort((m,n)=>n-m);return +((x+.05)/(y+.05)).toFixed(2);}));});}
+    ok(labels.dark>=4.5&&labels.light>=4.5,'按钮文字看不清 '+JSON.stringify(labels));
+    await p.selectOption('#svp-role','anonymous');await p.waitForLoadState('load');await wait(2500);const s=await session();ok(!s.authenticated,'仍为登录 '+JSON.stringify(s));await p.evaluate(()=>window.SVPreview.setRole('admin'));await wait(2500);return {anonymous:true,labels};});
 
   const summary={passed:results.filter(r=>r.pass).length,total:results.length,pageErrors:errs,cspViolations:csps,apiRequestsReachingServer:apiHits};
   fs.writeFileSync(path.join(os.tmpdir(),'svp-verify.json'),JSON.stringify({summary,results},null,2));
