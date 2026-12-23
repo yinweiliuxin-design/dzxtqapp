@@ -1,0 +1,240 @@
+'use strict';
+/* The practice staff: writes score ticks as note values (dots, ties, triplets, beams, rests) and draws them as SVG. Pure: no DOM, device or network. */
+(function(root,factory){
+  const api=factory(root.SVScoreModel);
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  root.SVScoreStaff=api;
+})(globalThis,function(model){
+  // A note value is a power of two: 0 whole, 1 half, 2 quarter, 3 eighth, 4 sixteenth ... Each dot adds half of what came before it.
+  const lengthOf=(value,dots,ppq)=>4*ppq/2**value*(2-2**-dots);
+  const SHAPES=[];for(let value=0;value<=6;value++)for(let dots=0;dots<=2;dots++)SHAPES.push({value,dots});
+  const single=(ticks,ppq)=>SHAPES.find(s=>lengthOf(s.value,s.dots,ppq)===ticks)||null;
+  const nearest=(ticks,ppq)=>SHAPES.filter(s=>s.dots<2).reduce((a,b)=>Math.abs(lengthOf(b.value,b.dots,ppq)-ticks)<Math.abs(lengthOf(a.value,a.dots,ppq)-ticks)?b:a);
+
+  /* One entry per printed symbol. A sound that crosses a bar line, or has no single note value, becomes several tied symbols. */
+  function notate(score){
+    const ppq=score.ppq,bar=score.ticksPerBar,{numerator,denominator}=score.timeSignature;
+    const compound=denominator>=8&&numerator%3===0,beat=compound?ppq*1.5:ppq,fine=ppq/16,third=ppq/12;
+    const levels=[...(bar===beat*4?[beat*2]:[]),beat,ppq/2,ppq/4,ppq/8,fine]; // strongest places in the bar first
+    const even=t=>t%fine===0;
+    const snap=t=>{const a=Math.round(t/fine)*fine,b=Math.round(t/third)*third;return Math.abs(t-b)<Math.abs(t-a)?b:a;};
+    // Can one symbol stand here? The beat must stay visible: off-beat values are allowed where printed music uses them, otherwise the sound is split and tied.
+    function fits(a,b,rest){
+      const shape=single(b-a,ppq);if(!shape)return false;
+      const {dots}=shape,base=lengthOf(shape.value,0,ppq),crosses=Math.floor(a/beat)!==Math.floor((b-1)/beat);
+      if(rest){
+        if(compound&&a%beat===0&&b-a<=beat)return dots<2;
+        return dots?dots===1&&base<beat&&a%(base*2)===0:base<=levels[0]&&a%base===0;
+      }
+      if(crosses&&(compound||b-a<beat))return a%beat===0&&b%beat===0;
+      return dots>1?a%(base*2)===0:dots?compound||a%base===0||b%(base*2)===0:a%(base/2)===0;
+    }
+    function split(a,b,rest){
+      if(!even(a)||!even(b)){ // triplets are written beat by beat
+        const line=even(a)?Math.floor(b/ppq)*ppq:Math.ceil(a/ppq)*ppq;
+        const at=line>a&&line<b?line:single((b-a)*1.5,ppq)||a%third||b%third?0:[third*4,third*2].map(unit=>(Math.ceil(b/unit)-1)*unit).find(t=>t>a);
+        return at?[...split(a,at,rest),...split(at,b,rest)]:[[a,b]];
+      }
+      if(rest&&a===0&&b===bar||fits(a,b,rest))return [[a,b]];
+      for(const unit of levels){
+        const first=(Math.floor(a/unit)+1)*unit,last=(Math.ceil(b/unit)-1)*unit;
+        if(first<b){const at=a%unit?first:last;return [...split(a,at,rest),...split(at,b,rest)];}
+      }
+      return [[a,b]];
+    }
+    // Anything shorter than a sixty-fourth is an ornament: it is printed small and its time stays with the note before it.
+    const spans=[];let graces=[];
+    for(const n of score.events){
+      if(n.durationTicks<fine){if(n.pitch!=='R')graces.push(n);if(spans.length)spans.at(-1).end=n.endTick;continue;}
+      spans.push({n,start:spans.length?n.startTick:graces[0]?.startTick??n.startTick,end:n.endTick,graces});graces=[];
+    }
+    if(!spans.length&&graces.length){ // nothing but ornaments: the last one is printed as the main note
+      const start=Math.min(graces[0].startTick,Math.ceil(score.totalTicks/bar)*bar-fine);
+      spans.push({n:graces.pop(),start,end:Math.max(start+fine,score.totalTicks),graces});graces=[];
+    }
+    const symbols=[];
+    for(const {n,start,end,graces:before} of spans){
+      const rest=n.pitch==='R',stop=snap(end),parts=[];
+      for(let a=snap(start);a<stop;){
+        const index=Math.floor(a/bar),from=index*bar,b=Math.min(stop,from+bar);
+        for(const [s,e] of split(a-from,b-from,rest))parts.push({bar:index+1,start:s,ticks:e-s,triplet:!even(s)||!even(e),whole:rest&&s===0&&e===bar});
+        a=b;
+      }
+      parts.forEach((part,i)=>{
+        const {value,dots}=part.whole?{value:0,dots:0}:part.triplet?single(part.ticks*1.5,ppq)||nearest(part.ticks*1.5,ppq):single(part.ticks,ppq)||nearest(part.ticks,ppq);
+        symbols.push({source:n.sourceIndex,pitch:n.pitch,rest,...part,value,dots,tieIn:!rest&&i>0,tieOut:!rest&&i<parts.length-1,graces:i?[]:before,beam:null,group:null});
+      });
+    }
+    if(graces.length&&symbols.length)symbols.at(-1).after=graces;
+    // Eighths and shorter are beamed inside one beat; a rest or a longer note ends the beam. Triplets run until they are back on the beat grid.
+    let beam=0,group=0;
+    symbols.forEach((s,i)=>{
+      const before=symbols[i-1],together=before&&before.bar===s.bar;
+      if(!s.rest&&s.value>2){
+        const joined=together&&!before.rest&&before.value>2&&Math.floor(before.start/beat)===Math.floor(s.start/beat);
+        s.beam=joined?before.beam:++beam;
+      }
+      if(s.triplet)s.group=together&&before.triplet&&!even(s.start)?before.group:++group;
+    });
+    return symbols;
+  }
+
+  /* ---- Layout. The staff's top line is y 0; lines are 12 apart, one step is 6. ---- */
+  const GAP=6,MIDDLE=34,WIDTH=920,LEFT=75,ROW=800,BARS=4,BETWEEN=122; // MIDDLE is the staff step of B4
+  // Shares a width by weight, but never gives an item less than its minimum.
+  function spread(items,width){
+    const least=items.reduce((sum,i)=>sum+i.min,0);if(least>=width)return items.map(i=>least?i.min*width/least:0);
+    const fixed=new Set();
+    for(;;){
+      const free=items.filter(i=>!fixed.has(i)),room=items.reduce((left,i)=>fixed.has(i)?left-i.min:left,width),share=free.reduce((sum,i)=>sum+i.weight,0);
+      const tight=free.filter(i=>i.min>room*i.weight/share);
+      if(!tight.length)return items.map(i=>fixed.has(i)?i.min:room*i.weight/share);
+      tight.forEach(i=>fixed.add(i));
+    }
+  }
+  function layout(score,{pitch=p=>p}={}){
+    const count=Math.max(1,Math.ceil(score.totalTicks/score.ticksPerBar)),bars=Array.from({length:count},(_,i)=>({number:i+1,symbols:[]}));
+    for(const symbol of notate(score))bars[symbol.bar-1].symbols.push(symbol);
+    for(const bar of bars){
+      const signs={}; // a sharp or flat holds to the end of the bar, so a later plain note on that line needs a natural
+      const place=(name,tied)=>{
+        const at=model.staffPosition(pitch(name),0,GAP),sign=tied?'':at.accidental==='#'?'♯':at.accidental==='b'?'♭':signs[at.step]?'♮':'';
+        signs[at.step]=at.accidental;return {...at,sign};
+      };
+      for(const s of bar.symbols){
+        s.small=s.graces.map(n=>({source:n.sourceIndex,...place(n.pitch)}));
+        if(!s.rest)Object.assign(s,place(s.pitch,s.tieIn));
+        s.tail=(s.after||[]).map(n=>({source:n.sourceIndex,...place(n.pitch)}));
+      }
+      const beams=new Map();for(const s of bar.symbols)if(s.beam)beams.set(s.beam,[...(beams.get(s.beam)||[]),s]);
+      for(const s of bar.symbols)if(!s.rest){
+        const farthest=(beams.get(s.beam)||[s]).reduce((a,b)=>Math.abs(b.step-MIDDLE)>Math.abs(a.step-MIDDLE)?b:a);
+        s.up=farthest.step<MIDDLE;s.flags=s.beam&&beams.get(s.beam).length===1?s.value-2:0;
+      }
+      const smallWidth=list=>list.reduce((sum,g)=>sum+(g.sign?18:11),list.length?3:0);
+      for(const s of bar.symbols){
+        const ledger=!s.rest&&s.ledgerYs.length;
+        s.before=s.rest?8+3*Math.max(0,s.value-3):s.sign?(ledger?26:23):ledger?11:8;s.left=s.before+smallWidth(s.small);
+        s.behind=Math.max(ledger?11:8,s.dots?9+6.5*s.dots:0,s.flags?(s.up?18:10):0);s.right=s.behind+smallWidth(s.tail);
+      }
+      const list=bar.symbols,used=list.length?list.at(-1).start+list.at(-1).ticks:0;
+      bar.lead=list.length?{weight:list[0].start,min:0}:null;bar.rest={weight:score.ticksPerBar-used,min:0};
+      bar.indent=list.length?Math.max(0,list[0].left-23):0;
+      bar.items=list.map((s,i)=>({weight:s.ticks,min:i<list.length-1?s.right+list[i+1].left+2:Math.max(0,s.right-8)}));
+      bar.need=36+bar.indent+Math.max(24,bar.items.reduce((sum,i)=>sum+i.min,0));
+    }
+    const rows=[];
+    for(const bar of bars){
+      const row=rows.at(-1);
+      if(row&&row.length<BARS&&row.reduce((sum,b)=>sum+b.need,bar.need)<=ROW)row.push(bar);else rows.push([bar]);
+    }
+    rows.forEach((row,i)=>{
+      // A short last row keeps the bar width of the row above instead of stretching, unless its notes need more room.
+      const usual=ROW/(i===rows.length-1?Math.max(row.length,rows[i-1]?.length??BARS):row.length);
+      const total=Math.min(ROW,Math.max(usual*row.length,1.2*row.reduce((sum,b)=>sum+b.need,0)));
+      let x=LEFT;
+      spread(row.map(b=>({weight:1,min:b.need})),total).forEach((width,k)=>{
+        const bar=row[k],items=[bar.lead,...bar.items,bar.rest].filter(v=>v&&(v.weight>0||v.min>0));
+        const sizes=spread(items,width-36-bar.indent);
+        bar.x=x;bar.width=width;let at=x+15+bar.indent+(bar.lead?.weight>0?sizes.shift():0);
+        const small=(list,end)=>{for(const g of [...list].reverse()){end-=11;g.x=end;if(g.sign)end-=7;}};
+        bar.symbols.forEach((s,n)=>{s.x=s.whole?x-9+width/2:at;at+=sizes[n];small(s.small,s.x-s.before+3);small(s.tail,s.x+s.right+3);});
+        x+=width;
+      });
+    });
+    return rows;
+  }
+
+  /* ---- Drawing ---- */
+  const num=v=>String(Math.round(v*10)/10);
+  const line=(x1,y1,x2,y2,width=1.6)=>`<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}" stroke="currentColor" stroke-width="${width}"/>`;
+  const dot=(x,y,r=2.3)=>`<circle class="staff-dot" cx="${num(x)}" cy="${num(y)}" r="${r}" fill="currentColor"/>`;
+  const curve=(d,width)=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round"/>`;
+  const sign=(x,y,text,size=19)=>`<text x="${num(x)}" y="${num(y)}" font-size="${size}">${text}</text>`;
+  const strip=(x1,y1,x2,y2,thick)=>`<path class="staff-beam" d="M${num(x1)} ${num(y1)}L${num(x2)} ${num(y2)}v${thick}L${num(x1)} ${num(y1+Number(thick))}Z" fill="currentColor"/>`;
+  const flag=s=>(s.flags>1?[12,7,5.5,14]:[14,9,4,19]).map((v,i)=>i%2&&!s.up?-v:v).join(' ');
+  function restShape(s){
+    const x=s.x;
+    if(s.value<2)return `<rect class="staff-rest" x="${num(x-7)}" y="${s.value?18:12}" width="14" height="6" fill="currentColor"/>`;
+    if(s.value===2)return `<path class="staff-rest" d="M${num(x-3.6)} 7.5L${num(x+4.8)} 18C${num(x+1)} 22 ${num(x+1.2)} 25 ${num(x+6)} 32C${num(x+1)} 29.6 ${num(x-2)} 32.4 ${num(x+2)} 40.5C${num(x-7.6)} 35.4 ${num(x-5.8)} 27 ${num(x+1.2)} 28L${num(x-4.8)} 20.4C${num(x-.8)} 16.4 ${num(x-.8)} 13 ${num(x-3.6)} 7.5Z" fill="currentColor"/>`;
+    const hooks=s.value-2,parts=[];
+    for(let i=0;i<hooks;i++){const hx=x+1.5-i*2.6,hy=17+i*9;parts.push(dot(hx-4.5,hy,2.9).replace('staff-dot','staff-rest'),curve(`M${num(hx-4.5)} ${num(hy+2)}q5.4 2.6 9-3.2`,1.7));}
+    return parts.join('')+curve(`M${num(x+6)} 15.6L${num(x+6-hooks*2.6-3.8)} ${num(15.6+9*hooks+11)}`,1.7);
+  }
+  function svg(score,{pitch,from=1,to=0,label=''}={}){
+    const rows=layout(score,{pitch});let top=0,below=0,shapes='';
+    rows.forEach((row,index)=>{
+      let high=-22,low=48,out='';const reach=(...ys)=>{for(const y of ys){high=Math.min(high,y);low=Math.max(low,y);}};
+      const right=row.at(-1).x+row.at(-1).width-9,flat=row.flatMap(b=>b.symbols);
+      const fade=number=>number<from||(to>0&&number>to)?' opacity=".28"':'';
+      // Small notes stand before the note they lead into.
+      const ornaments=(list,number)=>{
+        if(!list.length)return '';
+        const tip=Math.min(...list.map(g=>g.y))-19,a=list[0].x+4,b=list.at(-1).x+4;reach(tip-2);
+        const heads=list.map(g=>`<g class="staff-note staff-small" data-note="${g.source}"${fade(number)}>${g.ledgerYs.map(y=>line(g.x-7,y,g.x+7,y)).join('')}${g.sign?sign(g.x-13,g.y+4,g.sign,13):''}<ellipse cx="${num(g.x)}" cy="${num(g.y)}" rx="4.4" ry="3.2" transform="rotate(-18 ${num(g.x)} ${num(g.y)})" fill="currentColor" stroke="currentColor"/>${line(g.x+4,g.y,g.x+4,tip,1.2)}</g>`).join('');
+        return heads+(list.length>1?strip(a,tip,b,tip,2.4)+strip(a,tip+4,b,tip+4,2.4):curve(`M${num(a)} ${num(tip)}q8 5 2.5 11M${num(a-4)} ${num(tip+10)}l10-7`,1.2));
+      };
+      for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="895" y2="${l*12}" stroke="currentColor" opacity=".28"/>`;
+      out+='<text x="29" y="40" font-size="55" font-family="Georgia,serif">𝄞</text>';
+      // Stems first: a beam is one straight line that every stem in its group reaches.
+      const groups=new Map();for(const s of flat)if(s.beam)groups.set(s.beam,[...(groups.get(s.beam)||[]),s]);
+      for(const s of flat)if(!s.rest){const way=s.up?-1:1;s.stem=s.x-way*6.3;s.end=way<0?Math.min(s.y-36-Math.max(0,s.flags-1)*8,24):Math.max(s.y+36+Math.max(0,s.flags-1)*8,24);}
+      for(const list of groups.values()){
+        if(list.length<2)continue;
+        const way=list[0].up?-1:1,a=list[0],z=list.at(-1),inner=list.slice(1,-1),reachOut=s=>way*s.y;
+        const level=inner.some(s=>reachOut(s)>Math.max(reachOut(a),reachOut(z)))?0:Math.max(-8,Math.min(8,(z.y-a.y)*.45)),slope=level/(z.stem-a.stem);
+        const need=list.map(s=>way*(s.y-slope*(s.stem-a.stem))+25+8*(s.value-3));
+        if(way<0)for(const s of list.slice(1))for(const g of s.small)need.push(32+8*(s.value-3)-g.y+slope*(g.x-a.stem));
+        const start=way*Math.max(...need,way*24-(level*way<0?level*way:0));
+        for(const s of list)s.end=start+slope*(s.stem-a.stem);
+        const thick=5,edge=s=>s.end-(way<0?0:thick);let beams=strip(a.stem-.8,edge(a),z.stem+.8,edge(z),thick);
+        for(let depth=4;depth<=Math.max(...list.map(s=>s.value));depth++){
+          const shift=-way*8*(depth-3);
+          for(let i=0;i<list.length;i++){
+            if(list[i].value<depth)continue;let k=i;while(list[k+1]?.value>=depth)k++;
+            let x1=list[i].stem-.8,x2=list[k].stem+.8;
+            if(k===i){const back=i>0&&(i===list.length-1||list[i-1].dots>0||!list[i+1].dots);if(back)x1=list[i].stem-9;else x2=list[i].stem+9;}
+            const y=x=>edge(a)+slope*(x-a.stem)+shift;beams+=strip(x1,y(x1),x2,y(x2),thick);i=k;
+          }
+        }
+        reach(a.end,z.end);out+=`<g${fade(row.find(b=>b.symbols.includes(a)).number)}>${beams}</g>`;
+      }
+      for(const b of row){
+        const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22)):0,labelY=Math.min(-14,tops);reach(labelY-8);
+        out+=`<text class="bar-label" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" stroke="currentColor" opacity=".35"/>`;
+        for(const s of b.symbols){
+          out+=ornaments(s.small,b.number);
+          if(s.rest){
+            out+=`<g class="staff-note" data-note="${s.source}"${fade(b.number)}>${restShape(s)}${s.dots?dot(s.x+11,18):''}</g>`;
+          }else{
+            const {x,y}=s,hollow=s.value<2;reach(y-6,y+6,s.value?s.end:y);if(s.sign)reach(y-12);
+            out+=`<g class="staff-note" data-note="${s.source}"${fade(b.number)}>${s.ledgerYs.map(at=>line(x-10.5,at,x+10.5,at)).join('')}${s.sign?sign(x-(s.ledgerYs.length?23:21),y+5,s.sign):''}`
+              +`<ellipse cx="${num(x)}" cy="${num(y)}" rx="7" ry="5" transform="rotate(-18 ${num(x)} ${num(y)})" fill="${hollow?'var(--paper,#fff)':'currentColor'}" stroke="currentColor" stroke-width="1.6"/>`
+              +(s.value?line(s.stem,y,s.stem,s.end,1.7):'')
+              +Array.from({length:s.flags},(_,i)=>`<path class="staff-flag" d="M${num(s.stem)} ${num(s.end+(s.up?8:-8)*i)}q${flag(s)}" fill="none" stroke="currentColor" stroke-width="2"/>`).join('')
+              +Array.from({length:s.dots},(_,i)=>dot(x+13+6.5*i,s.step%2?y:y-GAP)).join('')+'</g>';
+          }
+          out+=ornaments(s.tail,b.number);
+        }
+      }
+      // Ties join the symbols of one sound, on the side away from the stems; one that crosses to the next row is drawn in two halves.
+      flat.forEach((s,i)=>{
+        const way=s.up?1:-1,at=s.y+way*9,arc=(x1,x2)=>{const mid=num((x1+x2)/2),bend=way*(8+Math.min(8,(x2-x1)/16));reach(at+bend/2);return `<path class="staff-tie" d="M${num(x1)} ${num(at)}Q${mid} ${num(at+bend)} ${num(x2)} ${num(at)}Q${mid} ${num(at+bend-way*3.4)} ${num(x1)} ${num(at)}Z" fill="currentColor"${fade(s.bar)}/>`;};
+        if(s.tieOut)out+=arc(s.x+3,flat[i+1]?flat[i+1].x-3:right+5);
+        if(s.tieIn&&!i)out+=arc(s.x-26,s.x-3);
+      });
+      const triplets=new Map();for(const s of flat)if(s.group)triplets.set(s.group,[...(triplets.get(s.group)||[]),s]);
+      for(const list of triplets.values()){
+        const notes=list.filter(s=>!s.rest),a=list[0],z=list.at(-1),up=!notes.length||notes[0].up,x1=a.rest?a.x-6:Math.min(a.x,a.stem),x2=z.rest?z.x+6:Math.max(z.x,z.stem),mid=(x1+x2)/2;
+        const beamed=notes.length===list.length&&notes.every(s=>s.beam===notes[0].beam);
+        const edge=up?Math.min(0,...notes.map(s=>s.end),...notes.map(s=>s.y-6))-5:Math.max(48,...notes.map(s=>s.end),...notes.map(s=>s.y+6))+15;reach(edge-(up?12:0),edge+(up?0:3));
+        out+=`<text class="staff-triplet" x="${num(mid)}" y="${num(edge)}" text-anchor="middle" font-size="14" font-style="italic" font-family="Georgia,serif"${fade(a.bar)}>3</text>`;
+        if(!beamed){const y=edge-5,hook=up?5:-5;out+=`<g${fade(a.bar)}>${curve(`M${num(x1)} ${num(y+hook)}V${num(y)}H${num(mid-7)}M${num(mid+7)} ${num(y)}H${num(x2)}V${num(y+hook)}`,1.1)}</g>`;}
+      }
+      top=index?top+Math.max(BETWEEN,below-high+10):Math.max(38,4-high);below=low;
+      shapes+=`<g transform="translate(0 ${num(top)})">${out}</g>`;
+    });
+    return `<svg class="score-svg" viewBox="0 0 ${WIDTH} ${num(top+Math.max(112,below+8))}" role="img" aria-label="${label}">${shapes}</svg>`;
+  }
+  return {notate,layout,svg};
+});
