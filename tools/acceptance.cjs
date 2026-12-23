@@ -165,6 +165,16 @@ function launchPreview(){
     await click('[data-action="review-back"]');await wait(600);const back=await stored();ok(back.join()==='8,0,200','没有回到原来的段落 '+back);await speed(80);await wait(400);await set('from',1);await wait(400);return {title,rounds:seen.length,back};
   });
 
+  await step('点谱面选段：点一小节、再点一小节连成一段；示范只放这一段，太长就不自动重复，“整首”回到原速',async()=>{
+    const stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm].join();}),pick=async n=>{const at=()=>p.evaluate(()=>[document.querySelector('.score-scroll').scrollTop,Math.round(document.querySelector('.score-scroll').getBoundingClientRect().top)]);const el=p.locator(`.bar-pick[data-bar="${n}"]`);await el.scrollIntoViewIfNeeded();const box=await el.boundingBox(),before=await at();await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await wait(600);const after=await at();ok(Math.abs(before[0]-after[0])<2&&Math.abs(before[1]-after[1])<2,`点第 ${n} 小节后谱面移动了 ${before} → ${after}`);};
+    const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),bars=()=>p.$$eval('.bar-pick[aria-pressed="true"]',e=>e.map(x=>x.dataset.bar).join());
+    const start=await stored();ok(start==='1,0,80','开始时 '+start);await pick(6);const one=await stored(),tip=await text('.score-range');ok(one==='6,6,60'&&tip.includes('第 6 小节')&&tip.includes('再点一个小节'),'点一小节后 '+one+' '+tip);
+    await pick(8);const some=await stored();ok(some==='6,8,60'&&await bars()==='6,7,8','点第二个小节后 '+some+' '+await bars());ok(/现在只练第 6–8 小节，从 60 BPM 开始.*直到 80 BPM/.test(await text('#note-review')),'说明 '+await text('#note-review'));
+    await click('#main [data-action="play"]');await wait(900);const live=await text('#practice-live');ok(/6–8 小节/.test(live),'示范 '+live);await pick(2);ok(await stored()==='2,2,60'&&await p.evaluate(()=>window.SVAudioEngine.status().playing!==true),'重新选以后 '+await stored());
+    await p.locator('.bar-pick[data-bar="2"]').focus();for(const key of ['ArrowRight','ArrowRight','ArrowRight','ArrowRight','ArrowRight','Enter'])await p.keyboard.press(key);await wait(600);
+    ok(await stored()==='2,7,80'&&/选四小节以内/.test(await text('#note-review')),'六小节 '+await stored()+' '+await text('#note-review'));await click('[data-action="choose-all"]');await wait(600);const back=await stored();ok(back==='1,0,80'&&await p.locator('[data-action="choose-all"]').count()===0,'整首 '+back);return {one,some,live,back};
+  });
+
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
     await click('[data-perf-action="play"]');await wait(500);const m=await mediaPlaying();await click('[data-perf-action="pause"]');

@@ -1,6 +1,6 @@
 /* Same-origin app assets only. User records, media, accounts and API traffic are never cached. */
 'use strict';
-const VERSION='20261223-v29-19-cn-10',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
+const VERSION='20261223-v29-20-cn-10',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
 const FILES=Object.freeze([
   "bar-drill.js",

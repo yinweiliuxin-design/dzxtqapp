@@ -138,6 +138,14 @@ server.listen(0,'127.0.0.1',async()=>{
     await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await p.click('.transport [data-action="stop"]');await wait(500);ok(await tracks()==='ended,ended','停止后麦克风 '+await tracks());
     await p.click('[data-action="review-back"]');await wait(600);ok((await prefs(p)).to===0,'没有回到原来的段落');return {says,left};
   });
+  await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
+    const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};
+    await pick(2);await pick(3);const some=await prefs(p);ok(some.from===2&&some.to===3&&some.bpm<before.bpm,'选段 '+[some.from,some.to,some.bpm]);ok((await text('.score-range')).includes('第 2–3 小节'),'谱面上方 '+await text('.score-range'));
+    ok(/每一小节都拉准算一遍/.test(await text('#note-review')),'说明 '+await text('#note-review'));await p.locator('.score-panel').first().scrollIntoViewIfNeeded();await shot(p,'choose-bars');
+    await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});await pick(1);const same=await prefs(p),said=await p.textContent('#notice');
+    ok(same.from===2&&same.to===3&&await p.locator('.bar-drill').count()===1&&said.includes('先点“停止”'),'练的时候点谱面 '+said);await p.click('.transport [data-action="stop"]');await wait(500);
+    await p.click('[data-action="choose-all"]');await wait(500);const back=await prefs(p);ok(back.from===1&&back.to===0&&back.bpm===before.bpm,'整首 '+[back.from,back.to,back.bpm]);return {range:[some.from,some.to,some.bpm],said};
+  });
   await step('难点本：记下没拉准的小节，关掉再开还在；能清空；收集清单里写明只存本机',async()=>{
     const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' ');
     ok(/先练第 1 小节/.test(await text('#practice-log')),'没有记下 '+await text('#practice-log'));await p.reload({waitUntil:'networkidle'});await wait(3500);

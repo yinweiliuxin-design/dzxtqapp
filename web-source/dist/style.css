@@ -1330,7 +1330,7 @@ main {
   stroke:currentColor
 }
 .score-svg .bar-label {
-  font-size:8px;
+  font-size:18px;
   fill:var(--muted)
 }
 .staff-note {
@@ -1380,11 +1380,35 @@ main {
   cursor:pointer
 }
 .staff-pick.is-selected {
+  fill:var(--am-soft);
+  stroke:var(--sv-pale);
+  stroke-width:2
+}
+/* Bars are chosen by tapping them. The chosen ones stand on a coloured ground with a bold number. */
+.bar-ground {
   fill:var(--am-soft)
 }
+.bar-pick {
+  fill:transparent;
+  cursor:pointer;
+  outline:none
+}
+@media (hover:hover) {
+  .bar-pick:hover {
+    fill:var(--accent);
+    fill-opacity:.08
+  }
+}
+.bar-pick:focus-visible {
+  stroke:var(--am-focus);
+  stroke-width:3
+}
 .bar-label {
-  color:var(--muted);
-  font-size:9px
+  color:var(--muted)
+}
+.score-svg .bar-label.is-chosen {
+  fill:var(--accent-ink);
+  font-weight:700
 }
 .note-strip {
   display:flex;
@@ -1559,6 +1583,12 @@ button.note-card {
 }
 .practice-log .log-signs {
   margin-top:4px
+}
+.score-passage {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:none
 }
 /* Full-size to tap, but the row stays as high as without it, so the score does not move when it appears. */
 .score-range .log-hint {
