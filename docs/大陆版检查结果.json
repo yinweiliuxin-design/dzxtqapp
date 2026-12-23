@@ -1,8 +1,8 @@
 {
   "dir": "build/cn",
-  "at": "2026-12-23T06:28:49.292Z",
-  "passed": 27,
-  "total": 27,
+  "at": "2026-12-23T07:12:35.012Z",
+  "passed": 28,
+  "total": 28,
   "results": [
     {
       "name": "首次打开先请求隐私同意，同意前没有任何联网请求",
@@ -82,6 +82,19 @@
         "declined": "NotAllowedError",
         "then": "granted",
         "again": "granted"
+      }
+    },
+    {
+      "name": "跟奏后谱面标出每个音；只练一小节再回来",
+      "pass": true,
+      "detail": {
+        "cards": [
+          "F♯4 别的音",
+          "F♯4 别的音",
+          "G4 别的音",
+          "A4 拉准了"
+        ],
+        "bpm": 60
       }
     },
     {
@@ -248,5 +261,5 @@
       }
     }
   ],
-  "release": "V29.15"
+  "release": "V29.16"
 }

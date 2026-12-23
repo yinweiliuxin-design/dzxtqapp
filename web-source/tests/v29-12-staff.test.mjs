@@ -144,7 +144,7 @@ test('while a tune plays, every note of all 68 tunes stays in view on a phone, w
 });
 
 test('the note cards under the staff spell a note as the staff does',()=>{
-  const client=read('dist/client.js'),rule=client.match(/const shownPitch=.*?;\n/)[0],card=client.match(/class="note-card".*?<strong>\$\{E\((.*?)\)\}<\/strong>/)[1];
+  const client=read('dist/client.js'),rule=client.match(/const shownPitch=.*?;\n/)[0],card=client.match(/function noteCards\(.*?<strong>\$\{E\((.*?)\)\}<\/strong>/)[1];
   assert.match(client,/SVScoreStaff\.svg\(score,\{pitch:shownPitch,/,'both use one rule');
   const shown=(pitch,semitone)=>vm.runInNewContext(`${rule}${card}`,{prefs:{semitone},SVScoreModel:model,n:{pitch}});
   assert.deepEqual(['Bb4','F#5','C5','R'].map(p=>shown(p,0)),['B♭4','F♯5','C5','R']);assert.deepEqual(['Bb4','C5'].map(p=>shown(p,1)),['B4','C♯5']);

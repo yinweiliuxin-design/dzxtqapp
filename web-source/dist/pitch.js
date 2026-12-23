@@ -1,10 +1,11 @@
 'use strict';
 /* Browser-local monophonic pitch monitor. Confidence is periodicity, not a
- * probability of correct violin fundamental detection. Physical instruments,
- * vibrato, double stops and input latency still require separate validation. */
+ * probability of correct violin fundamental detection. Vibrato is checked with the
+ * bundled violin recordings; a live instrument, double stops and input latency still
+ * require separate validation. */
 const SVPitch=(()=>{
   const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const MIN_HZ=80,MAX_HZ=3000;
+  const MIN_HZ=80,MAX_HZ=3000,PIECE=6; // PIECE: least number of periods in one short piece
   let gate=0.008;
   function rms(buf){let sum=0;for(let i=0;i<buf.length;i++)sum+=buf[i]*buf[i];return Math.sqrt(sum/buf.length);}
   const windows=new Map();
@@ -42,6 +43,31 @@ const SVPitch=(()=>{
     if(fits.some(f=>f.amplitude<level*.08))return hz;
     const difference=fits[1].phase-fits[0].phase,delta=Math.atan2(Math.sin(difference),Math.cos(difference))*sampleRate/(2*Math.PI*half);
     return Math.abs(delta)<hz*.01?hz+delta:hz;
+  }
+  // A bowed string with vibrato moves its pitch, and all its overtones, inside one window, and it has more overtones than the check above removes. The
+  // window is then judged again in overlapping pieces of about 21 ms, each at its own pitch. A second string or noise is still left over and still fails.
+  function isMovingTone(buf,hz,sampleRate){
+    const size=Math.min(buf.length>>1,Math.round(sampleRate*Math.max(.0213,PIECE/hz))),half=size>>1,count=Math.ceil(buf.length/size*2)-1,weights=hann(size),short=hann(half);
+    let unexplained=0;
+    for(let piece=0;piece<count;piece++){
+      const at=Math.round(piece*(buf.length-size)/(count-1)),part=buf.subarray(at,at+size);let strongest=0,local=hz;
+      // The strongest overtone says best where the pitch is: its phase drift between the two halves gives the distance from hz.
+      for(let harmonic=1;harmonic<=6&&hz*harmonic<sampleRate*.48;harmonic++){
+        const step=2*Math.PI*hz*harmonic/sampleRate,cosStep=Math.cos(step),sinStep=Math.sin(step),phases=[];let amplitude=0,c=1,s=0;
+        for(const start of [0,half]){
+          let xc=0,xs=0;for(let i=0;i<half;i++){const value=short[i]*part[start+i];xc+=value*c;xs+=value*s;const next=c*cosStep-s*sinStep;s=s*cosStep+c*sinStep;c=next;}
+          phases.push(Math.atan2(xc,xs));amplitude+=Math.hypot(xc,xs);
+        }
+        if(amplitude<=strongest)continue;
+        const turn=phases[1]-phases[0];strongest=amplitude;local=hz+Math.atan2(Math.sin(turn),Math.cos(turn))*sampleRate/(2*Math.PI*half*harmonic);
+      }
+      if(Math.abs(1200*Math.log2(local/hz))>80)return false;
+      const rest=new Float64Array(part);let left=0,all=0;
+      for(let harmonic=1;harmonic<=16&&local*harmonic<sampleRate*.48;harmonic++)fitTone(rest,local*harmonic,sampleRate,true);
+      for(let i=0;i<size;i++){left+=weights[i]*rest[i]*rest[i];all+=weights[i]*part[i]*part[i];}
+      unexplained+=all>0?left/all:1;if(unexplained>=count*.15)return false;
+    }
+    return true;
   }
   function estimatePitch(buf,sampleRate){
     const level=rms(buf);let peak=0,flat=0;for(let i=0;i<buf.length;i++)peak=Math.max(peak,Math.abs(buf[i]));
@@ -84,6 +110,7 @@ const SVPitch=(()=>{
     const frequency=refineFrequency(buf,sampleRate/lag,sampleRate,level);
     const confidence=Math.max(0,Math.min(1,1-values[candidate]));
     const spectrum=Number.isFinite(frequency)&&frequency>=MIN_HZ&&frequency<=MAX_HZ?spectralCheck(buf,frequency,sampleRate):{reason:null};
+    if(spectrum.reason==='multiple-or-noisy'&&isMovingTone(buf,frequency,sampleRate))spectrum.reason=null;
     const valid=Number.isFinite(frequency)&&frequency>=MIN_HZ&&frequency<=MAX_HZ&&confidence>=0.85&&!ambiguous&&!spectrum.reason;
     return {frequency:valid?frequency:0,candidateFrequency:frequency,confidence:ambiguous||spectrum.reason?Math.min(confidence,0.5):confidence,rms:level,level,peak,clipping,gate,valid,reason:ambiguous?'ambiguous-period':spectrum.reason||(valid?'periodic':'out-of-range'),fundamentalRatio:spectrum.fundamentalRatio,minFrequency:MIN_HZ,maxFrequency:MAX_HZ,method:'yin-periodicity'};
   }

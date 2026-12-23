@@ -29,7 +29,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 server.listen(0,'127.0.0.1',async()=>{
   const base=`http://127.0.0.1:${server.address().port}/`;
-  const browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+  const tone=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'edition-tone-')),'a4.wav');require('./sine-wav.cjs')(tone);
+  const browser=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+tone]});
   const errors=[];
   const newPage=async(options={})=>{const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,locale:'en-US',permissions:['microphone','camera'],...options});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(/Content Security Policy|Refused to/i.test(m.text()))errors.push('CSP: '+m.text());});return p;};
   const shot=async(p,name)=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,name+'.png')});}};
@@ -113,6 +114,16 @@ server.listen(0,'127.0.0.1',async()=>{
     const third=await p.evaluate(()=>navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{s.getTracks().forEach(t=>t.stop());return document.querySelector('.sve-layer')?'dialog':'granted';},e=>e.name));
     ok(third==='granted','第二次仍弹出说明：'+third);
     return {declined:'NotAllowedError',then:'granted',again:third};
+  });
+  await step('跟奏后谱面标出每个音；只练一小节再回来',async()=>{
+    // 模拟麦克风一直是 440 Hz，欢乐颂开头是 F♯4 F♯4 G4 A4。
+    await go(p,'library');await p.locator('#main [data-action="choose-song"][data-id="S004"]').first().click();await wait(900);
+    await p.click('.transport [data-action="mic-practice"]');await wait(4600);await p.click('.transport [data-action="stop"]');await wait(500);
+    const cards=await p.$$eval('.note-card',e=>e.slice(0,4).map(x=>x.innerText.replace(/\s+/g,' ').trim()));
+    ok(cards.join('|')==='F♯4 别的音|F♯4 别的音|G4 别的音|A4 拉准了','逐音结果 '+cards.join('|'));await p.locator('.note-review').scrollIntoViewIfNeeded();await shot(p,'note-review');
+    await p.click('[data-action="review-bar"]');await wait(600);const only=await prefs(p);ok(only.from===1&&only.to===1,'只练一小节 '+only.from+'–'+only.to);
+    await p.click('[data-action="review-back"]');await wait(600);const back=await prefs(p);ok(back.from===1&&back.to===0,'没有回到原来的段落');
+    return {cards,bpm:only.bpm};
   });
   await step('切回完整模式时重新请求同意；同意后才联网',async()=>{
     await go(p,'profile');
@@ -268,7 +279,8 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     return {warning:warning.trim().slice(0,40)};
   });
   await step('退出登录后回到未登录状态',async()=>{
-    await p.click('[data-sve-action="account-logout"]');await p.waitForLoadState('domcontentloaded');await go(p,'profile');
+    // 退出后页面会重新加载；等新页面开始加载，再继续操作。
+    await Promise.all([p.waitForEvent('domcontentloaded',{timeout:10000}),p.click('[data-sve-action="account-logout"]')]);await go(p,'profile');
     await p.waitForSelector('[data-sve-account] a[href^="/login.html"]',{timeout:10000});
     const session=await p.evaluate(async()=>(await (await fetch('/api/auth/session')).json()).authenticated);ok(session===false,'退出后仍是登录状态');
     return {authenticated:session};

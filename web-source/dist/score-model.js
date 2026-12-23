@@ -74,7 +74,7 @@
   function createCoverage(planItems,options={}){
     const eligible=planItems.map(n=>n.pitch!=='R'&&Number.isFinite(n.freq)&&n.freq>=80&&n.freq<=3000);
     const activeDuration=planItems.reduce((s,n,i)=>s+(eligible[i]?n.end-n.start:0),0);
-    return {plan:planItems,eligible,covered:planItems.map(()=>0),valid:planItems.map(()=>0),activeDuration,lastEnd:0,centsTolerance:options.centsTolerance??35,minConfidence:options.minConfidence??0.85,maxSampleGap:options.maxSampleGap??0.12};
+    return {plan:planItems,eligible,covered:planItems.map(()=>0),valid:planItems.map(()=>0),samples:[],activeDuration,lastEnd:0,centsTolerance:options.centsTolerance??35,minConfidence:options.minConfidence??0.85,maxSampleGap:options.maxSampleGap??0.12};
   }
   function observeCoverage(state,sample,from,to){
     if(!Number.isFinite(from)||!Number.isFinite(to)||to<=from)return;
@@ -82,6 +82,7 @@
     state.lastEnd=Math.max(state.lastEnd,b);if(b<=a)return;
     const reliable=sample&&sample.valid===true&&Number.isFinite(sample.frequency)&&sample.frequency>=80&&sample.frequency<=3000&&Number.isFinite(sample.confidence)&&sample.confidence>=state.minConfidence;
     if(!reliable)return;
+    state.samples.push({at:b-WINDOW/2,span:b-a,hz:sample.frequency});
     state.plan.forEach((n,i)=>{
       if(!state.eligible[i])return;
       const overlap=Math.max(0,Math.min(b,n.end)-Math.max(a,n.start));if(!overlap)return;
@@ -89,11 +90,46 @@
       if(Math.abs(1200*Math.log2(sample.frequency/n.freq))<=state.centsTolerance)state.covered[i]=Math.min(n.end-n.start,state.covered[i]+overlap);
     });
   }
+  /* Explains a play-along note by note; the score above does not depend on it. One entry per plan item, null for a rest and for a note the run
+     did not reach. States: ok, low, high, other (more than a semitone and a half away) and unclear, which never counts as a mistake. */
+  const WINDOW=.085,SETTLE=.05,SHORTEST=.06,FAR=150; // seconds of sound behind one reading, time for the finger and bow to land, least time to judge; cents
+  const LAGS=[0];for(let i=1;i<=10;i++){LAGS.push(i*.04);if(i<=3)LAGS.push(-i*.04);}
+  const cents=(hz,freq)=>1200*Math.log2(hz/freq),total=list=>list.reduce((sum,s)=>sum+s.span,0);
+  const middle=list=>{const sorted=[...list].sort((a,b)=>a-b);return sorted[Math.floor(sorted.length/2)];};
+  // A player follows the screen, and sound takes time to reach the app. The one delay that fits the most sound is taken off before any pitch is judged.
+  function playingLag(state){
+    let lag=0,best=0;
+    for(const step of LAGS){
+      let fit=0,i=0;
+      for(const s of state.samples){const t=s.at-step;while(i<state.plan.length&&state.plan[i].end<=t)i++;const n=state.plan[i];if(n&&state.eligible[i]&&t>=n.start&&Math.abs(cents(s.hz,n.freq))<=60)fit+=s.span;}
+      if(fit>best*1.02+.05){best=fit;lag=step;}
+    }
+    return lag;
+  }
+  function reviewNotes(state,until=state.lastEnd){
+    const lag=playingLag(state);
+    return state.plan.map((n,i)=>{
+      if(!state.eligible[i]||n.end>until+.02)return null;
+      const from=n.start+lag+WINDOW/2+SETTLE,to=Math.min(n.end+lag,until)-WINDOW/2,room=to-from,base={i:n.i,bar:n.bar,pitch:n.pitch};
+      if(room<SHORTEST)return {...base,state:'unclear',reason:'short',share:null,cents:null,hz:null};
+      let heard=state.samples.filter(s=>s.at>=from&&s.at<=to);
+      if(total(heard)<Math.max(SHORTEST,room*.4))return {...base,state:'unclear',reason:'quiet',share:null,cents:null,hz:null};
+      // Sound left over from the note before, or an early next note, is a matter of timing and not of this finger.
+      const isNeighbour=(s,k)=>state.eligible[k]&&Math.abs(cents(s.hz,state.plan[k].freq))<=50&&Math.abs(cents(s.hz,n.freq))>50;
+      let a=0,b=heard.length;while(a<b&&isNeighbour(heard[a],i-1))a++;while(b>a&&isNeighbour(heard[b-1],i+1))b--;
+      if(total(heard.slice(a,b))>=Math.max(SHORTEST,room*.3))heard=heard.slice(a,b);
+      const sides={ok:[],low:[],high:[],other:[]};
+      for(const s of heard){const off=cents(s.hz,n.freq);sides[Math.abs(off)<=state.centsTolerance?'ok':Math.abs(off)>FAR?'other':off<0?'low':'high'].push(s);}
+      const share=total(sides.ok)/total(heard),name=share>=.6?'ok':['low','high','other'].reduce((x,y)=>total(sides[y])>total(sides[x])?y:x);
+      const hz=middle(sides[name].map(s=>s.hz));
+      return {...base,state:name,reason:null,share,cents:Math.round(cents(hz,n.freq)),hz};
+    });
+  }
   function coverageResult(state){
     const covered=state.covered.reduce((a,b)=>a+b,0),valid=state.valid.reduce((a,b)=>a+b,0);
     const pitchCoverage=state.activeDuration?Math.min(1,covered/state.activeDuration):null;
     const validInputFraction=state.activeDuration?Math.min(1,valid/state.activeDuration):null;
-    return {score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start))};
+    return {score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start)),notes:reviewNotes(state)};
   }
-  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,staffPosition,createCoverage,observeCoverage,coverageResult};
+  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes};
 });

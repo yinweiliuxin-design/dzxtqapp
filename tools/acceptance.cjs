@@ -4,6 +4,7 @@
 //      node tools/acceptance.cjs <地址>     对已运行的预览执行（会在其中写入测试投稿和作品）
 const {chromium}=require('playwright');
 const fs=require('fs'),os=require('os'),path=require('path'),{spawn}=require('child_process');
+const sineWav=require('./sine-wav.cjs');
 const out=fs.mkdtempSync(path.join(os.tmpdir(),'silvio-acceptance-'));
 const results=[];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -12,14 +13,6 @@ async function step(name,fn){
   catch(e){results.push({name,pass:false,detail:e.message.split('\n')[0]});console.log('FAIL',name,e.message.split('\n')[0]);}
 }
 const ok=(v,m)=>{if(!v)throw Error(m);};
-
-function sineWav(file,hz=440,seconds=20,rate=48000){
-  const n=rate*seconds,buf=Buffer.alloc(44+n*2);
-  buf.write('RIFF',0);buf.writeUInt32LE(36+n*2,4);buf.write('WAVEfmt ',8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);
-  buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(n*2,40);
-  for(let i=0;i<n;i++)buf.writeInt16LE(Math.round(9000*Math.sin(2*Math.PI*hz*i/rate)),44+i*2);
-  fs.writeFileSync(file,buf);
-}
 
 function launchPreview(){
   return new Promise((resolve,reject)=>{
@@ -122,11 +115,26 @@ function launchPreview(){
     await click('#main [data-action="stop"]');
     ok(a.state==='running'&&a.advanced>0.5&&a.peakRms>0,'音频没有输出 '+JSON.stringify(a));return a;
   });
-  await step('练习：麦克风跟奏',async()=>{
-    await click('#main [data-action="mic-practice"]');await wait(2500);const n=await notice();
+  await step('练习：麦克风跟奏，逐音标出结果，只练一小节再回来',async()=>{
+    // 模拟麦克风一直是 440 Hz：谱面上的 A4 应标“拉准了”，其他音应标“别的音”。欢乐颂开头是 F♯4 F♯4 G4 A4 A4。
+    await click('#main [data-action="mic-practice"]');await wait(4600);const n=await notice();
+    await click('#main [data-action="stop"]');await wait(500);
     const live=await p.evaluate(()=>document.querySelector('#practice-live')?.textContent?.replace(/\s+/g,' ').slice(0,80)||'');
-    await click('#main [data-action="stop"]');
-    ok(!/失败|错误|无法/.test(n),'提示：'+n);return {live};
+    ok(!/失败|错误|无法/.test(n),'提示：'+n);
+    // 从上一步示范停下的位置接着跟奏，所以前面的音没有结果；有结果的每个音都要对。
+    const judged=await p.$$eval('.note-card[data-action="review-note"]',e=>e.map(x=>({i:x.dataset.id,name:x.querySelector('strong').textContent,verdict:x.querySelector('small').textContent})));
+    const wrong=judged.filter(n=>n.verdict!=='没听清'&&n.verdict!==(n.name==='A4'?'拉准了':'别的音')),a4=judged.find(n=>n.name==='A4'&&n.verdict==='拉准了');
+    const first=judged.map(n=>n.name+' '+n.verdict);ok(a4&&!wrong.length&&judged.some(n=>n.verdict==='别的音'),'逐音结果 '+first.join('|'));
+    ok(await p.locator('.staff-mark').count()===judged.length,'谱面标记数量不对');
+    const detail=async()=>(await p.textContent('#note-review-detail')).replace(/\s+/g,' ');ok(/听到的是 A4，谱面上是 /.test(await detail()),'没有打开第一个要改的音');
+    // 点谱面：手指比音符宽，点在 A4 旁边也要选中它。
+    const at=await p.evaluate(i=>{const el=document.querySelector(`.staff-pick[data-pick="${i}"]`);el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return {x:r.right+3,y:r.top+r.height/2};},a4.i);
+    await p.touchscreen.tap(at.x,at.y);await wait(200);ok(/A4.*拉准了/.test(await detail()),'点谱面没有选中 A4');
+    await click('[data-action="review-next"]');const bar=Number(await p.getAttribute('[data-action="review-bar"]','data-bar'));await click('[data-action="review-bar"]');await wait(600);
+    const range=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return [q.from,q.to,q.bpm];});
+    const only=await range();ok(bar>=1&&only[0]===bar&&only[1]===bar&&only[2]===60,'只练一小节 '+only);
+    await click('[data-action="review-back"]');await wait(600);const back=await range();ok(back[0]===1&&back[1]===0&&back[2]===80,'没有回到原来的段落 '+back);
+    return {live,first,only,back};
   });
 
   await step('伴奏与弦乐：播放伴奏',async()=>{
