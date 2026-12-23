@@ -162,11 +162,11 @@
     return parts.join('')+curve(`M${num(x+6)} 15.6L${num(x+6-hooks*2.6-3.8)} ${num(15.6+9*hooks+11)}`,1.7);
   }
   /* Marks under the staff after a play-along: a tick, a triangle pointing down (flat) or up (sharp), a cross (another note), a question mark (not heard). */
-  const MARK={ok:'M-5 0L-1.5 4L5-4.5',low:'M-6-4.5H6L0 5.5Z',high:'M-6 4.5H6L0-5.5Z',other:'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',unclear:'M-3.6-2.6C-3.6-7.6 3.8-7.4 3.6-2.8C3.4.2 0-.2 0 3M0 6.4V6.6'};
-  // `marks` maps a note's sourceIndex to its verdict; `selected` is the one whose detail is shown.
+  const MARK={ok:'M-5 0L-1.5 4L5-4.5',low:'M-6-4.5H6L0 5.5Z',high:'M-6 4.5H6L0-5.5Z',other:'M-4.5-4.5L4.5 4.5M4.5-4.5L-4.5 4.5',unclear:'M-3.6-2.6C-3.6-7.6 3.8-7.4 3.6-2.8C3.4.2 0-.2 0 3M0 6.4V6.6',early:'M6.5 0H-6M-1.5-4.5L-6 0L-1.5 4.5',late:'M-6.5 0H6M1.5-4.5L6 0L1.5 4.5'};
+  // `marks` maps a note's sourceIndex to its verdict, `beats` those that began early or late to that; `selected` is the one whose detail is shown.
   /* `bars` = {label(n)} makes the bars something to choose by tapping: a bar anywhere on it, or only its number once `marks` are shown, because a tap on a
      note then means that note. For a screen reader only the bars remain, as buttons. `from` and `to` are what is chosen now; anything less than the whole tune gets a coloured ground. */
-  function svg(score,{pitch,from=1,to=0,label='',marks=null,selected=null,bars=null}={}){
+  function svg(score,{pitch,from=1,to=0,label='',marks=null,beats=null,selected=null,bars=null}={}){
     const rows=layout(score,{pitch});let top=0,below=0,shapes='';
     const count=rows.flat().length,last=to||count,part=from>1||last<count,within=b=>part&&b.number>=from&&b.number<=last;
     rows.forEach((row,index)=>{
@@ -241,9 +241,11 @@
       // The marks stand in one line below everything else in the row, so they never touch beams, ties or a triplet's 3.
       const judged=marks?flat.filter(s=>!s.rest&&!s.tieIn&&marks[s.source]):[];
       if(judged.length){
-        const y=low+15,start=high+4;reach(y+8);
-        out=judged.map(s=>`<rect class="staff-pick${s.source===selected?' is-selected':''}" data-pick="${s.source}" x="${num(s.x-12)}" y="${num(start)}" width="24" height="${num(y+11-start)}" rx="7"/>`).join('')+out
-          +judged.map(s=>`<path class="staff-mark is-${marks[s.source]}" d="${MARK[marks[s.source]]}" transform="translate(${num(s.x)} ${num(y)})"/>`).join('');
+        // An arrow in a second line: to the left for early, to the right for late.
+        const y=low+15,start=high+4,off=judged.filter(s=>beats?.[s.source]),end=off.length?y+17:y;reach(end+8);
+        out=judged.map(s=>`<rect class="staff-pick${s.source===selected?' is-selected':''}" data-pick="${s.source}" x="${num(s.x-12)}" y="${num(start)}" width="24" height="${num(end+11-start)}" rx="7"/>`).join('')+out
+          +judged.map(s=>`<path class="staff-mark is-${marks[s.source]}" d="${MARK[marks[s.source]]}" transform="translate(${num(s.x)} ${num(y)})"/>`).join('')
+          +off.map(s=>`<path class="staff-mark is-${beats[s.source]}" d="${MARK[beats[s.source]]}" transform="translate(${num(s.x)} ${num(end)})"/>`).join('');
       }
       if(bars){
         const ground=row.filter(within),edge=b=>b.x-9;

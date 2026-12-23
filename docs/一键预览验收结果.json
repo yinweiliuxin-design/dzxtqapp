@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T11:08:54.809Z",
-  "passed": 45,
-  "total": 45,
+  "at": "2026-12-23T11:59:19.556Z",
+  "passed": 46,
+  "total": 46,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -59,7 +59,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.27,
-        "peakRms": 0.0155
+        "peakRms": 0.0174
       }
     },
     {
@@ -102,7 +102,7 @@
       "pass": true,
       "detail": {
         "title": "第 8 小节练好了，已经到 200 BPM",
-        "rounds": 13,
+        "rounds": 12,
         "back": [
           8,
           0,
@@ -116,7 +116,7 @@
       "detail": {
         "order": "示范,数拍,你拉,结果,示范,数拍",
         "missed": "数拍,你拉,结果,示范",
-        "loud": 0.016539439800434184
+        "loud": 0.015501084424598549
       }
     },
     {
@@ -136,7 +136,7 @@
         "hz": 440,
         "contrast": 7.1,
         "parts": "示范,我刚才拉的 1",
-        "loud": 0.030203313862436125
+        "loud": 0.032078454755580535
       }
     },
     {
@@ -155,10 +155,28 @@
       }
     },
     {
+      "name": "拍子准不准：早了、晚了的音标出箭头，画出和谱面差多少；只有一个长音时不乱说；回放可以带拍子声，也能关掉",
+      "pass": true,
+      "detail": {
+        "none": "这次听不出每个音是从哪里开始的，没有判断拍子。",
+        "sum": "9 个音里，2 个没在拍子上",
+        "seen": {
+          "arrow": true,
+          "early": 0.24,
+          "bar": "第 2 小节",
+          "card": "D5晚了",
+          "wide": 0
+        },
+        "first": "F♯5 第 2 小节 ✓ 拉准了 ← 早了 拉准了 100% 的时长 早了大约四分之一拍。前一个音要拉满一整拍再换。 对比这个音 只练第 2 小节 · 放慢到 60 BPM 下一处",
+        "second": "D5 第 3 小节 ✓ 拉准了 → 晚了 拉准了 100% 的时长 晚了大约四分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。 对比这个音 只练第 3 小节 · 放慢到 60 BPM 下一处",
+        "clicks": 5
+      }
+    },
+    {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.614929,
+        "t": 1.612374,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -171,7 +189,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.0206
+        "peakRms": 0.0227
       }
     },
     {
@@ -224,8 +242,8 @@
         "tracks": "2→3",
         "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0167
+        "advanced": 1.01,
+        "peakRms": 0.0149
       }
     },
     {
@@ -233,7 +251,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0317,
+        "peakRms": 0.0308,
         "export": "download"
       }
     },
@@ -270,7 +288,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.0373
+        "peakRms": 0.0374
       }
     },
     {
@@ -279,8 +297,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.0313
+        "advanced": 1.26,
+        "peakRms": 0.0242
       }
     },
     {
@@ -330,7 +348,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/2f7bc7e9-f539-45f3-845a-935d42b0cec1",
+          "url": "/api/community/videos/71466512-3b72-4ea5-9904-d13c5236bdbf",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -376,8 +394,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-110812.zip",
-        "bytes": 341823,
+        "file": "Silvio-workspace-20261223-115834.zip",
+        "bytes": 339631,
         "media": 3
       }
     },
@@ -434,7 +452,7 @@
       "detail": {
         "exported": 3,
         "restored": 3,
-        "practiceLog": 2
+        "practiceLog": 3
       }
     },
     {
@@ -447,7 +465,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.23",
+    "release": "V29.24",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",
