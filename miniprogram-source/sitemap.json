@@ -1,0 +1,7 @@
+{
+  "rules": [
+    { "action": "disallow", "page": "pages/web/web" },
+    { "action": "disallow", "page": "pages/legal/legal" },
+    { "action": "allow", "page": "*" }
+  ]
+}

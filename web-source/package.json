@@ -1,6 +1,6 @@
 {
   "name": "smartvio-community-studio",
-  "version": "0.29.5",
+  "version": "0.29.11",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -8,7 +8,9 @@
     "db:generate": "drizzle-kit generate",
     "build": "node scripts/build-worker.cjs",
     "dev": "node scripts/build-worker.cjs && node scripts/preview.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "build:cn": "node scripts/build-edition.cjs cn",
+    "start:cn": "node --disable-warning=ExperimentalWarning server-cn/server.mjs"
   },
   "devDependencies": {
     "drizzle-kit": "0.31.10",

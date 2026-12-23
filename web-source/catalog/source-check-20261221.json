@@ -1,0 +1,545 @@
+{
+ "checkVersion": 1,
+ "date": "2026-12-21",
+ "updated": "2026-12-23",
+ "note": "Source check of the 35 stock tunes (S001–S035). A tune counts as verified when every note matches a public score after one transposition and one uniform scaling of durations; a held final note that completes the bar is allowed and recorded. Verified tunes get rights.status \"verified-source\" and their source in dist/seed.js (scripts/apply-source-check.cjs). The mainland edition only ships verified tunes (editions/cn/edition.json \"songSources\": \"verified\"). An unverified tune is a \"mismatch\", has \"no-reference\", or matches a score whose \"rights\" are unconfirmed.",
+ "method": [
+  "Wikipedia scores were read from the LilyPond source of the article revision named in the source URL; Mutopia scores from the MIDI and LilyPond files of the piece.",
+  "Comparison: same pitches after one transposition, same rhythm after one uniform scaling of durations.",
+  "Mutopia, IMSLP and en.wikipedia.org were searched; IMSLP scans could not be downloaded here, so tunes with no other score are listed as no-reference.",
+  "The seven mismatches found on 2026-12-21 were corrected on 2026-12-23 (notes in catalog/stock-corrections-20261103.json). Their entries store the reference’s own notes in check.referenceNotes, so scripts/validate-catalog.cjs repeats the comparison offline."
+ ],
+ "summary": {
+  "verified": 19,
+  "unverified": 16
+ },
+ "songs": [
+  {
+   "id": "S001",
+   "title": "Twinkle Twinkle",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Twinkle,_Twinkle,_Little_Star&oldid=1392440379",
+    "edition": "Wikipedia · “Twinkle, Twinkle, Little Star” score (revision 1392440379)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "French melody “Ah! vous dirai-je, maman” (first published 1761); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "first staff, bars 1–2",
+    "transposeSemitones": 9,
+    "durationScale": 1,
+    "matched": "14/14"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（修订 1392440379）逐音核对：整体移高大六度（C 大调 → A 大调，从 A 空弦起音），音高与时值同原谱，取第一句 2 小节。",
+   "work": "18 世纪法国曲调，1761 年首次出版，公有领域。"
+  },
+  {
+   "id": "S002",
+   "title": "Hot Cross Buns",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Hot_Cross_Buns_(song)&oldid=1391873176",
+    "edition": "Wikipedia · “Hot Cross Buns” score, “Alternative” tune (revision 1391873176)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "English street cry and nursery rhyme (18th century); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "the tune marked “Alternative”, 4 bars",
+    "transposeSemitones": -5,
+    "durationScale": 1,
+    "matched": "17/17"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱中标为 Alternative 的常见唱法（修订 1391873176）逐音核对：整体移低纯四度（G 大调 → D 大调），音高与时值同原谱，共 4 小节。",
+   "work": "18 世纪英国街头叫卖调与童谣，公有领域。"
+  },
+  {
+   "id": "S003",
+   "title": "Lightly Row",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=H%C3%A4nschen_klein&oldid=1390384330",
+    "edition": "Wikipedia · “Hänschen klein” score, today’s version (revision 1390384330)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "German folk melody (18th–19th century), sung in English as “Lightly Row”; score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "today’s version, all 16 bars with both endings",
+    "referenceNotes": "C5:0.5 A4:0.5 A4:1 Bb4:0.5 G4:0.5 G4:1 F4:0.5 G4:0.5 A4:0.5 Bb4:0.5 C5:0.5 C5:0.5 C5:1 C5:0.5 A4:0.5 A4:1 Bb4:0.5 G4:0.5 G4:1 F4:0.5 A4:0.5 C5:0.5 C5:0.5 F4:1 R:1 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 A4:0.5 Bb4:1 A4:0.5 A4:0.5 A4:0.5 A4:0.5 A4:0.5 Bb4:0.5 C5:1 C5:0.5 A4:0.5 A4:1 Bb4:0.5 G4:0.5 G4:1 F4:0.5 A4:0.5 C5:0.5 C5:0.5 F4:2",
+    "transposeSemitones": 4,
+    "durationScale": 2,
+    "matched": "49/49"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（Hänschen klein，今日版本，修订 1390384330）逐音核对：整体移高大三度（F 大调 → A 大调），音高同原谱；时值加倍记谱（2/4 拍记作 4/4 拍），取全曲 16 小节，反复处照唱。",
+   "work": "德国民歌曲调，公有领域；英文歌词版叫 Lightly Row。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "第二句结尾原来停在三音 C#，按原谱改回主音 A。"
+   }
+  },
+  {
+   "id": "S004",
+   "title": "Ode to Joy",
+   "result": "verified",
+   "source": {
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528",
+    "edition": "Various · Mutopia-2009/08/05-528",
+    "license": "Public Domain",
+    "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
+    "attribution": "L. v. Beethoven (1770–1827); typeset by Peter Chubb, Mutopia Project"
+   },
+   "check": {
+    "reference": "soprano part, bars 1–4",
+    "transposeSemitones": -5,
+    "durationScale": 1,
+    "matched": "15/15"
+   },
+   "adaptation": "按 Mutopia 第 528 号乐谱（女高音声部）逐音核对：整体移低纯四度（G 大调 → D 大调），音高与时值同原谱，取第一句 4 小节。",
+   "work": "贝多芬（1770–1827）作曲，公有领域。"
+  },
+  {
+   "id": "S005",
+   "title": "Minuet in G",
+   "result": "verified",
+   "source": {
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75",
+    "edition": "Bach-Gesellschaft · Mutopia-2017/01/19-75",
+    "license": "Public Domain",
+    "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
+    "attribution": "C. Petzold (1677–1733), formerly attributed to J. S. Bach (BWV Anh. 114); typeset by Allen Garvin, Mutopia Project"
+   },
+   "check": {
+    "reference": "right hand, bars 1–4",
+    "transposeSemitones": 0,
+    "durationScale": 1,
+    "matched": "16/16"
+   },
+   "adaptation": "按 Mutopia 第 75 号乐谱（Bach-Gesellschaft 版，右手声部）逐音核对：原调 G 大调，音高与时值同原谱，取前 4 小节。",
+   "work": "佩措尔德（1677–1733）作曲，旧作巴赫 BWV Anh. 114，公有领域。"
+  },
+  {
+   "id": "S006",
+   "title": "Canon in D",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Pachelbel's_Canon&oldid=1392180781",
+    "edition": "Wikipedia · “Pachelbel’s Canon” score, violin I (revision 1392180781)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "J. Pachelbel (1653–1706); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "violin I, first entry (bars 3–6)",
+    "transposeSemitones": 0,
+    "durationScale": 2,
+    "matched": "16/16"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（修订 1392180781）中第一小提琴的第一次进入逐音核对：原调 D 大调，音高同原谱；时值加倍记谱（四分音符记作二分音符），共 8 小节。",
+   "work": "帕赫贝尔（1653–1706）作曲，公有领域。"
+  },
+  {
+   "id": "S007",
+   "title": "Gavotte",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。"
+  },
+  {
+   "id": "S008",
+   "title": "Spring · The Four Seasons",
+   "result": "verified",
+   "source": "unchanged",
+   "check": {
+    "reference": "V29.2 (catalog/stock-corrections-20261103.json)"
+   },
+   "adaptation": "unchanged",
+   "work": "V29.2 已按 Mutopia 第 301 号乐谱逐音核对。"
+  },
+  {
+   "id": "S009",
+   "title": "Eine kleine Nachtmusik",
+   "result": "verified",
+   "source": "unchanged",
+   "check": {
+    "reference": "V29.2 (catalog/stock-corrections-20261103.json)"
+   },
+   "adaptation": "unchanged",
+   "work": "V29.2 已按 Mutopia 第 2230 号乐谱逐音核对。"
+  },
+  {
+   "id": "S010",
+   "title": "Für Elise",
+   "result": "verified",
+   "source": "unchanged",
+   "check": {
+    "reference": "Mutopia 931 MIDI, right hand, bars 1–3",
+    "transposeSemitones": 0,
+    "durationScale": 2,
+    "matched": "8/9; the last note is held to complete the bar"
+   },
+   "adaptation": "按 Mutopia 第 931 号乐谱（Breitkopf & Härtel 1888，右手声部）逐音核对：原调 A 小调，音高同原谱；时值加倍记谱（原谱 3/8 拍的十六分音符记作 3/4 拍的八分音符），末音延长补足小节。",
+   "work": "贝多芬（1770–1827）作曲，公有领域。"
+  },
+  {
+   "id": "S011",
+   "title": "Csárdás",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "蒙蒂（1868–1922）作曲，作品属公有领域。"
+  },
+  {
+   "id": "S012",
+   "title": "Caprice No.24",
+   "result": "verified",
+   "source": "unchanged",
+   "check": {
+    "reference": "V29.2 (catalog/stock-corrections-20261103.json)"
+   },
+   "adaptation": "unchanged",
+   "work": "V29.2 已按 Mutopia 第 2000 号乐谱逐音核对。"
+  },
+  {
+   "id": "S013",
+   "title": "Oh! Susanna",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "福斯特（1826–1864）作曲，公有领域。"
+  },
+  {
+   "id": "S014",
+   "title": "Camptown Races",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "福斯特（1826–1864）作曲，公有领域。"
+  },
+  {
+   "id": "S015",
+   "title": "Home on the Range",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。"
+  },
+  {
+   "id": "S016",
+   "title": "Yankee Doodle",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。"
+  },
+  {
+   "id": "S017",
+   "title": "Amazing Grace",
+   "result": "verified",
+   "source": {
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1283",
+    "edition": "www.cyberhymnal.org · Mutopia-2008/02/19-1283",
+    "license": "Public Domain",
+    "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
+    "attribution": "Hymn tune “New Britain” (anonymous, 1829–1831); typeset by Steve Dunlop, Mutopia Project"
+   },
+   "check": {
+    "reference": "soprano part, first two lines",
+    "transposeSemitones": -7,
+    "durationScale": 1,
+    "matched": "16/16"
+   },
+   "adaptation": "按 Mutopia 第 1283 号乐谱（New Britain，女高音声部）逐音核对：整体移低纯五度（G 大调 → C 大调），音高与时值同原谱，取前两句。",
+   "work": "赞美诗曲调 New Britain，作者不详，1829 年前后出版，公有领域。"
+  },
+  {
+   "id": "S018",
+   "title": "Scarborough Fair",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Scarborough_Fair_(ballad)&oldid=1392119527",
+    "edition": "Wikipedia · “Scarborough Fair (ballad)” score, Kidson’s 1891 version (revision 1392119527)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "English traditional melody, printed by Frank Kidson in “Traditional Tunes” (1891), p. 43; score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "second score (Kidson 1891, p. 43), all 16 bars",
+    "referenceNotes": "D4:1 G4:1 G4:1 G4:1 A4:1 B4:1 C5:1 D5:2 D5:1 A4:3 B4:1 B4:1 B4:1 C5:1 B4:1 A4:1 G4:1 G4:1 E4:1 D4:2 D4:1 G4:2 G4:1 A4:1 B4:1 C5:1 D5:1 D5:1 D5:1 A4:2 B4:1 C5:2 C5:1 C5:1 B4:1 A4:1 D4:1 G4:1 G4:1 G4:2",
+    "transposeSemitones": 0,
+    "durationScale": 1,
+    "matched": "40/40"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（弗兰克·基德森 1891 年刊印的曲调，修订 1392119527）逐音核对：原调 G 大调，音高与时值同原谱，取弱起和全曲 16 小节。",
+   "work": "英格兰民歌，基德森（1855–1926）1891 年刊印，公有领域。",
+   "rights": "现在常听到的旋律由 Ewan MacColl 在 1947 年采集、1960 年收入歌集，20 世纪 60 年代经唱片流行。它的权利没有确认，所以没有采用。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "原来的旋律和 Wikipedia 条目里的三种传统曲调都对不上，换成其中 1891 年刊印的一种；曲名加注版本。"
+   }
+  },
+  {
+   "id": "S019",
+   "title": "Greensleeves",
+   "result": "verified",
+   "source": {
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1247",
+    "edition": "www.cyberhymnal.org · Mutopia-2014/03/30-1247",
+    "license": "Public Domain",
+    "licenseUrl": "https://www.mutopiaproject.org/legal.html#publicdomain",
+    "attribution": "16th-century English melody; typeset by Steve Dunlop, Mutopia Project"
+   },
+   "check": {
+    "reference": "Mutopia 1247 LilyPond file, soprano, upbeat and bars 1–4",
+    "referenceNotes": "E4:0.5 G4:1 A4:0.5 B4:0.75 C5:0.25 B4:0.5 A4:1 F#4:0.5 D4:0.75 E4:0.25 F#4:0.5 G4:1 E4:0.5 E4:0.75 D#4:0.25 E4:0.5 F#4:1.5 B3:1",
+    "transposeSemitones": 5,
+    "durationScale": 1,
+    "matched": "18/18"
+   },
+   "adaptation": "按 Mutopia 第 1247 号乐谱（Greensleeves，女高音声部）逐音核对：整体移高纯四度（E 小调 → A 小调），音高与时值同原谱，取弱起和第一句 4 小节。",
+   "work": "16 世纪英格兰曲调，公有领域。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "第一句结尾的 B、G# 两个音按原谱改回一个附点四分音符 B。"
+   }
+  },
+  {
+   "id": "S020",
+   "title": "Auld Lang Syne",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Auld_Lang_Syne&oldid=1391722665",
+    "edition": "Wikipedia · “Auld Lang Syne” score (revision 1391722665)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "Scottish traditional melody (published 1799); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "pickup and bars 1–4",
+    "transposeSemitones": 0,
+    "durationScale": 1,
+    "matched": "14/14"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（修订 1391722665）逐音核对：原调 F 大调，音高与时值同原谱，取弱起和第一句 4 小节。",
+   "work": "苏格兰传统曲调，1799 年出版，公有领域。"
+  },
+  {
+   "id": "S021",
+   "title": "Londonderry Air",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Londonderry_Air&oldid=1388242190",
+    "edition": "Wikipedia · “Londonderry Air” score (revision 1388242190)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "Irish traditional melody, first printed in George Petrie’s “The Ancient Music of Ireland” (1855); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "upbeat and bars 1–8",
+    "referenceNotes": "D4:0.5 Eb4:0.5 F4:0.5 G4:1.5 F4:0.5 G4:0.5 C5:0.5 Bb4:0.5 G4:0.5 F4:0.5 Eb4:0.5 C4:1 R:0.5 Eb4:0.5 G4:0.5 Ab4:0.5 Bb4:1.5 C5:0.5 Bb4:0.5 G4:0.5 Eb4:0.5 G4:0.5 F4:2 R:0.5 D4:0.5 Eb4:0.5 F4:0.5 G4:1.5 F4:0.5 G4:0.5 C5:0.5 Bb4:0.5 G4:0.5 F4:0.5 Eb4:0.5 C4:0.5 B3:0.5 C4:0.5 D4:0.5 Eb4:0.5 F4:0.5 G4:1.5 Ab4:0.5 G4:0.5 F4:0.5 Eb4:0.5 F4:0.5 Eb4:2 R:0.5",
+    "transposeSemitones": 4,
+    "durationScale": 1,
+    "matched": "46/46"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（1855 年初版的旋律，修订 1388242190）逐音核对：整体移高大三度（降 E 大调 → G 大调），音高与时值同原谱，取弱起和前 8 小节。",
+   "work": "爱尔兰民歌，1855 年由佩特里（George Petrie，1789–1866）首次刊印，公有领域。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "原来的旋律从第二个音起就不对，按原谱重写。"
+   }
+  },
+  {
+   "id": "S022",
+   "title": "Sakura Sakura",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。 Mutopia 第 1971 号是另一首《桜》（Sakura Miyotote）。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。"
+  },
+  {
+   "id": "S023",
+   "title": "Kōjō no Tsuki",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "泷廉太郎（1879–1903）作曲；常用版本经山田耕筰（1886–1965）修改，按中国法律均已过保护期。"
+  },
+  {
+   "id": "S024",
+   "title": "Hamabe no Uta",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "成田为三（1893–1945）作曲，按中国法律已过保护期。"
+  },
+  {
+   "id": "S025",
+   "title": "Momiji",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "冈野贞一（1878–1941）作曲，按中国法律已过保护期。"
+  },
+  {
+   "id": "S026",
+   "title": "茉莉花",
+   "result": "unverified",
+   "kind": "rights",
+   "reason": "旋律已按 Wikipedia 条目乐谱改正，前 8 小节逐音一致；但这是现在通行的唱法，整理改编者的权利还没有确认，所以大陆版暂不收录。",
+   "todo": "两种办法任选其一：1. 用公有领域的旧谱核对这 8 小节。IMSLP 的 Jasmine Flower 条目有 1911 年波士顿 Ditson 版《100 Folksongs of All Nations》第 93 首的录谱（第 945428 号，CC0），网站不允许程序下载，需要人工在浏览器里下载；2. 取得通行唱法整理改编者的许可，或由律师确认不需要许可。",
+   "reference": "https://en.wikipedia.org/w/index.php?title=Mo_Li_Hua&oldid=1392760660",
+   "check": {
+    "reference": "bars 1–2 with their repeat, then bars 3–6",
+    "referenceNotes": "E4:1 E4:0.5 G4:0.5 A4:0.5 C5:0.5 C5:0.5 A4:0.5 G4:1 G4:0.5 A4:0.5 G4:1 R:1 E4:1 E4:0.5 G4:0.5 A4:0.5 C5:0.5 C5:0.5 A4:0.5 G4:1 G4:0.5 A4:0.5 G4:1 R:1 G4:1 G4:1 G4:1 E4:0.5 G4:0.5 A4:1 A4:1 G4:2 E4:1 D4:0.5 E4:0.5 G4:1 E4:0.5 D4:0.5 C4:1 C4:0.5 D4:0.5 C4:2",
+    "transposeSemitones": 0,
+    "durationScale": 1,
+    "matched": "40/40"
+   },
+   "rights": "公开报道称，现在通行的唱法由何仿根据南京六合的《鲜花调》在 1957 年整理改编。民歌素材属于公有领域，但整理改编部分可能仍受保护。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "原来把八分音符都记成了四分音符，第二句也不对；按乐谱改为前 8 小节。"
+   }
+  },
+  {
+   "id": "S027",
+   "title": "紫竹调",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。 也可以按《中国民间歌曲集成》等出版物核对，并确认所用版本不是受保护的改编版。"
+  },
+  {
+   "id": "S028",
+   "title": "孟姜女",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。 也可以按《中国民间歌曲集成》等出版物核对，并确认所用版本不是受保护的改编版。"
+  },
+  {
+   "id": "S029",
+   "title": "凤阳花鼓",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。 也可以按《中国民间歌曲集成》等出版物核对，并确认所用版本不是受保护的改编版。"
+  },
+  {
+   "id": "S030",
+   "title": "沂蒙山小调",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "确认权利（取得授权或确认已过保护期）后，再按授权的乐谱核对。",
+   "rights": "通行版本是 1940 年李林、阮若珊根据民间曲调改编的，可能仍在著作权保护期内。"
+  },
+  {
+   "id": "S031",
+   "title": "Hänschen klein",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=H%C3%A4nschen_klein&oldid=1390384330",
+    "edition": "Wikipedia · “Hänschen klein” score, today’s version (revision 1390384330)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "German folk melody (18th–19th century); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "today’s version, bars 1–4",
+    "transposeSemitones": -5,
+    "durationScale": 2,
+    "matched": "13/13"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（今日版本，修订 1390384330）逐音核对：整体移低纯四度（F 大调 → C 大调），音高同原谱；时值加倍记谱（2/4 拍记作 4/4 拍），取前 4 小节。",
+   "work": "德国民歌曲调，公有领域。"
+  },
+  {
+   "id": "S032",
+   "title": "O Tannenbaum",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=O_Tannenbaum&oldid=1390506389",
+    "edition": "Wikipedia · “O Tannenbaum” score (revision 1390506389)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "German folk melody (18th–19th century); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "all 12 bars, da capo written out",
+    "referenceNotes": "D4:0.5 G4:0.75 G4:0.25 G4:1 A4:1 B4:0.75 B4:0.25 B4:1.5 B4:0.5 A4:0.5 B4:0.5 C5:1 F#4:1 A4:1 G4:1 R:0.5 D5:0.5 D5:0.5 B4:0.5 E5:1.5 D5:0.5 D5:0.5 C5:0.5 C5:1.5 C5:0.5 C5:0.5 A4:0.5 D5:1.5 C5:0.5 C5:0.5 B4:0.5 B4:1 R:0.5 D4:0.5 G4:0.75 G4:0.25 G4:1 A4:1 B4:0.75 B4:0.25 B4:1.5 B4:0.5 A4:0.5 B4:0.5 C5:1 F#4:1 A4:1 G4:1 R:0.5",
+    "transposeSemitones": 0,
+    "durationScale": 1,
+    "matched": "46/46"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（修订 1390506389）逐音核对：原调 G 大调，音高与时值同原谱，取弱起和全曲 12 小节，结尾的反复照写。",
+   "work": "德国民歌曲调，公有领域。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "原来记成 4/4 拍、第二句音高也不对，按原谱改为 3/4 拍重写。"
+   }
+  },
+  {
+   "id": "S033",
+   "title": "Frère Jacques",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Fr%C3%A8re_Jacques&oldid=1390410102",
+    "edition": "Wikipedia · “Frère Jacques” score (revision 1390410102)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "French traditional round (published c. 1780); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "first and second phrases",
+    "transposeSemitones": -5,
+    "durationScale": 1,
+    "matched": "14/14"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（修订 1390410102）逐音核对：整体移低纯四度（F 大调 → C 大调），音高与时值同原谱，取前两句 4 小节。",
+   "work": "法国传统轮唱曲，约 1780 年出版，公有领域。"
+  },
+  {
+   "id": "S034",
+   "title": "Sur le pont d'Avignon",
+   "result": "verified",
+   "source": {
+    "url": "https://en.wikipedia.org/w/index.php?title=Sur_le_Pont_d%27Avignon&oldid=1364376530",
+    "edition": "Wikipedia · “Sur le pont d’Avignon” score, after Weckerlin 1870 (revision 1364376530)",
+    "license": "Melody in the public domain; reference score by Wikipedia contributors, CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "attribution": "French traditional melody, arranged by Jean-Baptiste Weckerlin (1870); score by Wikipedia contributors"
+   },
+   "check": {
+    "reference": "refrain, bars 1–8",
+    "referenceNotes": "G4:0.5 G4:0.5 G4:1 A4:0.5 A4:0.5 A4:1 B4:0.75 C5:0.25 D5:0.5 G4:0.5 F#4:0.75 G4:0.25 A4:0.5 D4:0.5 G4:0.5 G4:0.5 G4:1 A4:0.5 A4:0.5 A4:1 B4:0.75 C5:0.25 D5:0.5 G4:0.5 A4:0.5 F#4:0.5 G4:0.5 R:0.5",
+    "transposeSemitones": 0,
+    "durationScale": 2,
+    "matched": "27/27"
+   },
+   "adaptation": "按 Wikipedia 条目乐谱（韦克兰 1870 年编配，修订 1364376530）逐音核对：原调 G 大调，音高同原谱；时值加倍记谱（2/4 拍记作 4/4 拍），取叠句 8 小节。",
+   "work": "法国民歌，韦克兰（1821–1910）1870 年编配，公有领域。",
+   "correction": {
+    "date": "2026-12-23",
+    "what": "原来的旋律从第二个音起就不对，按原谱重写。"
+   }
+  },
+  {
+   "id": "S035",
+   "title": "O Sole Mio",
+   "result": "unverified",
+   "kind": "no-reference",
+   "reason": "Mutopia 和 Wikipedia 中没有可机读、可逐音比对的乐谱；IMSLP 的扫描谱需要在浏览器里下载，本次没有比对。",
+   "todo": "找一份公有领域的乐谱（例如 IMSLP 上的早期版本）逐音核对；不一致处按原谱改正后再显示。",
+   "rights": "Wikipedia 记载作曲者为 di Capua（1865–1917）和 Mazzucchi（1878–1972）；按中国法律已于 2022 年底过保护期，在欧盟等作者去世后 70 年的地区要到 2042 年。"
+  }
+ ]
+}

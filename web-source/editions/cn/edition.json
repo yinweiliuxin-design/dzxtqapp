@@ -1,0 +1,96 @@
+{
+  "id": "cn",
+  "label": "大陆版",
+  "name": "Silvio 小提琴",
+  "shortName": "Silvio",
+  "description": "Silvio 小提琴：调音、练习、学习与录音创作。",
+  "locale": {
+    "region": "cn",
+    "lang": "zh"
+  },
+  "library": "all",
+  "songSources": "verified",
+  "features": {
+    "shop": false,
+    "community": true,
+    "cloud": true
+  },
+  "consent": {
+    "version": "2026-12-21",
+    "points": [
+      "调音、练习和录音都在本机处理，声音和画面不会上传；只有你主动发布到社区时才会上传。",
+      "登录需要手机号，用于验证身份，这也是发布内容的实名要求。",
+      "使用社区和云同步时，我们会保存你发布的内容、同步的设置和必要的安全日志，日志保存 6 个月。",
+      "麦克风和摄像头只在你使用相关功能时才申请。"
+    ]
+  },
+  "operator": {
+    "name": "",
+    "address": "",
+    "email": "",
+    "phone": ""
+  },
+  "filings": {
+    "icp": "",
+    "app": "",
+    "miniProgram": "",
+    "psb": "",
+    "psbCode": ""
+  },
+  "providers": {
+    "cloud": "",
+    "sms": "",
+    "contentSafety": "",
+    "cdn": ""
+  },
+  "legal": [
+    {
+      "id": "terms",
+      "title": "用户协议",
+      "file": "legal/terms.html"
+    },
+    {
+      "id": "privacy",
+      "title": "隐私政策",
+      "file": "legal/privacy.html"
+    },
+    {
+      "id": "children",
+      "title": "儿童个人信息保护规则",
+      "file": "legal/children.html"
+    },
+    {
+      "id": "community",
+      "title": "社区公约",
+      "file": "legal/community.html"
+    },
+    {
+      "id": "permissions",
+      "title": "权限说明",
+      "file": "legal/permissions.html"
+    },
+    {
+      "id": "collection",
+      "title": "个人信息收集清单",
+      "file": "legal/collection.html"
+    },
+    {
+      "id": "sharing",
+      "title": "第三方共享清单",
+      "file": "legal/sharing.html"
+    }
+  ],
+  "shells": {
+    "host": "",
+    "android": {
+      "applicationId": "com.smartvio.studio.cn"
+    },
+    "ios": {
+      "bundleId": "com.smartvio.studio.cn",
+      "teamId": ""
+    },
+    "wechat": {
+      "appId": ""
+    }
+  }
+}

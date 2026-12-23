@@ -1,0 +1,54 @@
+/* Compliance tools page, Mist palette (matches the app). */
+:root{color-scheme:light dark;--bg:#f4f7fb;--paper:#fff;--ink:#1e2733;--muted:#5d6878;--line:#e2e8f0;--accent:#2e5a8c;--accent-soft:#e3ecf8;--ok:#1e7b36;--ok-soft:#e3f3e7;--warn:#b3261e;--warn-soft:#fde7e9;--amber:#8a5a00;--amber-soft:#fff3d6;
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:15px;line-height:1.55}
+@media (prefers-color-scheme:dark){:root{--bg:#11161d;--paper:#1a212b;--ink:#e8edf3;--muted:#9aa6b5;--line:#2c3644;--accent:#8fb2de;--accent-soft:#22324a;--ok:#7fd396;--ok-soft:#173222;--warn:#ff8a80;--warn-soft:#3a1d1d;--amber:#f2c46d;--amber-soft:#3a2e14}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cn-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px max(16px,env(safe-area-inset-left));background:var(--paper);border-bottom:1px solid var(--line)}
+.cn-brand{font-weight:700;text-decoration:none;color:var(--ink)}
+.cn-header strong{font-weight:600;color:var(--muted)}
+.cn-header-links{margin-left:auto;display:flex;gap:14px}
+.cn-main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.cn-status{margin:0;color:var(--muted)}
+.cn-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+.cn-card h2{font-size:17px;margin:0 0 10px}
+.cn-help{color:var(--muted);font-size:14px;margin:8px 0}
+.cn-counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:0}
+.cn-counts div{background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.cn-counts dt{font-size:13px;color:var(--muted)}
+.cn-counts dd{margin:2px 0 0;font-size:22px;font-weight:600}
+.cn-pairs{margin:0 0 12px;display:grid;gap:4px}
+.cn-pairs div{display:flex;gap:12px;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+.cn-pairs dt{color:var(--muted);flex:none;white-space:nowrap}
+.cn-pairs dd{margin:0;text-align:right}
+.cn-field{display:block;font-size:14px;margin:8px 0 4px}
+textarea,input,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.cn-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.cn-button{border:0;border-radius:999px;padding:8px 16px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;min-height:40px}
+@media (prefers-color-scheme:dark){.cn-button{color:#11161d}}
+.cn-button.secondary{background:var(--accent-soft);color:var(--accent)}
+.cn-button:disabled{opacity:.5;cursor:default}
+.cn-result{font-size:14px;color:var(--muted)}
+.cn-ok{color:var(--ok)}.cn-warn{color:var(--warn)}
+.cn-state{margin:0 0 6px}
+.cn-on,.cn-off{display:inline-block;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600}
+.cn-on{background:var(--ok-soft);color:var(--ok)}.cn-off{background:var(--warn-soft);color:var(--warn)}
+.cn-check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0}
+.cn-check input{width:auto;margin-top:4px}
+.cn-check[hidden]{display:none}
+.cn-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;align-items:end}
+.cn-form label{display:grid;gap:4px;font-size:14px}
+.cn-form .cn-row{grid-column:1/-1;margin:0}
+.cn-table-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:12px}
+.cn-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.cn-table th,.cn-table td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.cn-table th{background:var(--accent-soft);font-weight:600;white-space:nowrap}
+.cn-table td small{display:block;color:var(--muted)}
+.cn-table td:nth-child(1),.cn-table td:nth-child(2){white-space:nowrap}
+.cn-table tr.cn-review td:nth-child(4),.cn-table tr.cn-error td:nth-child(4),.cn-table tr.cn-unchecked td:nth-child(4){color:var(--amber);font-weight:600}
+.cn-table tr.cn-block td:nth-child(4){color:var(--warn);font-weight:600}
+.cn-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;white-space:nowrap}
+.cn-empty{color:var(--muted);text-align:center}

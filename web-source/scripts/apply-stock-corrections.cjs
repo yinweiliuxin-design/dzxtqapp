@@ -28,6 +28,8 @@ for(const entry of corrections.songs){
   if(entry.adaptation&&!entry.transpose)song.practice.adaptation=entry.adaptation;
   // Where a tune was checked against a score, record which edition so its attribution travels with the data.
   if(entry.source)song.source=entry.source;
+  // A tune that is not the version most people know names its version in the title.
+  if(entry.titles)song.titles={...song.titles,...entry.titles};
   if(entry.withheld)song.withheld=entry.withheld;else delete song.withheld;
   if(JSON.stringify(song)!==before)changed.push(entry.id);
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f7fb">
+<title>权限说明 · {{name}}</title>
+<style>body{margin:0;background:#f4f7fb;color:#1e2733;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 64px}
+.back{display:inline-block;margin:4px 0 16px;color:#2e5a8c;text-decoration:none;font-weight:600}
+h1{font-size:26px;line-height:1.35;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}h3{font-size:16px;margin:18px 0 6px}
+.meta{color:#5d6878;font-size:14px;margin:0 0 18px}
+p,li{margin:8px 0}ul,ol{padding-left:1.3em}a{color:#2e5a8c}
+.note{background:#e3ecf8;border-radius:14px;padding:12px 14px;margin:14px 0}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px;background:#fff;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.6}
+th,td{border-bottom:1px solid #e2e8f0;padding:9px 10px;text-align:left;vertical-align:top}th{background:#eef2f8;font-weight:600}
+@media (prefers-color-scheme:dark){body{background:#13171d;color:#f1f4f8}.meta{color:#9ca7b6}a,.back{color:#9cc0ec}.note{background:#22324a}table{background:#1e242c}th{background:#252d38}th,td{border-color:#2d3540}}</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ 返回 {{name}}</a>
+<h1>权限说明</h1>
+<p class="meta">{{name}} · 更新日期：{{consent.version}} · 生效日期：{{consent.version}}</p>
+<p>本应用只在你使用相关功能时才申请以下权限，申请前会先说明用途。拒绝或关闭某项权限，只影响对应的功能。你可以随时在系统设置中更改。</p>
+<div class="table"><table>
+<thead><tr><th>权限</th><th>用途</th><th>何时申请</th><th>拒绝后的影响</th></tr></thead>
+<tbody>
+<tr><td>麦克风</td><td>调音、跟练时听音、录音。声音只在本机处理，不上传</td><td>第一次使用调音、跟练或录音时</td><td>不能调音、跟练评分和录音，其他功能正常</td></tr>
+<tr><td>摄像头</td><td>录制演奏视频、学习时对照持琴和运弓姿势。画面只在本机处理，不上传</td><td>第一次录视频或打开姿势对照时</td><td>不能录视频和使用姿势对照</td></tr>
+<tr><td>选择文件 / 相册</td><td>导入预设或作品包，在社区发布图片或视频时选择文件</td><td>你点击“导入”或“添加图片 / 视频”时</td><td>不能导入或添加附件</td></tr>
+<tr><td>蓝牙、MIDI 设备</td><td>连接电子小提琴或 MIDI 设备</td><td>你点击“连接设备”时，由浏览器或系统询问</td><td>不能连接外部设备</td></tr>
+<tr><td>网络</td><td>登录、云同步、社区，以及下载课程和离线资源</td><td>安装时（安卓）</td><td>只能使用已保存在本机的功能</td></tr>
+</tbody></table></div>
+<h2>各平台使用的系统权限</h2>
+<ul>
+<li><strong>安卓</strong>：INTERNET、ACCESS_NETWORK_STATE（网络）；RECORD_AUDIO、MODIFY_AUDIO_SETTINGS（麦克风和录音）；CAMERA（摄像头）。</li>
+<li><strong>iPhone</strong>：麦克风、摄像头。</li>
+<li><strong>微信小程序</strong>：麦克风、摄像头；登录时经你授权获取微信绑定的手机号码。</li>
+<li><strong>网页</strong>：由浏览器询问麦克风、摄像头、MIDI 和蓝牙权限。</li>
+</ul>
+<p>本应用不申请位置、通讯录、短信、电话、日历、剪贴板读取等权限，不读取设备识别码。</p>
+<p class="meta">运营者：{{operator.name}} · 地址：{{operator.address}} · 联系邮箱：{{operator.email}}</p>
+<a class="back" href="../">‹ 返回 {{name}}</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+# XcodeGen project. Filled in by web-source/scripts/build-shells.cjs; run `xcodegen` in the generated folder.
+name: Silvio
+options:
+  bundleIdPrefix: com.smartvio
+  deploymentTarget:
+    iOS: "15.0"
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    MARKETING_VERSION: {{version}}
+    CURRENT_PROJECT_VERSION: {{build}}
+    DEVELOPMENT_TEAM: {{teamId}}
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Silvio:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Resources
+        excludes: ["legal"]
+      - path: Resources/legal
+        type: folder
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: {{name}}
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSMicrophoneUsageDescription: "调音、录音和练习打分时需要使用麦克风。声音只在本机处理，只有你主动发布到社区时才会上传。"
+        NSCameraUsageDescription: "录制练习视频或拍照发布到社区时需要使用摄像头。"
+        # The site's domain is an app-bound domain: WKWebView then allows its service worker (offline use)
+        # and refuses to navigate anywhere else; other links open in Safari.
+        WKAppBoundDomains:
+          - {{host}}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: {{bundleId}}
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+  SilvioTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Silvio
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Silvio:
+    build:
+      targets:
+        Silvio: all
+        SilvioTests: [test]
+    test:
+      targets:
+        - SilvioTests

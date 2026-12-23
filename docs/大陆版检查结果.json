@@ -1,0 +1,245 @@
+{
+  "dir": "build/cn",
+  "at": "2026-12-23T02:18:49.630Z",
+  "passed": 27,
+  "total": 27,
+  "results": [
+    {
+      "name": "首次打开先请求隐私同意，同意前没有任何联网请求",
+      "pass": true,
+      "detail": {
+        "links": [
+          "legal/terms.html",
+          "legal/privacy.html",
+          "legal/children.html"
+        ]
+      }
+    },
+    {
+      "name": "不同意 → 基本功能模式（离线免注册）",
+      "pass": true,
+      "detail": {
+        "consent": "declined"
+      }
+    },
+    {
+      "name": "开机后不再选国家和语言，直接选乐器",
+      "pass": true,
+      "detail": {
+        "region": "cn",
+        "lang": "zh"
+      }
+    },
+    {
+      "name": "标题、主屏幕名称和安装清单使用“Silvio 小提琴”",
+      "pass": true,
+      "detail": {
+        "title": "Silvio 小提琴 · 首页",
+        "apple": "Silvio 小提琴",
+        "manifest": "manifest.webmanifest",
+        "name": "Silvio 小提琴"
+      }
+    },
+    {
+      "name": "曲库显示已核对来源的全部曲目",
+      "pass": true,
+      "detail": {
+        "songs": 52,
+        "tab": "全部曲目"
+      }
+    },
+    {
+      "name": "产品页隐藏，直接访问也回到首页",
+      "pass": true,
+      "detail": {
+        "title": "首页"
+      }
+    },
+    {
+      "name": "设置页：没有语言和地区选择，有“关于与协议”和备案号",
+      "pass": true,
+      "detail": {
+        "legal": [
+          "用户协议",
+          "隐私政策",
+          "儿童个人信息保护规则",
+          "社区公约",
+          "权限说明",
+          "个人信息收集清单",
+          "第三方共享清单"
+        ],
+        "filings": [
+          "ICP 备案号",
+          "APP 备案号",
+          "公安备案号"
+        ]
+      }
+    },
+    {
+      "name": "使用麦克风前先说明用途；“暂不使用”不弹系统权限，“继续”之后只说明一次",
+      "pass": true,
+      "detail": {
+        "declined": "NotAllowedError",
+        "then": "granted",
+        "again": "granted"
+      }
+    },
+    {
+      "name": "切回完整模式时重新请求同意；同意后才联网",
+      "pass": true,
+      "detail": {
+        "mode": "full"
+      }
+    },
+    {
+      "name": "撤回隐私授权 → 回到基本功能模式",
+      "pass": true,
+      "detail": {
+        "mode": "offline"
+      }
+    },
+    {
+      "name": "七个协议页面都能打开，并能返回",
+      "pass": true,
+      "detail": {
+        "pages": [
+          "用户协议",
+          "隐私政策",
+          "儿童个人信息保护规则",
+          "社区公约",
+          "权限说明",
+          "个人信息收集清单",
+          "第三方共享清单"
+        ]
+      }
+    },
+    {
+      "name": "安卓 / iPhone 应用里已经在原生提示中作出选择，网页不再询问；普通浏览器伪造不了",
+      "pass": true,
+      "detail": {
+        "android": "declined, no prompt",
+        "browser": "still asked"
+      }
+    },
+    {
+      "name": "页面没有报错",
+      "pass": true,
+      "detail": {
+        "errors": 0
+      }
+    },
+    {
+      "name": "国内服务端：同意隐私政策后进入完整模式，并请你选择是否登录",
+      "pass": true,
+      "detail": {
+        "link": "/login.html?return_to=%2F%23learn",
+        "label": "手机号登录 / 注册↗"
+      }
+    },
+    {
+      "name": "手机号登录页：要求勾选协议，图形验证码 + 短信验证码登录，新账号确认年龄段",
+      "pass": true,
+      "detail": {
+        "returnedTo": "/#learn"
+      }
+    },
+    {
+      "name": "设置页“账号与数据”显示已登录的手机号和年龄段",
+      "pass": true,
+      "detail": {
+        "panel": "账号与数据手机号138****8000年龄段已满 18 周岁已屏蔽的用户没有屏蔽任何人。在社区帖子或评论下点“屏蔽”，就不会再看到这位作者的内容。导出我的数据退"
+      }
+    },
+    {
+      "name": "导出我的数据：下载 JSON，包含手机号和登录记录",
+      "pass": true,
+      "detail": {
+        "format": "silvio-cn-export-v1",
+        "name": "silvio-data-20261223.json"
+      }
+    },
+    {
+      "name": "注销账号：确认后进入 15 天冷静期，冻结提交，可以撤销",
+      "pass": true,
+      "detail": {
+        "warning": "账号将在 2027年1月7日 注销。到期前可以撤销；到期后账号、社区内容、预设和"
+      }
+    },
+    {
+      "name": "退出登录后回到未登录状态",
+      "pass": true,
+      "detail": {
+        "authenticated": false
+      }
+    },
+    {
+      "name": "后台：未登录跳到登录页；白名单手机号登录后能打开，普通账号不能",
+      "pass": true,
+      "detail": {
+        "title": "Silvio · 课程与社区管理",
+        "anonymous": {
+          "page": "/login.html",
+          "script": 401
+        },
+        "user": "该账号不是管理员。"
+      }
+    },
+    {
+      "name": "社区：发帖先过关键词检查，再进入人工审核；视频投稿关闭时没有上传入口",
+      "pass": true,
+      "detail": {
+        "refused": "内容包含不允许发布的信息，请修改后再提交。 内容包含不允许发布的信息，请修改后再",
+        "status": "pending"
+      }
+    },
+    {
+      "name": "合规管理页：机审记录、日志按手机号查询、视频开关需要确认许可证",
+      "pass": true,
+      "detail": {
+        "logs": "手机号 138****8002：共 12 条。",
+        "moderation": "未检查（未接入内容安全服务）"
+      }
+    },
+    {
+      "name": "管理员审核通过后公开；其他用户可以屏蔽作者，并在“账号与数据”里解除",
+      "pass": true,
+      "detail": {
+        "approved": "published",
+        "blocked": "已屏蔽。可以在“设置 → 账号与数据”中解除。"
+      }
+    },
+    {
+      "name": "未满 14 周岁：社区只能浏览，显示原因，不能提交",
+      "pass": true,
+      "detail": {
+        "banner": "未满 14 周岁的用户只能浏览社区。",
+        "api": "MINOR_READ_ONLY"
+      }
+    },
+    {
+      "name": "视频投稿：管理员确认许可证后开启，社区出现上传入口；关闭后又隐藏",
+      "pass": true,
+      "detail": {
+        "opened": true,
+        "closed": true
+      }
+    },
+    {
+      "name": "微信小程序：手机号快速验证换来一次性票据，网页里登录、选年龄段，不再弹隐私提示",
+      "pass": true,
+      "detail": {
+        "account": "138****8111",
+        "consent": "wechat",
+        "ticketReused": "opaqueredirect"
+      }
+    },
+    {
+      "name": "国内服务端部分没有页面报错或安全策略拦截",
+      "pass": true,
+      "detail": {
+        "errors": 0
+      }
+    }
+  ],
+  "release": "V29.11"
+}

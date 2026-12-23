@@ -18,6 +18,9 @@ const checks=[];for(const song of seed.songs){
     // Stock tunes: every bar is complete, or the last bar completes the pickup bar.
     const tail=score.totalTicks%score.ticksPerBar;
     assert(tail===0||tail===score.leadTicks,'Unfinished last bar '+song.id);
+    // Stock tunes checked note by note against a public score (catalog/source-check-*.json) carry that score.
+    assert(['pending','verified-source'].includes(song.rights.status),'Unexpected rights status '+song.id);
+    if(song.rights.status==='verified-source'){assert(song.source.url.startsWith('https://')&&song.rights.evidence===song.source.url,'Verified tune needs its source '+song.id);assert(song.source.edition&&song.source.attribution&&song.source.license&&song.source.licenseUrl&&song.practice.adaptation,'Incomplete source '+song.id);}
     continue;
   }
   assert(['global','regional'].includes(song.collection));assert(['beginner','folk','classic'].includes(song.category));
@@ -30,6 +33,23 @@ const checks=[];for(const song of seed.songs){
   checks.push({id:song.id,title:song.titles.zh,group:song.collection,country:song.originCountry,notes:score.events.length,bars:Math.ceil(score.totalTicks/score.ticksPerBar),meter:song.practice.meter,melodySha256:crypto.createHash('sha256').update(song.melody).digest('hex')});
 }
 assert(newSongs.length>0,'Catalog expansion has not been applied');
+const sourceCheck=JSON.parse(fs.readFileSync(path.join(root,'catalog/source-check-20261221.json'),'utf8'));
+assert.deepEqual(sourceCheck.songs.filter(e=>e.result==='verified').map(e=>e.id),[...seed.songs.filter(s=>s.catalogVersion!==2&&s.rights.status==='verified-source').map(s=>s.id)],'Source check not applied: run scripts/apply-source-check.cjs');
+// Where the reference's own notes are stored, repeat the comparison: one transposition, one duration scale, nothing else.
+const tokens=text=>text.trim().split(/\s+/).map(token=>{const [pitch,beats]=token.split(':');return [model.midi(pitch),Number(beats)];});
+for(const entry of sourceCheck.songs){
+  if(!entry.check?.referenceNotes)continue;
+  const {referenceNotes,transposeSemitones,durationScale,matched}=entry.check,ours=tokens(seed.songs.find(s=>s.id===entry.id).melody);
+  assert.deepEqual(ours,tokens(referenceNotes).map(([midi,beats])=>[midi===null?null:midi+transposeSemitones,beats*durationScale]),'Melody differs from its reference '+entry.id);
+  const notes=ours.filter(([midi])=>midi!==null).length;assert.equal(matched,notes+'/'+notes,'Note count '+entry.id);
+}
+// The corrections file is the one place for these notes: running scripts/apply-stock-corrections.cjs again must change nothing.
+for(const entry of JSON.parse(fs.readFileSync(path.join(root,'catalog/stock-corrections-20261103.json'),'utf8')).songs){
+  const song=seed.songs.find(s=>s.id===entry.id);
+  if(entry.melody)assert.equal(song.melody,entry.melody,'Corrected melody not applied '+entry.id);
+  if(entry.meter)assert.deepEqual([song.practice.meter,song.practice.pickup??null],[entry.meter,entry.pickup??null],'Corrected meter not applied '+entry.id);
+  for(const [lang,title] of Object.entries(entry.titles||{}))assert.equal(song.titles[lang],title,'Corrected title not applied '+entry.id);
+}
 // Existing browser history/personal tunes must survive receiving the new stock catalog.
 const commonSource=fs.readFileSync(path.join(root,'dist/common.js'),'utf8'),stateKey='smartvio-mobile-state-v12-v1';
 const plain=value=>JSON.parse(JSON.stringify(value));

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f7fb">
+<title>个人信息收集清单 · {{name}}</title>
+<style>body{margin:0;background:#f4f7fb;color:#1e2733;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 64px}
+.back{display:inline-block;margin:4px 0 16px;color:#2e5a8c;text-decoration:none;font-weight:600}
+h1{font-size:26px;line-height:1.35;margin:0 0 6px}h2{font-size:19px;margin:30px 0 8px}h3{font-size:16px;margin:18px 0 6px}
+.meta{color:#5d6878;font-size:14px;margin:0 0 18px}
+p,li{margin:8px 0}ul,ol{padding-left:1.3em}a{color:#2e5a8c}
+.note{background:#e3ecf8;border-radius:14px;padding:12px 14px;margin:14px 0}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:520px;background:#fff;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.6}
+th,td{border-bottom:1px solid #e2e8f0;padding:9px 10px;text-align:left;vertical-align:top}th{background:#eef2f8;font-weight:600}
+@media (prefers-color-scheme:dark){body{background:#13171d;color:#f1f4f8}.meta{color:#9ca7b6}a,.back{color:#9cc0ec}.note{background:#22324a}table{background:#1e242c}th{background:#252d38}th,td{border-color:#2d3540}}</style>
+</head>
+<body>
+<main>
+<a class="back" href="../">‹ 返回 {{name}}</a>
+<h1>个人信息收集清单</h1>
+<p class="meta">{{name}} · 更新日期：{{consent.version}} · 生效日期：{{consent.version}}</p>
+<p>下表列出本应用收集的全部个人信息。只使用本机功能（调音、练习、曲库、学习、录音创作、MIDI）时，不收集表中的任何信息。</p>
+<div class="table"><table>
+<thead><tr><th>信息</th><th>用途</th><th>收集场景</th><th>是否必需</th><th>保存期限</th></tr></thead>
+<tbody>
+<tr><td>手机号码</td><td>注册登录、账号安全、实名要求</td><td>登录时</td><td>使用登录、云同步、社区时必需</td><td>至注销账号</td></tr>
+<tr><td>短信验证码</td><td>验证手机号码</td><td>登录时</td><td>同上</td><td>5 分钟内有效，验证后作废</td></tr>
+<tr><td>年龄段（是否满 14 周岁）</td><td>适用儿童保护规则和社区发布限制</td><td>注册时</td><td>同上</td><td>至注销账号</td></tr>
+<tr><td>音色预设</td><td>云端备份和多设备同步</td><td>你点击“保存到云端”时</td><td>否</td><td>至你删除或注销账号</td></tr>
+<tr><td>课程学习进度</td><td>多设备同步学习进度</td><td>你选择同步时</td><td>否</td><td>至你删除或注销账号</td></tr>
+<tr><td>社区帖子、评论、图片、视频</td><td>审核后公开展示</td><td>你发布时</td><td>否</td><td>至你删除或注销账号</td></tr>
+<tr><td>举报内容</td><td>处理违规内容</td><td>你举报时</td><td>否</td><td>处理完成后 6 个月</td></tr>
+<tr><td>屏蔽名单</td><td>不再向你展示被屏蔽用户的帖子和评论（对方看不到这份名单）</td><td>你屏蔽他人时</td><td>否</td><td>至你解除屏蔽或注销账号</td></tr>
+<tr><td>内容检查结果</td><td>关键词和内容安全服务对待审内容给出的结果，供人工审核参考</td><td>你提交帖子、评论或修改昵称时</td><td>否</td><td>6 个月，或至你删除内容、注销账号</td></tr>
+<tr><td>IP 地址、操作时间、使用的功能</td><td>账号安全、防止滥用、依法留存网络日志</td><td>使用登录、云同步、社区等联网功能时</td><td>使用联网功能时必需</td><td>6 个月</td></tr>
+</tbody></table></div>
+<p>以下信息只保存在你的设备上，我们无法获取：练习记录、录音和录像、本机曲目和工程、界面设置、作品包。</p>
+<p class="meta">运营者：{{operator.name}} · 地址：{{operator.address}} · 联系邮箱：{{operator.email}}</p>
+<a class="back" href="../">‹ 返回 {{name}}</a>
+</main>
+</body>
+</html>

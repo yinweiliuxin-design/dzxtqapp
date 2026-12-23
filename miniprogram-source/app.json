@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/web/web",
+    "pages/legal/legal"
+  ],
+  "window": {
+    "navigationBarTitleText": "Silvio",
+    "navigationBarBackgroundColor": "#F4F7FB",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F4F7FB"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
