@@ -1,6 +1,6 @@
 /* Same-origin app assets only. User records, media, accounts and API traffic are never cached. */
 'use strict';
-const VERSION='20261223-v29-21-cn-11',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
+const VERSION='20261223-v29-22-cn-1',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
 const FILES=Object.freeze([
   "daily-plan.js",

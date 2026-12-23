@@ -10,14 +10,17 @@ const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'..'),release=JSON.parse(fs.readFileSync(path.join(root,'web-source','release.json'),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const major=Number(release.label.match(/\d+/)[0]);
-const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice'];
-// The last three: a home page with today's list (see daily-plan.js), made from a small practice log, and its first two items.
+const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first'];
+// The last four: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
+// the app plays them, with the practice settings open.
 async function openPage(p,id){
   if(id==='plan-home'){
     await p.evaluate(()=>{const songs=window.SV_SEED.songs,tune=(id,bars,days)=>{const s=songs.find(s=>s.id===id);return {song:id,meter:s.practice.meter,semitone:0,tune:window.SVPracticeLog.fingerprint(s.melody+'|'+(Number(s.practice.pickup)||0)),at:new Date(Date.now()-days*864e5).toISOString(),bars};};
       localStorage.setItem('smartvio-practice-log-v1',JSON.stringify({schema:1,tunes:[tune('S001',{2:['F#5l','','F#5l'],4:['E5o']},0),tune('S006',{1:['E5h'],2:['','D5l','','C#5h']},5)]}));});
     await p.reload({waitUntil:'networkidle'});await wait(2500);await p.evaluate(()=>{location.hash='home';});
-  }else if(id==='plan-tuner')await p.locator('[data-action="plan-start"]').click();else if(id==='plan-practice')await p.locator('[data-action="plan-next"]').click();else await p.evaluate(h=>{location.hash=h;},id);
+  }else if(id==='plan-tuner')await p.locator('[data-action="plan-start"]').click();else if(id==='plan-practice')await p.locator('[data-action="plan-next"]').click();else if(id==='listen-first'){
+    await p.evaluate(()=>{document.querySelector('.practice-settings details').open=true;});await p.locator('.transport [data-action="mic-practice"]').click();await p.locator('.drill-listen').waitFor({timeout:8000});
+  }else await p.evaluate(h=>{location.hash=h;},id);
 }
 const countries={en:0,ja:2,de:3,zh:4};
 // Characters that exist only in Simplified Chinese; they must not appear in the Japanese UI.

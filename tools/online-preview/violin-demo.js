@@ -1,7 +1,7 @@
 /* Online preview only: the page host blocks the microphone, so play-along can listen to the app's bundled violin recordings instead. Nothing in the app
  * is changed: this only answers the app's microphone request, after asking the viewer. The "player" watches which note the app highlights and plays it,
  * a moment late like a person, with a few mistakes on purpose. When one to four bars are being practised the first round has one flat note and the others are
- * in tune, so the viewer sees the speed stay and then go up. */
+ * in tune, so the viewer sees the speed stay and then go up. While the app itself plays the bars first, the player listens. */
 (function(){
   'use strict';
   const RECORDINGS=[['A3',57],['E4',64],['A4',69],['E5',76],['A5',81],['E6',88],['A6',93]];
@@ -27,7 +27,7 @@
     const quiet=()=>{if(!voice)return;const {gain,source}=voice,now=context.currentTime;gain.gain.cancelScheduledValues(now);gain.gain.setTargetAtTime(0,now,.012);source.stop(now+.08);voice=null;};
     const timer=setInterval(()=>{
       if(track.readyState==='ended'){clearInterval(timer);quiet();setTimeout(()=>context.close().catch(()=>{}),200);return;}
-      const card=document.querySelector('.note-card.current'),id=card?.dataset.note??null;if(id===current)return;
+      const card=window.SVAudioEngine?.status().playing?null:document.querySelector('.note-card.current'),id=card?.dataset.note??null;if(id===current)return;
       // More than a second without a note is the pause before the next round, not a rest in the music.
       if(current===null&&count>=0&&performance.now()-quietSince>1000){round++;count=-1;}
       if(id===null)quietSince=performance.now();
