@@ -12,10 +12,10 @@ function harness(){
   const plan=[{i:0,start:0,end:2,freq:440},{i:1,start:2,end:4,freq:494},{i:2,start:4,end:6,freq:523}];
   const context={workspace,run:null,runId:0,loopRequest:0,loopsPlaying:false,tuner:false,metro:false,chord:null,audioPending:0,page:'practice',
     prefs:{song:'S001',bpm:60,meter:'4/4',from:1,to:0,semitone:0,repeat:false,a4:440,preset:'Acoustic',effects:{volume:.75},demoVoice:'clean-synth'},
-    performance:{now:()=>now},document:{querySelectorAll:()=>[]},$:id=>{if(!controls.has(id))controls.set(id,{style:{},textContent:''});return controls.get(id);},seconds:n=>String(n),song:()=>({id:context.prefs.song}),
+    performance:{now:()=>now},document:{querySelectorAll:()=>[]},$:id=>{if(!controls.has(id))controls.set(id,{style:{},textContent:'',children:[]});return controls.get(id);},seconds:n=>String(n),song:()=>({id:context.prefs.song}),
     isPracticePage:()=>['practice','lessons'].includes(context.page),rangeModel:()=>({score:{barCount:2},range:{startTick:0,endTick:2880,score:{barCount:2,ppq:480,ticksPerBar:1920,timeSignature:{numerator:4,denominator:4}},events:[]},plan:plan.map(n=>({...n}))}),
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),queueMicrotask,maybeBeginnerGuide(){},
-    engine:{stop(){},stopTuner(){},setPreset(){},setEffects(){},play(notes,settings){plays.push({notes:JSON.parse(JSON.stringify(notes)),settings});return playGate||Promise.resolve({started:true});},startTuner:()=>micGate||Promise.resolve({started:true})},
+    engine:{stop(){},stopTuner(){},setPreset(){},setEffects(){},play(notes,settings){plays.push({notes:JSON.parse(JSON.stringify(notes)),settings});return playGate||Promise.resolve({started:true});},startTuner:()=>micGate||Promise.resolve({started:true}),countIn:async(clicks,length,on)=>{on.onEnd({late:0});return {started:true};}},
     SVScoreModel:{createCoverage:value=>({plan:value}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,
     setInterval:fn=>{timers.set(++timerId,fn);return timerId;},clearInterval:id=>timers.delete(id)
   };

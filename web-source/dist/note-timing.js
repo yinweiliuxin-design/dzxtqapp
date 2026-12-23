@@ -11,20 +11,38 @@
   const SOFT=.3; // after a rest a note begins softly: this share of its strength is taken for its beginning
   const HUSH=.15; // below this share of its strength a note is not sounding: the player has stopped
   const LEAST=3; // notes that must be found before any of them is called early or late
+  const GAP=.004,HOLE=.03; // seconds: a busy device loses pieces of the sound; shorter ones do no harm, longer silence is taken for a stop
+  /* Where a piece of the sound is missing: silence that begins and ends at full strength. A bow never does that; it fades. */
+  function holes(samples,rate){
+    const found=[],side=Math.round(rate*.005),far=Math.round(rate*.04),power=(a,b)=>{let sum=0;a=Math.max(0,a);b=Math.min(samples.length,b);for(let i=a;i<b;i++)sum+=samples[i]*samples[i];return b>a?Math.sqrt(sum/(b-a)):0;};
+    for(let i=0,from=-1;i<samples.length;i++){
+      if(Math.abs(samples[i])<1e-5){if(from<0)from=i;continue;}
+      if(from>0&&i-from>=rate*GAP&&i-from<=rate*HOLE&&power(from-side,from)>power(from-far,from)*.5&&power(i,i+side)>power(i,i+far)*.5)found.push([from/rate,i/rate]);
+      from=-1;
+    }
+    return found;
+  }
   // The sound at about 11 kHz: enough for the partials used here, and a phone gets through it four times as fast.
   function thin(samples,rate){
     const by=Math.max(1,Math.floor(rate/11025)),out=new Float32Array(Math.floor(samples.length/by));
     for(let i=0;i<out.length;i++){let sum=0;for(let k=0;k<by;k++)sum+=samples[i*by+k];out[i]=sum/by;}
-    return {data:out,rate:rate/by};
+    return {data:out,rate:rate/by,holes:holes(samples,rate)};
   }
   // Reading times between two moments, a whole number of blocks apart, and how strongly one partial sounds at each of them.
   function readings({rate},from,to){const block=Math.round(rate*BLOCK),first=Math.round(from*rate),count=Math.max(0,Math.floor((to-from)*rate/block/2)+1);return {block,first,times:Array.from({length:count},(_,i)=>(first+i*2*block)/rate)};}
-  function strength({data,rate},hz,{block,first,times},wide=4){
+  function strength({data,rate,holes:lost=[]},hz,{block,first,times},wide=4){
     // Turned back by its own frequency, the sound of a partial stands still and can be summed block by block; each reading weighs the blocks around it.
     const many=(times.length-1)*2+wide*2,re=new Float64Array(many),im=new Float64Array(many),step=2*Math.PI*hz/rate,cos=Math.cos(step),sin=Math.sin(step);let c=1,s=0,i=first-wide*block;
     for(let k=0;k<many;k++){let a=0,b=0;for(const end=i+block;i<end;i++){const v=data[i]||0;a+=v*c;b+=v*s;const next=c*cos-s*sin;s=s*cos+c*sin;c=next;}re[k]=a;im[k]=b;}
     const weights=Array.from({length:wide*2},(_,j)=>(1-Math.cos(Math.PI*(j+.5)/wide))/(wide*2*block));
-    return times.map((_,t)=>{let a=0,b=0;weights.forEach((w,j)=>{a+=w*re[2*t+j];b+=w*im[2*t+j];});return Math.hypot(a,b);});
+    const level=times.map((_,t)=>{let a=0,b=0;weights.forEach((w,j)=>{a+=w*re[2*t+j];b+=w*im[2*t+j];});return Math.hypot(a,b);}),half=wide*block/rate;
+    // Readings that a missing piece touches say nothing about the bow: they are drawn through from the one before to the one after.
+    for(const [from,to] of lost){
+      const a=times.findIndex(t=>t+half>from),next=times.findIndex(t=>t-half>=to);if(a<0||next===0)continue;
+      const b=next<0?times.length:next,l=level[a-1]??level[b],r=level[b]??l;if(l===undefined)continue;
+      for(let i=a;i<b;i++)level[i]=l+(r-l)*(i-a+1)/(b-a+1);
+    }
+    return level;
   }
   function loudness({data,rate},from,to){const a=Math.max(0,Math.round(from*rate)),b=Math.min(data.length,Math.round(to*rate));let sum=0;for(let i=a;i<b;i++)sum+=data[i]*data[i];return b>a?Math.sqrt(sum/(b-a)):0;}
   // The lowest partials of one note that the other note does not have.
@@ -67,7 +85,7 @@
     return deep<=.55&&(next>=.7||next>=deep*1.4)?times[best]:null;
   }
   const same=(a,b)=>Boolean(a&&b&&a.freq>0&&b.start-a.end<.02&&Math.abs(1200*Math.log2(b.freq/a.freq))<50);
-  const api={thin,readings,strength,own,change,again};
+  const api={holes,thin,readings,strength,own,change,again};
   /* When every note began, in seconds after the start of the music, or null where that cannot be told. `plan` are the notes with start and end, `notes` the verdicts
      on their pitch, `lag` how late the player was heard on the whole. */
   function onsets({take,plan,notes=[],lag=0,until=Infinity}){
@@ -120,6 +138,8 @@
   function clicks({beats,beat,zero},from,to,late=0){
     const out=[];for(let k=Math.max(0,Math.ceil((from-late-zero)/beat-1e-6));zero+k*beat+late<to-.02;k++)out.push({at:zero+k*beat+late,first:k%beats===0});return out;
   }
+  // The beat of the bar at a moment of the passage, counted from 1.
+  const beatAt=({beats,beat,zero},seconds)=>Math.floor((seconds-zero)/beat+1e-6)%beats+1;
   // What there is to say about one play-along, or null when it cannot be told. `sound` as in SVReplay.sound, with the verdicts on the pitch as `notes`.
   function listen(sound,beats){const found=judge(sound.plan,onsets(sound),beats.beat);return found&&{...found,plan:sound.plan,grid:beats};}
 
@@ -201,5 +221,5 @@
     return {picture,off:i=>['early','late'].includes(find(timing,i)?.state),ok:i=>find(timing,i)?.state==='on',says:i=>says(timing,i,lang),chip:i=>{const note=find(timing,i);return note?`<span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span>`:'';},
       block:`<div class="beat-review"><h5>${E(summary(timing,lang))}</h5>${drift?`<p>${E(drift)}</p>`:''}<ul class="note-review-counts" aria-label="${E(c.list)}">${chips}</ul><div id="note-review-beat">${picture}</div><p class="help-text">${E(c.rows+(untold?near(lang)+c.untold(untold):''))}</p></div>`};
   }
-  return {...api,onsets,tolerance,judge,grid,clicks,listen,amount,wrong,find,summary,drifted,says,round,line,view,label,copy,LEAST,MARKS};
+  return {...api,onsets,tolerance,judge,grid,clicks,beatAt,listen,amount,wrong,find,summary,drifted,says,round,line,view,label,copy,LEAST,MARKS};
 });

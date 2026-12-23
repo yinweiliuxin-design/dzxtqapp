@@ -1264,7 +1264,8 @@ main {
 .practice-settings label.row input {
   flex:none
 }
-/* The count before a play-along covers the line above the staff, so nothing on the page moves. */
+/* The beats of the bar cover the line above the staff while the player is counted in and plays, so nothing on the page moves. Big enough to be seen
+   from the corner of the eye; the first beat of the bar has a rim. */
 .score-range {
   position:relative
 }
@@ -1282,22 +1283,53 @@ main {
   display:none
 }
 .count-in i {
-  flex:0 1 38px;
-  aspect-ratio:1;
+  flex:0 1 72px;
   min-width:0;
+  height:44px;
   display:grid;
   place-items:center;
-  border-radius:50%;
+  border:2px solid transparent;
+  border-radius:12px;
   background:var(--accent-soft);
   color:var(--accent-ink);
-  font-size:17px;
+  font-size:20px;
   font-weight:700;
   font-style:normal;
   line-height:1
 }
+.count-in i.counting {
+  border-color:var(--accent-soft);
+  background:var(--paper)
+}
+.count-in i:first-child {
+  border-color:var(--am-solid)
+}
 .count-in i.on {
+  border-color:var(--am-solid);
   background:var(--am-solid);
   color:#fff
+}
+.count-in i.on:first-child {
+  box-shadow:0 0 0 3px var(--accent-soft)
+}
+.count-in i:first-child:nth-last-child(n+9),.count-in i:first-child:nth-last-child(n+9)~i {
+  font-size:12px
+}
+/* What the beats cover cannot be reached with the keyboard either. */
+.score-range:has(.count-in:not([hidden]))>:not(.count-in) {
+  visibility:hidden
+}
+.beat-sound label.row {
+  margin-bottom:0
+}
+.beat-sound .help-text {
+  display:block;
+  margin:0 0 12px 34px
+}
+@media (max-width:760px) {
+  .beat-sound .help-text {
+    margin:-8px 0 12px 27px
+  }
 }
 .score-scroll {
   max-width:100%;
