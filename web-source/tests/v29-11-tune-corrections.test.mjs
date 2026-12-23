@@ -56,3 +56,15 @@ test('Mo Li Hua is corrected but stays out of the mainland edition until its rig
   assert.equal(e.kind,'rights');assert.equal(song('S026').rights.status,'pending');
   assert.match(e.rights,/1957/);assert.match(e.todo,/IMSLP/);
 });
+
+// V29.13. The source prints this refrain twice: as the song's melody, and as a four-part setting whose top staff is the tenor. The app had the tenor.
+test('Hard Times plays the melody of the refrain, not the tenor of its four-part setting',()=>{
+  const s=song('S044'),refrain=['G4:0.5 Ab4:0.5','Bb4:1 R:0.5 Bb4:0.5 Bb4:1 A4:0.5 Bb4:0.5','C5:2 Bb4:1 R:1','Eb5:1 Bb4:1 C5:1 Bb4:1','G4:0.5 G4:0.5 F4:0.75 Eb4:0.25 F4:1 Eb4:0.5 F4:0.5',
+    'G4:1 G4:0.5 G4:0.5 G4:0.5 Bb4:1 G4:0.5','F4:0.75 Eb4:0.25 Eb4:0.5 F4:0.5 G4:1 C5:1','Bb4:1 G4:1 G4:0.5 Eb4:0.5 F4:0.75 F4:0.25','Eb4:3'];
+  assert.equal(s.melody,refrain.join(' '));
+  assert.deepEqual(refrain.map(bar=>bar.split(' ').reduce((sum,note)=>sum+Number(note.split(':')[1]),0)),[1,4,4,4,4,4,4,4,3],'a one-beat upbeat that the last bar completes');
+  assert.deepEqual([s.practice.meter,s.practice.pickup,bars('S044').full],['4/4',1,8]);
+  // The source record names the file and the passage these notes come from.
+  const record=JSON.parse(read('asset-notes/catalog-source-verification.json')).records.find(r=>r.id==='S044').verification;
+  assert.match(record.sourceFile,/\/hardtimes\.mid$/);assert.equal((record.endTick-record.startTick)/record.ppq,32);
+});

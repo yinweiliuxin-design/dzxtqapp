@@ -97,7 +97,7 @@ test('all 68 tunes: every sound is printed at its exact length, bars are full an
 test('four excerpts now have their bar lines where the source scores have them',()=>{
   const bars=id=>written(song(id),song(id).practice.meter,song(id).practice.pickup).split(' | ');
   assert.equal(bars('S039').length,8);assert.equal(bars('S039')[0],'Bb4/4. A4/16 Bb4/16 D5/4.. C5/16');assert.equal(bars('S039')[3],'D5/4 C#5/8. A4/16 C5/8. Bb4/16 A4/16t C5/16t D5/16t Eb5/16t C5/16t A4/16t');
-  assert.deepEqual([song('S044').practice.meter,song('S044').practice.pickup,bars('S044')[0]],['4/4',1,'Eb5/8 Eb5/8']);
+  assert.deepEqual([song('S044').practice.meter,song('S044').practice.pickup,bars('S044')[0]],['4/4',1,'G4/8 Ab4/8']);
   assert.deepEqual(bars('S052').slice(0,3),['R/4 R/4 G4/8 G4/8','Bb4/4. G4/8 G4/4','Bb4/4 R/4 G4/8 Bb4/8']);assert.equal(tuneScore(song('S052')).totalTicks,8*3*960);
   assert.deepEqual([song('S058').practice.meter,song('S058').practice.pickup,bars('S058')[0]],['2/2',2,'A4/4 A4/4']);
 });
