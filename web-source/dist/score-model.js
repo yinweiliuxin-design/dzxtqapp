@@ -137,11 +137,13 @@
       return {...base,state:name,reason:null,share,cents:Math.round(cents(hz,n.freq)),hz};
     });
   }
+  // Whether at least half the notes last long enough to be judged; `spare` is the time wanted beyond the bare minimum.
+  function judgeable(planItems,spare=.02){const {eligible}=createCoverage(planItems),notes=planItems.filter((n,i)=>eligible[i]);return notes.length>0&&notes.filter(n=>n.end-n.start>=WINDOW+SETTLE+SHORTEST+spare).length*2>=notes.length;}
   function coverageResult(state){
     const covered=state.covered.reduce((a,b)=>a+b,0),valid=state.valid.reduce((a,b)=>a+b,0);
     const pitchCoverage=state.activeDuration?Math.min(1,covered/state.activeDuration):null;
     const validInputFraction=state.activeDuration?Math.min(1,valid/state.activeDuration):null;
     return {score:pitchCoverage===null?null:Math.round(pitchCoverage*100),pitchCoverage,validInputFraction,coveredSeconds:covered,activeSeconds:state.activeDuration,noteCoverage:state.plan.map((n,i)=>!state.eligible[i]?null:state.covered[i]/(n.end-n.start)),notes:reviewNotes(state)};
   }
-  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,barStart,countIn,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes};
+  return {PPQ,pitchParts,midi,frequency,transposeName,createScore,selectTicks,selectBars,plan,barStart,countIn,staffPosition,createCoverage,observeCoverage,coverageResult,reviewNotes,judgeable};
 });
