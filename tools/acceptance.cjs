@@ -175,6 +175,21 @@ function launchPreview(){
     ok(await stored()==='2,7,80'&&/选四小节以内/.test(await text('#note-review')),'六小节 '+await stored()+' '+await text('#note-review'));await click('[data-action="choose-all"]');await wait(600);const back=await stored();ok(back==='1,0,80'&&await p.locator('[data-action="choose-all"]').count()===0,'整首 '+back);return {one,some,live,back};
   });
 
+  await step('今天练什么：首页按难点本排出练习单，点“开始”一项接一项，选好段落和速度；做到哪里关掉再开还在',async()=>{
+    const text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),stored=()=>p.evaluate(()=>{const q=JSON.parse(localStorage.getItem('sv12-prefs'));return {at:[q.song,q.from,q.to,q.bpm].join(),plan:q.dailyPlan};});
+    await go('home');const card=await text('#daily-plan');ok(/今天练 (\d+) 分钟/.test(card)&&Number(RegExp.$1)<=10&&/调好四根弦/.test(card)&&/《欢乐颂》第 \d+(–\d+)? 小节/.test(card)&&/整首拉一遍/.test(card),'练习单 '+card);ok(!(await stored()).plan,'还没开始就存下来了');
+    await click('[data-action="plan-start"]');await wait(800);ok(await p.evaluate(()=>location.hash)==='#tuner'&&/今天第 1 项/.test(await text('#daily-step')),'第一项不是调音');await click('[data-action="plan-next"]');await wait(900);
+    const {plan}=await stored(),item=plan.items[1],usual=80,slow=60;ok(plan.items[0].done&&plan.at===1&&item.kind==='spot'&&(await stored()).at===[item.song,item.from,item.to,slow].join(),'第二项 '+JSON.stringify(await stored()));
+    ok(await p.evaluate(()=>{const r=document.querySelector('.transport [data-action="mic-practice"]').getBoundingClientRect();return r.top>0&&r.bottom<innerHeight;}),'跟奏按钮不在眼前');
+    await click('#main [data-action="mic-practice"]');await p.locator('.bar-drill').waitFor({timeout:8000});await p.locator('#log-hint .drill-chip.bad').waitFor({timeout:30000});await click('#main [data-action="stop"]');await wait(600);
+    const spent=(await stored()).plan.items[1].spent;ok(spent>=3,'没有记下练的时间 '+spent);await click('[data-action="plan-next"]');await wait(900);
+    const next=await stored(),third=next.plan.items[next.plan.at];ok(next.plan.at===2&&next.at===(third.kind==='spot'?[third.song,third.from,third.to,slow]:[third.song,1,0,usual]).join(),'第三项 '+JSON.stringify(next));
+    await p.reload({waitUntil:'networkidle'});await wait(2500);await go('home');const again=await text('#daily-plan');ok(/✓ 调好四根弦/.test(again)&&/继续 还剩 \d+ 分钟/.test(again),'重开后 '+again);
+    await p.locator('[data-pref="planMinutes"]').selectOption('5');await wait(600);const five=await text('#daily-plan');ok(/✓ 调好四根弦/.test(five)&&/今天练 [1-5] 分钟/.test(five)&&(await stored()).plan.minutes===5,'改成 5 分钟 '+five);
+    await go('library');await click('[data-action="choose-song"][data-id="S003"]');await wait(800);ok(!(await p.locator('#daily-step').innerText()).trim()&&(await stored()).at==='S003,1,0,80','别的曲子不该显示练习单，速度也要回到平时 '+(await stored()).at);
+    return {card,item:[item.song,item.from,item.to,item.minutes],spent,five};
+  });
+
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
     await click('[data-perf-action="play"]');await wait(500);const m=await mediaPlaying();await click('[data-perf-action="pause"]');

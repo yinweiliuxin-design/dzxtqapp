@@ -10,7 +10,15 @@ const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'..'),release=JSON.parse(fs.readFileSync(path.join(root,'web-source','release.json'),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const major=Number(release.label.match(/\d+/)[0]);
-const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile'];
+const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice'];
+// The last three: a home page with today's list (see daily-plan.js), made from a small practice log, and its first two items.
+async function openPage(p,id){
+  if(id==='plan-home'){
+    await p.evaluate(()=>{const songs=window.SV_SEED.songs,tune=(id,bars,days)=>{const s=songs.find(s=>s.id===id);return {song:id,meter:s.practice.meter,semitone:0,tune:window.SVPracticeLog.fingerprint(s.melody+'|'+(Number(s.practice.pickup)||0)),at:new Date(Date.now()-days*864e5).toISOString(),bars};};
+      localStorage.setItem('smartvio-practice-log-v1',JSON.stringify({schema:1,tunes:[tune('S001',{2:['F#5l','','F#5l'],4:['E5o']},0),tune('S006',{1:['E5h'],2:['','D5l','','C#5h']},5)]}));});
+    await p.reload({waitUntil:'networkidle'});await wait(2500);await p.evaluate(()=>{location.hash='home';});
+  }else if(id==='plan-tuner')await p.locator('[data-action="plan-start"]').click();else if(id==='plan-practice')await p.locator('[data-action="plan-next"]').click();else await p.evaluate(h=>{location.hash=h;},id);
+}
 const countries={en:0,ja:2,de:3,zh:4};
 // Characters that exist only in Simplified Chinese; they must not appear in the Japanese UI.
 const SIMPLIFIED='这们个设练习录调选择页课进说时么吗还对开关闭请让给从过见后为网络连导删击显';
@@ -40,7 +48,7 @@ function launchPreview(){
       await p.locator('[data-action="choose-instrument"]').nth(instrument).click();await p.click('[data-action="commit-instrument"]');await wait(800);
       const guest=p.locator('[data-account-action="guest"]').filter({visible:true});if(await guest.count())await guest.first().click();await wait(800);
       for(const id of pages){
-        await p.evaluate(h=>{location.hash=h;},id);await wait(1100);
+        await openPage(p,id);await wait(1100);
         const data=await p.evaluate(()=>{
           const texts=new Set();const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
           while((n=walker.nextNode())){const el=n.parentElement;if(!el||el.closest('script,style,svg,noscript,[data-user-content]'))continue;const cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')continue;const r=el.getBoundingClientRect();if(!r.width&&!r.height)continue;const t=n.nodeValue.replace(/\s+/g,' ').trim();if(t)texts.add(t);}

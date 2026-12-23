@@ -122,5 +122,5 @@
     const list=tunes.map(row=>{const start=first(rows(row.bars)),facts=[row.date,...(row.semitone?[c.shift(row.semitone)]:[]),...(start?[c.start(start.bar),says(start,lang,row.name)]:[c.fine])];return `<div class="saved-row"><div class="activity-left"><strong>${E(row.title)}</strong><small>${E(facts.join(' · '))}</small></div>${button(c.open,'log-open',start?'primary':'secondary',` data-id="${E(row.id)}" aria-label="${E(c.openTune(row.title))}"`)}</div>`;}).join('');
     return `<section class="panel" id="practice-log-overview" data-i18n-ignore><div class="panel-header"><h3>${E(c.title)}</h3>${tunes.length?`<span class="badge">${E(c.count(tunes.length))}</span>`:''}</div><p>${E(tunes.length?c.intro:c.empty)}</p>${list}${tunes.length?`<p class="help-text">${E(c.kept)}</p>${button(c.clear,'log-clear','ghost')}`:''}</section>`;
   }
-  return {KEY,RUNS,TUNES,copy,marks,fingerprint,verdict,rows,first,validate,create,panel,hint,overview};
+  return {KEY,RUNS,TUNES,copy,marks,fingerprint,verdict,rows,first,validate,create,says,panel,hint,overview};
 });
