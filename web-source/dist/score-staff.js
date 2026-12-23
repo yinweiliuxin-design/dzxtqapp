@@ -174,7 +174,7 @@
         const heads=list.map(g=>`<g class="staff-note staff-small" data-note="${g.source}"${fade(number)}>${g.ledgerYs.map(y=>line(g.x-7,y,g.x+7,y)).join('')}${g.sign?sign(g.x-13,g.y+4,g.sign,13):''}<ellipse cx="${num(g.x)}" cy="${num(g.y)}" rx="4.4" ry="3.2" transform="rotate(-18 ${num(g.x)} ${num(g.y)})" fill="currentColor" stroke="currentColor"/>${line(g.x+4,g.y,g.x+4,tip,1.2)}</g>`).join('');
         return heads+(list.length>1?strip(a,tip,b,tip,2.4)+strip(a,tip+4,b,tip+4,2.4):curve(`M${num(a)} ${num(tip)}q8 5 2.5 11M${num(a-4)} ${num(tip+10)}l10-7`,1.2));
       };
-      for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="895" y2="${l*12}" stroke="currentColor" opacity=".28"/>`;
+      for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="895" y2="${l*12}" class="staff-line"/>`;
       out+='<text x="29" y="40" font-size="55" font-family="Georgia,serif">𝄞</text>';
       // Stems first: a beam is one straight line that every stem in its group reaches.
       const groups=new Map();for(const s of flat)if(s.beam)groups.set(s.beam,[...(groups.get(s.beam)||[]),s]);
@@ -201,7 +201,7 @@
       }
       for(const b of row){
         const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22)):0,labelY=Math.min(-14,tops);reach(labelY-8);
-        out+=`<text class="bar-label" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" stroke="currentColor" opacity=".35"/>`;
+        out+=`<text class="bar-label" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" class="staff-bar"/>`;
         for(const s of b.symbols){
           out+=ornaments(s.small,b.number);
           if(s.rest){

@@ -170,6 +170,8 @@ body { background:var(--bg); }
 .song-cover .favorite,.song-card.has-artwork .song-cover>.favorite { width:44px; height:44px; min-height:44px; padding:12px; top:9px; right:9px; background:#ffffffed; color:#b22646; }
 .song-cover .favorite.active { background:#fff0f3; }
 .favorite.active svg { fill:var(--am-action); stroke:var(--am-action); }
+/* On a cover the button stays white in both themes, so its heart needs the deep blue. */
+.song-cover .favorite.active svg { fill:var(--am-solid); stroke:var(--am-solid); }
 .song-list { border-radius:18px; padding:0 20px; }
 .song-list-cover { border-radius:9px; }
 .song-list .song-title { font-size:14px; }
@@ -229,7 +231,10 @@ body { background:var(--bg); }
 .sl-coach-instruction { border-color:var(--line); }
 .sl-workspace .sl-loop button,[data-theme=dark] .sl-workspace .sl-loop button { background:var(--am-surface); min-height:44px; }
 .sl-workspace .sl-fineprint,[data-theme=dark] .sl-workspace .sl-fineprint,.sl-status { color:var(--muted); font-size:12px; }
-.sl-workspace .sl-feedback,[data-theme=dark] .sl-workspace .sl-feedback { color:var(--green); background:var(--green-soft); border-color:var(--line); }
+/* Green means in tune: too low or too high is amber, waiting and unclear input stay neutral. */
+.sl-workspace .sl-feedback,[data-theme=dark] .sl-workspace .sl-feedback { color:var(--muted); background:var(--am-surface); border-color:var(--line); }
+.sl-workspace .sl-feedback:is([data-status=in-tune],[data-status=matched]) { color:var(--sv-signal-ink); background:var(--sv-signal-soft); }
+.sl-workspace .sl-feedback:is([data-status=low],[data-status=high]) { color:var(--sv-off-ink); background:var(--sv-off-soft); }
 .sl-video-section,[data-theme=dark] .sl-video-section { background:var(--am-surface); }
 .sl-workspace .sl-tools button,[data-theme=dark] .sl-workspace .sl-tools button { background:var(--paper); min-height:44px; }
 .sl-workspace button:focus-visible,.lp-path button:focus-visible { outline-color:var(--am-focus); }

@@ -77,7 +77,8 @@ test('the build names the app, loads the edition before the app scripts and afte
     assert.match(html,/<title>Silvio 小提琴<\/title>/,page);
     assert.match(html,/<meta name="apple-mobile-web-app-title" content="Silvio 小提琴">/,page);
     const scripts=[...html.matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
-    assert.deepEqual(scripts.slice(0,2),['edition-config.js','edition.js'],page);
+    assert.deepEqual(scripts.slice(0,3),['theme-boot.js','edition-config.js','edition.js'],page);
+    assert.ok(html.indexOf('edition-config.js')>html.indexOf('<body>'),page+' loads the edition before the page exists');
     const sheets=[...html.matchAll(/<link rel="stylesheet" href="([^"?]+)/g)].map(m=>m[1]);
     assert.deepEqual(sheets.slice(-2),['theme-apple.css','edition.css'],page);
     assert.doesNotMatch(html,/data-action="country-settings"/,page+' still offers the country picker');

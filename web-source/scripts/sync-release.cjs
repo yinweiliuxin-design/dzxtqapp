@@ -9,6 +9,8 @@ for(const file of ['index.html','client.html']){
  const addScript=(name,before)=>{if(!html.includes('src="'+name+'?'))html=html.replace('<script src="'+before+'?', '<script src="'+name+'?v='+release.assetsVersion+'"></script><script src="'+before+'?')};
  addScript('release.js','seed.js');addScript('violin-tuner.js','score-model.js');addScript('score-staff.js','media-store.js');addScript('workspace-backup.js','audio-engine.js');addScript('lesson-progress-cloud.js','lesson-client.js');addScript('reliability-ui.js','client.js');
  if(!html.includes('href="reliability-v29.css?'))html=html.replace('</head>','<link rel="stylesheet" href="reliability-v29.css?v='+release.assetsVersion+'"></head>');
+ // The saved theme is applied before the first paint, so its script sits in the head, ahead of the stylesheets.
+ if(!html.includes('src="theme-boot.js?'))html=html.replace('</title>','</title><script src="theme-boot.js?v='+release.assetsVersion+'"></script>');
  // The Apple-style theme (V29.3) must load after every other stylesheet.
  if(!html.includes('href="theme-apple.css?'))html=html.replace('</head>','<link rel="stylesheet" href="theme-apple.css?v='+release.assetsVersion+'"></head>');
  html=html.replace(/((?:src|href)="[^"]+\.(?:js|css)\?v=)[^"]+/g,(_,prefix)=>prefix+release.assetsVersion).replace(/Studio · V[\d.]+/g,'Studio · '+release.label);
@@ -16,7 +18,7 @@ for(const file of ['index.html','client.html']){
 }
 for(const file of ['sw.js','offline.js']){
  let code=fs.readFileSync(path.join(dist,file),'utf8').replace(/const VERSION='[^']+'/,"const VERSION='"+release.assetsVersion+"'");
- if(file==='sw.js')for(const name of ['release.js','violin-tuner.js','score-staff.js','workspace-backup.js','lesson-progress-cloud.js','reliability-ui.js','reliability-v29.css','theme-apple.css'])if(!code.includes("'"+name+"'")&&!code.includes(JSON.stringify(name)))code=code.replace('const FILES=Object.freeze([','const FILES=Object.freeze([\n  '+JSON.stringify(name)+',');
+ if(file==='sw.js')for(const name of ['release.js','violin-tuner.js','score-staff.js','workspace-backup.js','lesson-progress-cloud.js','reliability-ui.js','reliability-v29.css','theme-apple.css','theme-boot.js'])if(!code.includes("'"+name+"'")&&!code.includes(JSON.stringify(name)))code=code.replace('const FILES=Object.freeze([','const FILES=Object.freeze([\n  '+JSON.stringify(name)+',');
  fs.writeFileSync(path.join(dist,file),code);
 }
 console.log(JSON.stringify(release));
