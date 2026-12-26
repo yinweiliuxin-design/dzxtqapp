@@ -119,7 +119,7 @@ server.listen(0,'127.0.0.1',async()=>{
     // 模拟麦克风一直是 440 Hz，欢乐颂开头是 F♯4 F♯4 G4 A4。
     await go(p,'library');await p.locator('#main [data-action="choose-song"][data-id="S004"]').first().click();await wait(900);
     await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on').first().waitFor({timeout:8000});ok(await p.locator('#count-in i').count()===4,'没有数四拍');
-    await p.locator('#count-in').waitFor({state:'hidden',timeout:8000});await wait(4600);await p.click('.transport [data-action="stop"]');await wait(500);
+    await p.locator('#count-in i:not(.counting)').first().waitFor({timeout:8000});await wait(4600);await p.click('.transport [data-action="stop"]');await wait(500);
     const cards=await p.$$eval('.note-card',e=>e.slice(0,4).map(x=>x.innerText.replace(/\s+/g,' ').trim()));
     ok(cards.join('|')==='F♯4 别的音|F♯4 别的音|G4 别的音|A4 拉准了','逐音结果 '+cards.join('|'));await p.locator('.note-review').scrollIntoViewIfNeeded();await shot(p,'note-review');
     await p.click('[data-action="review-bar"]');await wait(600);const only=await prefs(p);ok(only.from===1&&only.to===1,'只练一小节 '+only.from+'–'+only.to);
@@ -157,6 +157,12 @@ server.listen(0,'127.0.0.1',async()=>{
     const sum=(await p.locator('.beat-review h5').innerText()).trim(),marks=await p.evaluate(()=>['early','late'].map(s=>document.querySelectorAll('.staff-mark.is-'+s).length).join());ok(/个音里，2 个没在拍子上/.test(sum)&&marks==='1,1','结果 '+sum+' '+marks);await p.locator('.beat-review').scrollIntoViewIfNeeded();await wait(400);await shot(p,'on-the-beat');p.off('request',listen);ok(!sent.length,'有上传 '+sent.join());
     for(const [file,rule] of [['legal/permissions.html',/和拍子比较.*不存成文件，也不上传/],['legal/privacy.html',/供你回听，并在本机和拍子比较/],['edition.js',/看拍子准不准，不保存/]])ok(rule.test(await p.evaluate(async f=>(await fetch(f)).text(),file)),file+' 没有写明');
     await p.click('[data-action="review-clear"]');await tune(was);return {sum};
+  });
+  await step('跟奏时一直有拍子：谱面上方的方块接着走；拍子声默认不响，设置里写明外放时麦克风会听到',async()=>{
+    const watch=require('./beat-watch.cjs'),details=p.locator('.practice-settings details'),box=p.locator('[data-pref="beatSound"]');await p.evaluate(watch.start);await p.click('.transport [data-action="mic-practice"]');await p.locator('#count-in i.on:not(.counting)').first().waitFor({timeout:15000});await wait(2600);await p.locator('.score-panel').first().scrollIntoViewIfNeeded();await shot(p,'beat');
+    const {beats,clicks}=await p.evaluate(watch.take);await p.click('.transport [data-action="stop"]');await wait(500);const n=beats.filter(b=>b[2]==='count').length,bar=Number((await prefs(p)).meter.split('/')[0]);ok(beats.length>n+2&&beats.every((b,i)=>!i||b[1]===beats[i-1][1]%bar+1)&&clicks.length===n,'拍子 '+JSON.stringify({beats:beats.map(b=>b[1]+b[2][0]).join(' '),clicks:clicks.length}));
+    if(!await details.evaluate(d=>d.open))await details.locator('summary').click();const says=(await p.locator('.beat-sound').innerText()).replace(/\s+/g,' ').trim();ok(/^戴着耳机，跟奏时加上拍子声 外放时麦克风会听到，所以默认不响。/.test(says)&&!await box.isChecked(),'设置 '+says);await box.scrollIntoViewIfNeeded();await shot(p,'beat-setting');await details.locator('summary').click();
+    if(await p.locator('[data-action="review-clear"]').count())await p.click('[data-action="review-clear"]');return {beats:beats.length,says};
   });
   await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
     const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};

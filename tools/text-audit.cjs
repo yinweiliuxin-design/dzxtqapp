@@ -10,10 +10,10 @@ const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'..'),release=JSON.parse(fs.readFileSync(path.join(root,'web-source','release.json'),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const major=Number(release.label.match(/\d+/)[0]);
-const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first','listen-again','listen-note','off-beat','off-beat-next'];
-// The last eight: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
+const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first','listen-again','listen-note','off-beat','off-beat-next','beat'];
+// The last nine: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
 // the app plays them, with the practice settings open; then the end of that round, when it can be heard again, and one note of it being compared;
-// and a play-along with one note early and one late, each of them chosen.
+// a play-along with one note early and one late, each of them chosen; and the beat above the staff while the player plays, with the practice settings open.
 async function openPage(p,id){
   if(id==='plan-home'){
     await p.evaluate(()=>{const songs=window.SV_SEED.songs,tune=(id,bars,days)=>{const s=songs.find(s=>s.id===id);return {song:id,meter:s.practice.meter,semitone:0,tune:window.SVPracticeLog.fingerprint(s.melody+'|'+(Number(s.practice.pickup)||0)),at:new Date(Date.now()-days*864e5).toISOString(),bars};};
@@ -27,6 +27,8 @@ async function openPage(p,id){
     await p.locator('[data-action="choose-all"]').click();await wait(400);await p.evaluate(require(root+'/tools/bow-player.cjs'),{4:-.25,7:.25});await p.locator('.transport [data-action="mic-practice"]').click();await p.locator('.note-card.current[data-note="8"]').waitFor({timeout:40000});
     await p.locator('.transport [data-action="stop"]').click();await p.locator('#note-review-beat').waitFor({timeout:8000});await p.evaluate(()=>window.__microphone());if(await p.locator('.staff-mark:is(.is-early,.is-late)').count()!==2)throw Error('off-beat: '+await p.locator('.beat-review').innerText());
   }else if(id==='off-beat-next'){await p.locator('[data-action="review-next"]').click();
+  }else if(id==='beat'){
+    await p.evaluate(()=>{document.querySelector('.practice-settings details').open=true;});await p.locator('.transport [data-action="mic-practice"]').click();await p.locator('#count-in i.on:not(.counting)').first().waitFor({timeout:15000});
   }else await p.evaluate(h=>{location.hash=h;},id);
 }
 const countries={en:0,ja:2,de:3,zh:4};

@@ -274,16 +274,23 @@
       const failure=tick();if(failure)throw failure;run.timer=interval(tick,30);return {started:true,bpm,beats,denominator,source:'browser-synthesis'};
     }
     // Counts a player in: clicks at fixed times, then one call when the first note is due. The calls follow the sound that has left the speaker,
-    // so ear, eye and score agree. With the app's volume at 0 it counts silently.
+    // so ear, eye and score agree. With the app's volume at 0 it counts silently. No clicks and a length of 0 start without a count.
+    // `beats` are the beats of the music from that first note on: they are heard for as long as `sounding` says so, on the same clock, so the beat runs through.
     async function countIn(clicks,length,settings={}){
-      if(!Array.isArray(clicks)||!clicks.length||clicks.length>32||!Number.isFinite(length)||length>120||clicks.some((c,i)=>!Number.isFinite(c?.at)||c.at<(i?clicks[i-1].at:0)||c.at>=length))throw error('INVALID_VALUE','预备拍无效');
+      const {beats=[],sounding=()=>true}=settings,bad=(list,end)=>!Array.isArray(list)||list.some((c,i)=>!Number.isFinite(c?.at)||c.at<(i?list[i-1].at:0)||c.at>=end);
+      if(bad(clicks,length)||bad(beats,7200)||clicks.length>32||!Number.isFinite(length)||length>120||!clicks.length&&length!==0)throw error('INVALID_VALUE','预备拍无效');
       stopMetronome();const generation=metroGeneration,ctx=await unlock();if(generation!==metroGeneration)return {started:false,cancelled:true};
-      const run={base:ctx.currentTime+.1,shown:-1,timer:null,onEnd:settings.onEnd};metro=run;
+      const run={base:ctx.currentTime+.1,shown:-1,next:0,timer:null,onEnd:settings.onEnd,over:false};metro=run;
       try{for(const click of clicks)tone(click.beat===1?1400:900,run.base+click.at,.04,'metro',.08);}catch(cause){stopMetronome();throw cause;}
       run.timer=interval(()=>{
         const at=audibleContextTime(ctx,env.performance?.now?.())-run.base;let i=run.shown;while(i+1<clicks.length&&clicks[i+1].at<=at)i++;
         if(i!==run.shown){run.shown=i;settings.onBeat?.(i);}
-        if(at>=length&&metro===run){cancel(run.timer);metro=null;run.onEnd?.({late:at-length});}
+        // Only a little ahead, so that switching the sound off is heard at once. A beat that is already too late is left out.
+        try{while(run.next<beats.length&&run.base+length+beats[run.next].at<ctx.currentTime+.25){const beat=beats[run.next++],due=run.base+length+beat.at;if(due>=ctx.currentTime&&sounding())tone(beat.first?1400:900,due,.04,'metro',.08);}}
+        catch(cause){run.next=beats.length;lastError=error('METRONOME_FAILED','节拍器未能继续播放',cause);}
+        const ends=at>=length&&!run.over,{onEnd}=run;if(ends){run.over=true;run.onEnd=null;}
+        if(run.over&&run.next>=beats.length){cancel(run.timer);if(metro===run)metro=null;}
+        if(ends)onEnd?.({late:at-length});
       },20);
       return {started:true,length,source:'browser-synthesis'};
     }

@@ -52,6 +52,15 @@ test('after a stop or a note that did not sound, the next one begins where it is
   for(const noise of [0,.0015])for(const stop of [.15,.35]){const t=tune(TUNE),times=timing.onsets({take:bow(t.plan,()=>0,{noise,stop}),plan:t.plan,lag:.15});times.forEach((at,k)=>near(at??NaN,t.plan[k].start+.18,.05));}
   for(const noise of [0,.0015])for(const gone of [2,4,8]){const t=tune(TUNE),found=hear(t,bow(t.plan,n=>n.i===gone?null:0,{noise}));assert.equal(found.notes[gone+1].state,'on',noise+' '+gone+' '+states(found));near(found.notes[gone+1].off,0,.05);assert.equal(found.count.early+found.count.late,0,states(found));}
 });
+test('a piece of the sound that a busy device loses is not taken for a turn of the bow',()=>{
+  const t=tune(TUNE),clean=bow(t.plan),lose=(at,length)=>({rate:RATE,read:(from,to)=>{const data=clean.read(from,to);for(const second of at)data.fill(0,Math.round((second-from)*RATE),Math.round((second+length-from)*RATE));return data;}});
+  for(const length of [.005,.01,.028])for(const after of [.12,.215,.26]){
+    // In the second of two equal notes, in the first of them and where the pitch changes.
+    const at=[1,3,8,10].map(k=>t.plan[k].start+.18+after).concat([4,12].map(k=>t.plan[k].start+.18-after)),found=hear(t,lose(at,length));assert.equal(states(found),Array(14).fill('on').join(' '),length+' '+after);
+    assert.equal(timing.holes(lose(at,length).read(-1,16),RATE).length,at.length);
+  }
+  assert.equal(timing.holes(clean.read(-1,16),RATE).length,0);assert.equal(timing.holes(bow(t.plan,()=>0,{noise:0,stop:.03}).read(-1,16),RATE).length,0,'a bow that is lifted fades: that is a stop');
+});
 test('getting faster or slower all the way is said as such',()=>{
   const t=tune(TUNE+' '+TUNE),fast=hear(t,bow(t.plan,n=>-.03*n.start)),slow=hear(t,bow(t.plan,n=>.03*n.start));
   assert.ok(fast.drift<-.6&&slow.drift>.6,fast.drift+' '+slow.drift);assert.equal(fast.notes[0].state,'on');assert.equal(fast.notes.at(-1).state,'early');assert.equal(slow.notes.at(-1).state,'late');
