@@ -86,7 +86,7 @@
   const records=state=>['done','limited'].includes(state.over)?[state.marks,state.marks]:Object.keys(state.marks).length?[state.marks]:[];
   const E=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const called=({from,to},lang)=>{const name=root.SVNoteReview.passage;return {name:name(from,to,lang),title:name(from,to,lang,{title:true}),many:to>from};};
-  // `describe(note)` gives {name, heard, midi}, as for the note-by-note panel. In a passage the sentence starts with the bar the note is in.
+  // `describe(note)` gives {name, heard, place}, as for the note-by-note panel. In a passage the sentence starts with the bar the note is in.
   function says(state,{lang,describe}){
     const c=copy(lang),p=called(state,lang),last=isLast(state);
     if(state.event==='miss')return (state.note?(p.many?c.where(root.SVNoteReview.passage(state.note.bar,state.note.bar,lang,{title:true})):'')+root.SVNoteReview.nudge(state.note,{lang,...describe(state.note)})+(lang==='zh'||lang==='ja'?'':' '):'')+c.stay(speed(state));

@@ -62,15 +62,9 @@
   };
   const copy=lang=>COPY[lang]||COPY.en,label=(state,lang)=>(LABELS[lang]||LABELS.en)[state];
   const signs=name=>name.replace('#','♯').replace('b','♭');
-  /* Where a note lies in first position, or null when that is not certain. Six semitones above a string is either a high third or a low fourth finger. */
-  function firstPosition(midi){
-    if(!Number.isFinite(midi)||midi<55||midi>83)return null;
-    const [string,open]=[['E',76],['A',69],['D',62],['G',55]].find(([,open])=>midi>=open),step=midi-open;
-    return step===6?null:{string,finger:[0,1,1,2,2,3,null,4][step]};
-  }
-  // `note` is one verdict; `name` the written pitch, `heard` the pitch that was heard, `midi` the number of the written pitch.
-  function advice(note,{lang,name,heard,midi}){
-    const c=copy(lang),low=note.cents<0,place=firstPosition(midi);
+  // `note` is one verdict; `name` the written pitch, `heard` the pitch that was heard, `place` the string and finger of the written pitch in first position, if it has any (see fingering.js).
+  function advice(note,{lang,name,heard,place}){
+    const c=copy(lang),low=note.cents<0;
     if(note.state==='ok')return c.ok;
     if(note.state==='unclear')return note.reason==='short'?c.short:c.quiet;
     if(note.state==='other')return c.other(signs(heard),signs(name));
@@ -80,10 +74,10 @@
   // What a passage is called: 第 2 小节, 第 2–3 小节; `title` when the name starts a sentence.
   function passage(from,to,lang,{title=false}={}){const name=copy(lang).bars(from,to>from?(lang==='ja'?'〜':'–')+to:'');return title?name[0].toUpperCase()+name.slice(1):name;}
   // One short sentence for a player who is about to play the bar again.
-  function nudge(note,{lang,name,heard,midi}){
+  function nudge(note,{lang,name,heard,place}){
     const c=copy(lang),n=signs(name);
     if(note.state==='other')return c.nudge.other(signs(heard||'?'),n);
-    return c.nudge[note.state](n)+(firstPosition(midi)?.finger===0?c.nudge.open(note.state==='low'):c.move(note.state==='low'));
+    return c.nudge[note.state](n)+(place?.finger===0?c.nudge.open(note.state==='low'):c.move(note.state==='low'));
   }
   function measured(note,lang){
     const c=copy(lang);if(note.share===null)return '';
@@ -99,7 +93,7 @@
   const E=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const button=(text,action,kind='secondary',extra='')=>`<button type="button" class="button ${kind} small" data-action="${action}"${extra}>${E(text)}</button>`;
   /* The panel under the staff. `review` = {notes, selected}; `focus` = {bar, last, back} while a few bars are being practised, with the passage and speed to go back to;
-     `replay` = {row, note, pick, kept}, the parts of replay.js, when the sound of the play-along can be heard again; `beat` is the view of note-timing.js on the same sound; `describe(note)` gives {name, heard, midi}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
+     `replay` = {row, note, pick, kept}, the parts of replay.js, when the sound of the play-along can be heard again; `beat` is the view of note-timing.js on the same sound; `describe(note)` gives {name, heard, place}. When they repeat by themselves, `ready` says so beforehand and `outcome` = {title, text, done} how it went. */
   function panel({review,focus,bpm,from,to,lang,describe,ready,outcome,replay,beat}){
     const c=copy(lang),back=focus?button(c.back(focus.back.bpm),'review-back',outcome?.done?'primary':'secondary'):'',ended=outcome?`<h4>${E(outcome.title)}</h4><p>${E(outcome.text)}</p>`:'';
     if(outcome&&(outcome.done||!review))return `<section class="note-review" aria-label="${E(outcome.title)}">${ended}${review&&beat?beat.block:''}${review&&replay?replay.row:''}<div class="note-review-actions">${back}${review?button(c.clear,'review-clear','ghost'):''}</div>${review&&replay?`<p class="help-text">${E(replay.kept)}</p>`:''}</section>`;
@@ -117,5 +111,5 @@
     const next=alone?(pace?c.slower(pace):''):c.only(note.bar,pace);
     return `<p class="note-review-title"><strong>${E(signs(about.name))}</strong> <span>${E(c.bar(note.bar))}</span> <span class="note-review-state is-${note.state}">${MARKS[note.state]} ${E(label(note.state,lang))}</span>${beat?` ${beat.chip(note.i)}`:''}</p>${line?`<p class="note-review-measure">${E(line)}</p>`:''}<p>${E(said)}</p><div class="note-review-actions">${replay?.note||''}${next?button(next,'review-bar','primary',` data-bar="${note.bar}"`):''}${trouble(review.notes,beat).length>1?button(c.next,'review-next'):''}</div>`;
   }
-  return {STATES,MARKS,label,firstPosition,advice,nudge,measured,summary,problems,trouble,slower,panel,detail,signs,only,passage};
+  return {STATES,MARKS,label,advice,nudge,measured,summary,problems,trouble,slower,panel,detail,signs,only,passage};
 });

@@ -175,7 +175,6 @@ input[type=range] { min-height:44px; touch-action:pan-y; }
  .score-top { padding:18px; gap:12px; }
  .score-top h3 { font-size:18px; }
  .score-body { padding:14px 18px; }
- .score-scroll { max-width:100%; min-height:112px; max-height:176px; }
  .transport { padding:16px 18px; gap:12px; align-items:center; flex-wrap:wrap; }
  .transport-main { width:100%; }
  .transport-main>.button { min-height:48px; font-size:14px; flex:1 1 130px; }

@@ -7,7 +7,7 @@ const read=file=>fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8'
 const box={};box.globalThis=box;vm.createContext(box);for(const file of ['score-model.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js','workspace-state.js'])vm.runInContext(read(file),box);
 const {SVScoreModel:model,SVBarDrill:drill,SVNoteReview:review,SVPracticeLog:log}=box;
 const LANGS=['zh','en','ja','de'],plain=value=>JSON.parse(JSON.stringify(value)),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
-const note={i:1,bar:2,pitch:'F#5',state:'low',share:.2,cents:-52,hz:718},describe=n=>({name:n.pitch,midi:model.midi(n.pitch),heard:'G5'});
+const note={i:1,bar:2,pitch:'F#5',state:'low',share:.2,cents:-52,hz:718},describe=n=>({name:n.pitch,place:null,heard:'G5'});
 const play=(state,...marks)=>marks.reduce((s,mark)=>drill.judge(s,{marks:mark===undefined?{}:{2:mark},note:mark?note:null,seconds:1}),state);
 
 test('the speeds go up by 5 BPM and end exactly on the speed of the passage',()=>{
@@ -55,8 +55,8 @@ test('every message exists in four languages and nothing is left out',()=>{
     for(const over of ['done','limited','stopped','quiet','time','hidden']){const o=drill.outcome({...s,over},lang);assert.ok(o.title&&o.text);assert.equal(o.done,over==='done'||over==='limited');assert.doesNotMatch(o.title+o.text,/undefined/);}
   }
   assert.equal(drill.says(play(s,'F#5l'),{lang:'zh',describe}),'F♯5 偏低，手指往琴马方向挪一点。留在 60 BPM 再来一遍。');
-  assert.equal(review.nudge({...note,pitch:'E5',state:'high'},{lang:'zh',name:'E5',midi:76}),'E5 偏高，空弦先调音，按弦的话手指往琴头方向退一点。');
-  assert.equal(review.nudge({...note,state:'other'},{lang:'zh',name:'F#5',heard:'G5',midi:78}),'F♯5 拉成了别的音，听到的是 G5。');
+  assert.equal(review.nudge({...note,pitch:'E5',state:'high'},{lang:'zh',name:'E5',place:{string:'E',finger:0}}),'E5 偏高，空弦先调音，按弦的话手指往琴头方向退一点。');
+  assert.equal(review.nudge({...note,state:'other'},{lang:'zh',name:'F#5',heard:'G5',place:{string:'E',finger:1}}),'F♯5 拉成了别的音，听到的是 G5。');
 });
 test('after a finished bar the way back is the main button; otherwise the last round can still be looked at',()=>{
   const base={review:{notes:[note],selected:null},focus:{bar:2,last:2,back:{bpm:80}},bpm:80,from:2,to:2,lang:'zh',describe},s=drill.create({from:2,bpm:75,goal:80});
@@ -79,7 +79,7 @@ function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2',bpm=75,goal=80,bar=2,last
     rangeModel:()=>{const range=model.selectBars(score,context.prefs.from,context.prefs.to);return {score,range,plan:model.plan(range,context.prefs.bpm)};},
     action:async value=>{sessions.push(value);return true;},notify:message=>notices.push(message),persist(){},render(){},userError:e=>e.message,capture:null,capturePending:false,saving:false,T:x=>x,queueMicrotask,maybeBeginnerGuide(){},
     engine:{stop(){stops++;},recordTake(){const take={id:++takes};return {mark(ago){take.ago=ago;},finish:()=>take};},playTake:async(take,on)=>{if(mute)throw mute;order.push('mine');played.push({take,on});return {started:true};},setPreset(){},setEffects(){},play:async(plan,on)=>{if(mute)throw mute;order.push('hear');demos.push({plan:plain(plan),on});return {started:true};},stopTuner(){tuner=null;},startTuner:async fn=>{opened++;tuner=fn;return {};},countIn:async(clicks,length,on)=>{if(failing)throw failing;order.push('count');counts.push({length,on});return {started:true};}},
-    SVPitch:{freqToNote:()=>null},practiceLog:{record:(entry,marks)=>records.push(plain(marks)),bars:()=>({})},practicePickup:()=>0,title:s=>s.id,shownPitch:x=>x,scoreSVG:()=>'',noteCards:()=>'',
+    SVPitch:{freqToNote:()=>null},practiceLog:{record:(entry,marks)=>records.push(plain(marks)),bars:()=>({})},practicePickup:()=>0,title:s=>s.id,shownPitch:x=>x,finger:()=>()=>null,scoreSVG:()=>'',noteCards:()=>'',
     setInterval:fn=>{intervals.set(++id,fn);return id;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,ms)=>{timeouts.set(++id,{fn,ms});return id;},clearTimeout:key=>timeouts.delete(key)};
   vm.createContext(context);vm.runInContext(code,context);const settle=()=>new Promise(r=>setImmediate(r));
   const h={context,counts,sessions,records,notices,locks,timeouts,intervals,api:context.practice,opened:()=>opened,listening:()=>Boolean(tuner),live:()=>controls.get('#practice-live').textContent,fail(e){failing=e;},demos,order,played,takes:()=>takes,stops:()=>stops,mute(e){mute=e;},hear(hz){tuner?.(hz,{valid:true,confidence:.99});},

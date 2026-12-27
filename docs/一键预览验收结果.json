@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-23T12:53:08.005Z",
-  "passed": 47,
-  "total": 47,
+  "at": "2026-12-27T00:27:43.776Z",
+  "passed": 48,
+  "total": 48,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -49,6 +49,8 @@
       "detail": {
         "lastNote": 23,
         "staffVisible": "100%",
+        "fingerVisible": "100%",
+        "stringVisible": "100%",
         "cardVisible": "100%",
         "contrast": 7.1
       }
@@ -58,8 +60,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.016
+        "advanced": 1.26,
+        "peakRms": 0.0174
       }
     },
     {
@@ -67,7 +69,7 @@
       "pass": true,
       "detail": {
         "count": "先数 4 拍，再从第 1 小节开始。",
-        "live": "本段音高覆盖 13% · 有效输入 42% · 参考结果",
+        "live": "本段音高覆盖 13% · 有效输入 41% · 参考结果",
         "first": [
           "F♯4 别的音",
           "F♯4 别的音",
@@ -93,7 +95,7 @@
       "pass": true,
       "detail": {
         "bar": 1,
-        "row": "欢乐颂12月23日 · 先练第 1 小节 · 上次拉成别的音：F♯4去练",
+        "row": "欢乐颂12月27日 · 先练第 1 小节 · 上次拉成别的音：F♯4去练",
         "says": "上次拉成别的音：F♯4"
       }
     },
@@ -116,7 +118,7 @@
       "detail": {
         "order": "示范,数拍,你拉,结果,示范,数拍",
         "missed": "数拍,你拉,结果,示范",
-        "loud": 0.016539439800434184
+        "loud": 0.014686922942709367
       }
     },
     {
@@ -136,7 +138,7 @@
         "hz": 440,
         "contrast": 7.1,
         "parts": "示范,我刚才拉的 1",
-        "loud": 0.03230202813286
+        "loud": 0.03263899239413382
       }
     },
     {
@@ -162,7 +164,7 @@
         "sum": "9 个音里，2 个没在拍子上",
         "seen": {
           "arrow": true,
-          "early": 0.3,
+          "early": 0.29,
           "bar": "第 2 小节",
           "card": "D5晚了",
           "wide": 0
@@ -179,14 +181,25 @@
         "order": "123412341234123",
         "apart": 0,
         "clicks": 9,
-        "late": 41
+        "late": 43
+      }
+    },
+    {
+      "name": "谱面标指法：音符上面是手指，下面是哪根弦；放示范时改成只标换弦处也不会停；移调后跟着变；可以不标",
+      "pass": true,
+      "detail": {
+        "all": "00001103322110 A 弦E 弦E 弦A 弦A 弦",
+        "change": "003 A 弦E 弦A 弦",
+        "lower": "33330032211003 D 弦A 弦E 弦A 弦A 弦A 弦D 弦",
+        "size": 12.8,
+        "contrast": 7.1
       }
     },
     {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.612333,
+        "t": 1.611455,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -198,8 +211,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0224
+        "advanced": 1.01,
+        "peakRms": 0.0227
       }
     },
     {
@@ -208,9 +221,9 @@
       "detail": {
         "lessons": 6,
         "state": "running",
-        "advanced": 1.52,
-        "peakRms": 0.0207,
-        "seek": 1.75
+        "advanced": 1.51,
+        "peakRms": 0.0208,
+        "seek": 1.72
       }
     },
     {
@@ -250,10 +263,10 @@
       "pass": true,
       "detail": {
         "tracks": "2→3",
-        "autoStopSeconds": 3.3,
+        "autoStopSeconds": 3.2,
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0155
+        "advanced": 1.01,
+        "peakRms": 0.0146
       }
     },
     {
@@ -261,7 +274,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.031,
+        "peakRms": 0.0303,
         "export": "download"
       }
     },
@@ -297,8 +310,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0374
+        "advanced": 1.01,
+        "peakRms": 0.0373
       }
     },
     {
@@ -307,8 +320,8 @@
       "detail": {
         "bpm": "85",
         "state": "running",
-        "advanced": 1.27,
-        "peakRms": 0.0319
+        "advanced": 1.26,
+        "peakRms": 0.0262
       }
     },
     {
@@ -330,7 +343,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 181936,
+        "webmBytes": 182745,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -358,7 +371,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/595f2ea0-8c25-44e1-bc74-f41eb7626c47",
+          "url": "/api/community/videos/4cc2c68f-ad4d-4d58-90f8-f15de0272d2a",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -404,8 +417,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261223-125217.zip",
-        "bytes": 334236,
+        "file": "Silvio-workspace-20261227-002702.zip",
+        "bytes": 346340,
         "media": 3
       }
     },
@@ -475,7 +488,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.25",
+    "release": "V29.26",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

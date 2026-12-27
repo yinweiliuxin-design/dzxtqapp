@@ -166,14 +166,16 @@
   // `marks` maps a note's sourceIndex to its verdict, `beats` those that began early or late to that; `selected` is the one whose detail is shown.
   /* `bars` = {label(n)} makes the bars something to choose by tapping: a bar anywhere on it, or only its number once `marks` are shown, because a tap on a
      note then means that note. For a screen reader only the bars remain, as buttons. `from` and `to` are what is chosen now; anything less than the whole tune gets a coloured ground. */
-  function svg(score,{pitch,from=1,to=0,label='',marks=null,beats=null,selected=null,bars=null}={}){
-    const rows=layout(score,{pitch});let top=0,below=0,shapes='';
-    const count=rows.flat().length,last=to||count,part=from>1||last<count,within=b=>part&&b.number>=from&&b.number<=last;
+  /* `fingers` = {find(name), every, string(name)} from fingering.js writes the finger above each note, or only above the first one on another string, and below the
+     notes on which string they are. */
+  function svg(score,{pitch,from=1,to=0,label='',marks=null,beats=null,selected=null,bars=null,fingers=null}={}){
+    const rows=layout(score,{pitch});let top=0,below=0,shapes='',held='';
+    const count=rows.flat().length,last=to||count,part=from>1||last<count,within=b=>part&&b.number>=from&&b.number<=last,outside=number=>number<from||(to>0&&number>to);
     rows.forEach((row,index)=>{
       let high=-22,low=48,out='';const reach=(...ys)=>{for(const y of ys){high=Math.min(high,y);low=Math.max(low,y);}};
       const right=row.at(-1).x+row.at(-1).width-9,flat=row.flatMap(b=>b.symbols);
       const verdict=source=>marks?.[source]?' is-'+marks[source]:'';
-      const fade=number=>number<from||(to>0&&number>to)?' opacity=".28"':'';
+      const fade=number=>outside(number)?' opacity=".28"':'';
       // Small notes stand before the note they lead into.
       const ornaments=(list,number)=>{
         if(!list.length)return '';
@@ -193,7 +195,7 @@
         const need=list.map(s=>way*(s.y-slope*(s.stem-a.stem))+25+8*(s.value-3));
         if(way<0)for(const s of list.slice(1))for(const g of s.small)need.push(32+8*(s.value-3)-g.y+slope*(g.x-a.stem));
         const start=way*Math.max(...need,way*24-(level*way<0?level*way:0));
-        for(const s of list)s.end=start+slope*(s.stem-a.stem);
+        for(const s of list){s.end=start+slope*(s.stem-a.stem);s.over=Math.min(s.end,start+slope*Math.max(0,s.x-8-a.stem));}
         const thick=5,edge=s=>s.end-(way<0?0:thick);let beams=strip(a.stem-.8,edge(a),z.stem+.8,edge(z),thick);
         for(let depth=4;depth<=Math.max(...list.map(s=>s.value));depth++){
           const shift=-way*8*(depth-3);
@@ -206,8 +208,27 @@
         }
         reach(a.end,z.end);out+=`<g${fade(row.find(b=>b.symbols.includes(a)).number)}>${beams}</g>`;
       }
+      const triplets=new Map();for(const s of flat)if(s.group)triplets.set(s.group,[...(triplets.get(s.group)||[]),s]);
+      const above=notes=>Math.min(0,...notes.map(s=>s.end),...notes.map(s=>s.y-6))-5; // where the 3 of a triplet stands
+      // A finger stands over its note, above stem, beam, tie, small notes and the 3 of a triplet.
+      // `held` is the string being played, up to the first note on another one; a chosen passage starts afresh, as its player does.
+      const runs=[];
+      if(fingers)for(const s of flat)if(!s.rest){
+        const place=fingers.find(s.pitch),string=place&&place.string+outside(s.bar);if(!place){runs.push(null);held='';continue;}
+        const run=runs.at(-1);if(run?.is!==string)runs.push({is:string,string:place.string,bar:s.bar,now:s.bar,from:s.x,to:s.x,bars:[]});else{run.to=s.x;if(run.now!==s.bar){run.now=s.bar;run.bars.push(s.x);}}
+        if(!s.tieIn&&(fingers.every||string!==held)){
+          const three=triplets.get(s.group)?.filter(t=>!t.rest);
+          s.finger=place.finger;s.fingerY=Math.min(-7,s.y-11,s.up?(s.over??s.end)-5:0,s.sign?s.y-16:0,!s.up&&(s.tieIn||s.tieOut)?s.y-21:0,s.small.length?Math.min(...s.small.map(g=>g.y))-24:0,three?.[0].up?above(three)-15:0);reach(s.fingerY-16);
+        }
+        held=string;
+      }
       for(const b of row){
-        const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22)):0,labelY=Math.min(-14,tops);reach(labelY-(bars?20:16));b.labelY=labelY;
+        const first=b.symbols[0],tops=first&&!first.rest&&first.x<b.x+32?Math.min(first.y-((first.tieIn||first.tieOut)&&!first.up?20:first.sign?14:8),...first.small.map(g=>g.y-22),first.finger===undefined?0:first.fingerY-20):0;b.labelY=Math.min(-14,tops);
+      }
+      // With fingers in the row the bar numbers share one line above them, so the two are never taken for each other.
+      if(fingers){const level=Math.min(...row.map(b=>b.labelY));for(const b of row)b.labelY=level;}
+      for(const b of row){
+        const labelY=b.labelY;reach(labelY-(bars?20:16));
         out+=`<text class="bar-label${within(b)?' is-chosen':''}" x="${num(b.x)}" y="${num(labelY)}">${b.number}</text><line x1="${num(b.x+b.width-9)}" y1="0" x2="${num(b.x+b.width-9)}" y2="48" class="staff-bar"/>`;
         for(const s of b.symbols){
           out+=ornaments(s.small,b.number);
@@ -230,13 +251,21 @@
         if(s.tieOut)out+=arc(s.x+3,flat[i+1]?flat[i+1].x-3:right+5);
         if(s.tieIn&&!i)out+=arc(s.x-26,s.x-3);
       });
-      const triplets=new Map();for(const s of flat)if(s.group)triplets.set(s.group,[...(triplets.get(s.group)||[]),s]);
       for(const list of triplets.values()){
         const notes=list.filter(s=>!s.rest),a=list[0],z=list.at(-1),up=!notes.length||notes[0].up,x1=a.rest?a.x-6:Math.min(a.x,a.stem),x2=z.rest?z.x+6:Math.max(z.x,z.stem),mid=(x1+x2)/2;
         const beamed=notes.length===list.length&&notes.every(s=>s.beam===notes[0].beam);
-        const edge=up?Math.min(0,...notes.map(s=>s.end),...notes.map(s=>s.y-6))-5:Math.max(48,...notes.map(s=>s.end),...notes.map(s=>s.y+6))+15;reach(edge-(up?12:0),edge+(up?0:3));
+        const edge=up?above(notes):Math.max(48,...notes.map(s=>s.end),...notes.map(s=>s.y+6))+15;reach(edge-(up?12:0),edge+(up?0:3));
         out+=`<text class="staff-triplet" x="${num(mid)}" y="${num(edge)}" text-anchor="middle" font-size="14" font-style="italic" font-family="Georgia,serif"${fade(a.bar)}>3</text>`;
         if(!beamed){const y=edge-5,hook=up?5:-5;out+=`<g${fade(a.bar)}>${curve(`M${num(x1)} ${num(y+hook)}V${num(y)}H${num(mid-7)}M${num(mid+7)} ${num(y)}H${num(x2)}V${num(y+hook)}`,1.1)}</g>`;}
+      }
+      out+=flat.filter(s=>s.finger!==undefined).map(s=>`<text class="staff-finger" x="${num(s.x)}" y="${num(s.fingerY)}" text-anchor="middle"${fade(s.bar)}>${s.finger}</text>`).join('');
+      // The strings stand in one line below the notes: a stroke under all that is played on one of them, and its name where it begins, in short where the next one is near.
+      // `again` is the name at the start of each further bar, for screens that show only a part of the row (see style.css): there the beginning has moved out of sight, unless it is just before that bar.
+      const strings=runs.filter(Boolean);
+      if(strings.length){
+        const y=low+8;reach(y+23);
+        out+=strings.map((r,i)=>{const name=fingers.string(r.string),wide=[...name].reduce((sum,c)=>sum+(c>'\u2e80'?18:/[A-Z]/.test(c)?12:/[a-z]/.test(c)?8.7:6),4.5),end=strings[i+1]?.from??912,text=(x,again='')=>`<text${again} x="${num(x-8)}" y="${num(y+19)}">${wide<=end-x?name:r.string}</text>`;let last=r.from;
+          const further=fingers.every?r.bars.filter(x=>x-last>=Math.max(wide+14,100)&&end-x>=20&&(last=x)):[];return `<g class="staff-string"${fade(r.bar)}><path d="M${num(r.from-8)} ${num(y)}H${num(r.to+8)}"/>${text(r.from)}${further.map(x=>text(x,' class="again"')).join('')}</g>`;}).join('');
       }
       // The marks stand in one line below everything else in the row, so they never touch beams, ties or a triplet's 3.
       const judged=marks?flat.filter(s=>!s.rest&&!s.tieIn&&marks[s.source]):[];

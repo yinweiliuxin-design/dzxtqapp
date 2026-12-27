@@ -1331,12 +1331,15 @@ main {
     margin:-8px 0 12px 27px
   }
 }
+/* A long tune is not scaled down to fit: it keeps the note size of a short one, so its fingers stay readable, and the box scrolls along. */
 .score-scroll {
   max-width:100%;
-  overflow-x:auto;
-  overscroll-behavior-x:contain;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
   padding:18px 0 9px;
   min-height:175px;
+  max-height:clamp(180px,54vh,600px);
   background:var(--paper)
 }
 .score-svg {
@@ -1344,7 +1347,6 @@ main {
   min-width:550px;
   width:100%;
   height:auto;
-  max-height:300px;
   color:var(--ink)
 }
 .score-svg text {
@@ -1416,7 +1418,46 @@ main {
   stroke:var(--sv-pale);
   stroke-width:2
 }
-/* Bars are chosen by tapping them. The chosen ones stand on a coloured ground with a bold number. */
+/* The finger above a note and the string below it. */
+.score-svg .staff-finger {
+  font-size:21px;
+  font-weight:600;
+  fill:var(--accent-ink)
+}
+.staff-string path {
+  fill:none;
+  stroke:var(--accent-ink);
+  stroke-width:1.6;
+  stroke-linecap:round
+}
+.score-svg .staff-string text {
+  font-size:18px;
+  font-weight:600;
+  fill:var(--accent-ink)
+}
+/* The name once more in later bars, where the staff is wider than its box and the first one scrolls away. */
+@media (min-width:641px) {
+  .staff-string .again {
+    display:none
+  }
+}
+.fingering-setting {
+  margin:12px 0 16px
+}
+.fingering-setting .help-text {
+  display:block;
+  margin:6px 0 0
+}
+/* Said by a screen reader, not seen. */
+.for-readers {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap
+}
+/* Bars are chosen by tapping them. The chosen ones stand on a coloured ground; their numbers are dark, because the fingers next to them are in the accent colour. */
 .bar-ground {
   fill:var(--am-soft)
 }
@@ -1439,8 +1480,7 @@ main {
   color:var(--muted)
 }
 .score-svg .bar-label.is-chosen {
-  fill:var(--accent-ink);
-  font-weight:700
+  fill:var(--ink)
 }
 .note-strip {
   display:flex;
@@ -1452,6 +1492,7 @@ main {
   overscroll-behavior-x:contain
 }
 .note-card {
+  position:relative;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -4526,8 +4567,8 @@ main>.profile-grid+.panel,main>.device-layout+.panel,main>.grid-three+.course-ba
  .score-top .favorite {position:static;flex:0 0 44px;}
  .score-body {padding:10px 12px 6px;}
  .score-body>.row {flex-wrap:wrap;gap:5px;}
- .score-scroll {min-height:112px;max-height:176px;padding:8px 0;overflow-x:auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
- .score-svg {min-width:560px;max-height:none;}
+ .score-scroll {min-height:112px;max-height:clamp(176px,30vh,224px);padding:8px 0;-webkit-overflow-scrolling:touch;}
+ .score-svg {min-width:560px;}
  .note-strip {padding:7px 0 4px;gap:5px;-webkit-overflow-scrolling:touch;}
  .note-card {flex-basis:44px;min-height:44px;padding:5px 3px;font-size:12px;}
  .note-card small {font-size:10px;}
