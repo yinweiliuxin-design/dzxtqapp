@@ -10,6 +10,7 @@
   },
   "library": "all",
   "songSources": "verified",
+  "externalVideos": false,
   "features": {
     "shop": false,
     "community": true,

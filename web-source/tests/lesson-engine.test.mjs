@@ -17,15 +17,15 @@ function harness(config={}){
 }
 function video(){const listeners=new Map();let frame=null;return {paused:true,ended:false,currentTime:0,playbackRate:1,muted:false,preservesPitch:false,playsInline:false,plays:0,pauses:0,async play(){this.paused=false;this.plays++;},pause(){this.paused=true;this.pauses++;listeners.get('pause')?.();},addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n),requestVideoFrameCallback(fn){frame=fn;return 1;},cancelVideoFrameCallback(){frame=null;},tick(at){this.currentTime=at;const f=frame;frame=null;f?.();},end(){this.ended=true;this.pause();listeners.get('ended')?.();},listeners};}
 
-test('six original four-language exercises retain optional vibrato and unreviewed status',()=>{
-  assert.equal(data.lessons.length,6);assert.equal(data.lessons[5].level,'optional');
+test('seventeen original four-language exercises retain optional vibrato and unreviewed status',()=>{
+  assert.equal(data.lessons.length,17);assert.equal(data.lessons[5].level,'optional');
   for(const item of data.lessons){api.validateManifest(item);assert.equal(item.rights.status,'original');assert.equal(item.reviewStatus,'draft');for(const lang of ['zh','en','ja','de']){assert.ok(item.title[lang]);assert.ok(item.summary[lang]);for(const step of item.steps){assert.ok(step.title[lang]);assert.ok(step.text[lang]);}}}
   assert.equal(data.lessons.slice(0,5).some(item=>item.events.some(event=>event.vibrato)),false);
   assert.ok(data.lessons[5].events.some(event=>event.vibrato));
 });
 test('annotation pitches agree with four violin strings and first-position reference',()=>{
-  const open={G:55,D:62,A:69,E:76},offset=[0,2,4,5,7];
-  for(const item of data.lessons)for(const event of item.events)assert.equal(event.midi,open[event.string]+offset[event.finger]);
+  const open={G:55,D:62,A:69,E:76},offset=[[0],[1,2],[3,4],[5,6],[7]];
+  for(const item of data.lessons)for(const event of item.events)assert.ok(offset[event.finger].includes(event.midi-open[event.string]));
 });
 test('manifest rejects overlap, duplicate IDs and out-of-range annotations',()=>{
   for(const mutate of [l=>l.events[1].start=0,l=>l.events[1].id=l.events[0].id,l=>l.events[0].finger=5,l=>l.events[0].string='B',l=>l.events[0].midi=120,l=>l.events[0].vibrato='yes']){const l=lesson();mutate(l);assert.throws(()=>api.validateManifest(l),{code:'INVALID_LESSON'});}

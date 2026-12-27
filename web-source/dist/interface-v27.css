@@ -195,7 +195,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
  .home-violin-hero .button { font-size:13px; padding:10px 13px; }
  .home-violin-hero :is(.button-row,.feature-actions) { margin-top:17px; }
  .journey-entry { flex-wrap:wrap; margin-block:18px; padding:18px; }
- .journey-entry>div { flex:1 1 200px; }.journey-entry h3 { font-size:18px; }
+ .journey-entry>div { flex:1 1 200px; }.home-learning-grid .journey-entry>div { flex:none; }.journey-entry h3 { font-size:18px; }
  .journey-entry p { font-size:13px; }
  .creation-tools { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
  .creation-tools :is(.button,.tool-tile) { padding:16px; flex-direction:column; align-items:flex-start; gap:10px; }

@@ -5,7 +5,7 @@
   const PRIMARY=['home','practice','learn','studio','community'];
   const clone=value=>JSON.parse(JSON.stringify(value));
   const initial=()=>({schema:1,practiceSource:'catalog',soundTab:'tones',midiVoice:'demo',catalogPositions:{},returnTo:null});
-  function primary(route){return ['library','lessons','tuner','metronome'].includes(route)?'practice':['tones','midi','performance'].includes(route)?'studio':PRIMARY.includes(route)?route:null;}
+  function primary(route){return ['technique','training','progress'].includes(route)?'learn':['library','lessons','tuner','metronome','score'].includes(route)?'practice':['tones','midi','performance'].includes(route)?'studio':PRIMARY.includes(route)?route:null;}
   function valid(value){return value?.schema===1&&['catalog','guided'].includes(value.practiceSource)&&['tones','midi'].includes(value.soundTab)&&['demo','preset'].includes(value.midiVoice)&&value.catalogPositions&&typeof value.catalogPositions==='object'&&!Array.isArray(value.catalogPositions)&&Object.entries(value.catalogPositions).every(([key,row])=>key.length<=240&&row&&Number.isFinite(row.position)&&row.position>=0&&row.position<=7200&&Number.isFinite(row.duration)&&row.duration>0&&row.duration<=7200);}
   function create(options={}){
     let storage;try{storage=options.storage===undefined?globalThis.localStorage:options.storage;}catch{storage=null;}let state=initial(),writable=true,generation=0;

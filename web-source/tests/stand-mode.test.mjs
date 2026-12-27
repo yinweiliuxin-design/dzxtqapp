@@ -119,7 +119,7 @@ function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2',bar=0,goal=80,hearFirst='
     SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},practicePickup:()=>0,title:s=>s.id,shownPitch:x=>x,finger:()=>()=>null,scoreSVG:()=>'<svg>',noteCards:()=>'',scrollY:300,
     setInterval:fn=>{intervals.set(++id,fn);return id;},clearInterval:key=>intervals.delete(key),setTimeout:(fn,ms)=>{timeouts.set(++id,{fn,ms});return id;},clearTimeout:key=>timeouts.delete(key)};
   context.window={get scrollY(){return context.scrollY;},scrollTo(to){calls.push('scroll '+to.top);}};
-  vm.createContext(context);vm.runInContext(code,context);const settle=()=>new Promise(r=>setImmediate(r));
+  context.recordingSessionBusy=()=>false;vm.createContext(context);vm.runInContext(code,context);const settle=()=>new Promise(r=>setImmediate(r));
   return {context,counts,demos,sessions,notices,locks,calls,parts,timeouts,document,history,settle,api:context.practice,listening:()=>Boolean(tuner),live:()=>controls.get('#practice-live').textContent,beats:()=>controls.get('#stand-beats'),redraw(){controls.set('#stand-beats',beats());},page:()=>controls.get('#count-in'),refuse(e){refuse=e;},
     async second(){const [key,{fn,ms}]=[...timeouts][0];assert.equal(ms,1000);timeouts.delete(key);fn();await settle();},
     async play(seconds){counts.at(-1).on.onEnd({late:0});const plan=context.run.coverage.plan;for(let t=0;t<seconds;t+=.02){now+=20;const n=plan.find(n=>t>=n.start&&t<n.end);if(n)tuner?.(n.freq,{valid:true,confidence:.99});}for(const fn of [...intervals.values()])fn();await settle();}};

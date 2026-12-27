@@ -1,0 +1,26 @@
+{
+  "name": "WebXR Input Profiles generic-hand",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2019 Amazon",
+  "source": "https://github.com/immersive-web/webxr-input-profiles/tree/main/packages/assets/profiles/generic-hand",
+  "licenseUrl": "https://github.com/immersive-web/webxr-input-profiles/blob/main/packages/assets/LICENSE.md",
+  "retrieved": "2026-11-05",
+  "changes": "Original mesh retained; authored skeleton poses, presentation, cues and contact constraints added by Silvio. No endorsement implied.",
+  "files": [
+    {
+      "name": "hand-right.glb",
+      "bytes": 94004,
+      "sha256": "291790c14f7f88a7f9bd35330c47392ed8e8d395ae6728f4bb7089f1bc1f2b96"
+    },
+    {
+      "name": "hand-left.glb",
+      "bytes": 94572,
+      "sha256": "bc67783144944ea1cda54d9247885825ea5fb9d4651469fe7d00be517a5c2b87"
+    },
+    {
+      "name": "hand-LICENSE.md",
+      "bytes": 1094,
+      "sha256": "0ef0c87e8ffdd0681f332dc3b39f284dee2166d1f853fabc3853884fe81a6f30"
+    }
+  ]
+}

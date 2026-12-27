@@ -36,6 +36,12 @@ if(config.songSources==='verified'){
   fs.writeFileSync(seedFile,'window.SV_SEED='+JSON.stringify(seed)+';\n');
 }
 
+/* "externalVideos": false leaves out the public lessons on overseas video sites; the short clip and the drawings stay. */
+if(config.externalVideos===false){
+  const file=path.join(out,'human-lesson-data.js');if(!fs.readFileSync(file,'utf8').includes('globalThis.SVHumanLessonData='))throw Error('human-lesson-data.js: list of videos not found');
+  fs.writeFileSync(file,'/* This edition has no overseas video players. */\nglobalThis.SVHumanLessonData={"schema":1,"videos":[]};\n');
+}
+
 /* Edition runtime and pages. */
 const runtime=['edition.js','edition.css'];
 for(const file of runtime)fs.copyFileSync(path.join(editionDir,file),path.join(out,file));

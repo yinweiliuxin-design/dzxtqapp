@@ -27,6 +27,34 @@
 @keyframes st-ready{0%,100%{opacity:.65}50%{opacity:1}}@keyframes st-hold{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}@keyframes st-bow{0%,100%{transform:translate(40px,0)}50%{transform:translate(-40px,0)}}@keyframes st-finger{0%,24.9%{opacity:1}25%,100%{opacity:.22}}@keyframes st-string{0%,24.9%{stroke:#bf5337;stroke-width:2.4}25%,100%{stroke:#aab4ac;stroke-width:.8}}
 [data-motion=paused] .sva-teaching *{animation-play-state:paused!important}[data-motion=reduced] .sva-teaching *{animation:none!important;transition:none!important}.sva-teaching .sva-string-label{opacity:1;animation:none}
 @media(prefers-reduced-motion:reduce){.sva-teaching *{animation:none!important;transition:none!important}}
-.sva-teaching svg.sva-art{width:520px;height:345px}.sva-teaching.st-prepare svg.sva-art{width:460px;height:345px}.sva-teaching.st-hold svg.sva-art{width:370px;height:260px}.sva-teaching.st-fingers svg.sva-art{width:440px;height:300px}
+.sva-teaching svg.sva-art{width:520px;height:345px}.sva-teaching.st-prepare svg.sva-art{width:360px;height:345px}.sva-teaching.st-hold svg.sva-art{width:370px;height:260px}.sva-teaching.st-fingers svg.sva-art{width:440px;height:300px}
+.sva-equipment-detail{display:block;width:100%;height:100%;overflow:hidden}.sva-equipment-detail path{vector-effect:none}.sva-teaching .st-real-accessories{animation:none}.sva-bow-hand path{stroke-linecap:round}.st-real-accessories text{font-family:inherit}
 
 .st-tune .sva-string-label{animation:st-finger 8s steps(1,end) infinite;animation-delay:calc((4 - var(--sva-string)) * -2s)}
+
+
+/* V29.3: real reference proportions; overlays use the player's same timebase. */
+.sva-acoustic-reference .sva-string-wire{opacity:0;fill:none;stroke:#c34b2d;stroke-width:1.4;transition:opacity .1s}
+.sva-acoustic-reference[data-current-string=G] [data-string=G] .sva-string-wire,
+.sva-acoustic-reference[data-current-string=D] [data-string=D] .sva-string-wire,
+.sva-acoustic-reference[data-current-string=A] [data-string=A] .sva-string-wire,
+.sva-acoustic-reference[data-current-string=E] [data-string=E] .sva-string-wire{opacity:.85}
+.sva-acoustic-reference .sva-acoustic-photo{pointer-events:none}
+.sva-acoustic-reference .sva-ground{fill:#6a4126;opacity:.11}
+.sva-acoustic-bow-detail{overflow:hidden;border-radius:14px;background:#f7f3ec}
+.sva-contact-zone{fill:#ca8f45;fill-opacity:.12;stroke:#af8146;stroke-opacity:.4;stroke-width:1;stroke-dasharray:4 5}
+.sva-contact-string{fill:none;stroke:#cbbd9d;stroke-width:1;opacity:.55}
+.sva-acoustic-bow-detail .sva-bow-stick{stroke:#764325;stroke-width:2.5}
+.sva-acoustic-bow-detail .sva-bow-hair{stroke:#faf5e5;stroke-width:2.2}
+.st-tune .sva-acoustic-reference .sva-string-wire{animation:sv-acoustic-string 8s steps(1,end) infinite;animation-delay:calc((4 - var(--sva-string)) * -2s)}
+@keyframes sv-acoustic-string{0%,24.9%{opacity:.95;stroke:#bd5439;stroke-width:2}25%,100%{opacity:0}}
+[data-theme=dark] .sva-acoustic-bow-detail{background:#302b24}
+[data-theme=dark] .sva-acoustic-reference .sva-ground{fill:#000;opacity:.22}
+@media(prefers-reduced-motion:reduce){.st-tune .sva-acoustic-reference .sva-string-wire{animation:none;opacity:.4}}
+
+.v27-hero-violin[data-violin-variant=acoustic]{object-fit:contain;object-position:50% 50%}
+
+/* V35 images are rendered from the same continuous skeletal model as the 3D viewer. */
+.sv35-sequence-frame{opacity:0}.sv35-sequence-still{opacity:1}.sv35-sequence-hold{animation:sv35-five 15s steps(1,end) infinite;animation-delay:calc((5 - var(--sv35-phase)) * -3s)}.sv35-sequence-fingers{animation:sv35-four 8s steps(1,end) infinite;animation-delay:calc((4 - var(--sv35-phase)) * -2s)}.sv35-sequence-stroke{animation:sv35-nine 6.3s steps(1,end) infinite;animation-delay:calc((9 - var(--sv35-phase)) * -.7s)}
+@keyframes sv35-five{0%,19.99%{opacity:1}20%,100%{opacity:0}}@keyframes sv35-four{0%,24.99%{opacity:1}25%,100%{opacity:0}}@keyframes sv35-nine{0%,11.10%{opacity:1}11.11%,100%{opacity:0}}
+.sv35-model-figure,.sv35-teaching{background:var(--am-surface,#f4f7fb);border-radius:16px}.sv35-teaching .st-caption{font-family:inherit}

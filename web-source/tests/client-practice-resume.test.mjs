@@ -19,7 +19,7 @@ function harness(){
     SVScoreModel:{createCoverage:value=>({plan:value}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,
     setInterval:fn=>{timers.set(++timerId,fn);return timerId;},clearInterval:id=>timers.delete(id)
   };
-  vm.createContext(context);vm.runInContext(actual,context);return {context,workspace,plays,sessions,notices,controls,advance(ms){now+=ms;},setPlayGate(value){playGate=value;},setMicGate(value){micGate=value;},api:context.practice};
+  context.recordingSessionBusy=()=>false;vm.createContext(context);vm.runInContext(actual,context);return {context,workspace,plays,sessions,notices,controls,advance(ms){now+=ms;},setPlayGate(value){playGate=value;},setMicGate(value){micGate=value;},api:context.practice};
 }
 test('catalog source remembers exact seconds and clips resumed audio to that position',async()=>{
   const h=harness();await h.api.startPractice('synth');h.advance(3000);await h.api.finishPractice();assert.equal(h.workspace.position(h.api.key(),6),3);

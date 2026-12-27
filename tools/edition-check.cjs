@@ -209,7 +209,7 @@ server.listen(0,'127.0.0.1',async()=>{
     await go(p,'profile');const row=await text('#practice-log-overview .saved-row');await p.click('[data-action="log-clear"]');await p.click('[data-action="commit-log-clear"]');await wait(600);
     ok(await p.locator('#practice-log-overview .saved-row').count()===0&&await p.evaluate(()=>localStorage.getItem('smartvio-practice-log-v1'))===null,'没有清空');
     const list=await p.evaluate(async()=>(await fetch('legal/collection.html')).text());ok(/只保存在你的设备上[^<]*难点本[^<]*练习单/.test(list),'收集清单没有写难点本和练习单');
-    await go(p,'home');const none=await text('#daily-plan');ok(/先选一首曲子，跟奏一遍/.test(none)&&(await prefs(p)).dailyPlan==null,'清空后的练习单 '+none);
+    await go(p,'home');const none=await text('#daily-plan');ok(/第一次练，先走这三步/.test(none)&&(await prefs(p)).dailyPlan==null,'清空后的练习单 '+none);
     return {row};
   });
   await step('切回完整模式时重新请求同意；同意后才联网',async()=>{
