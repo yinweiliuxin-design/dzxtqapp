@@ -80,7 +80,11 @@
   }
 
   /* ---- Layout. The staff's top line is y 0; lines are 12 apart, one step is 6. ---- */
-  const GAP=6,MIDDLE=34,WIDTH=920,LEFT=75,ROW=800,BARS=4,BETWEEN=122; // MIDDLE is the staff step of B4
+  const GAP=6,MIDDLE=34,LEFT=75,BETWEEN=122; // MIDDLE is the staff step of B4
+  /* A row: at most `bars` of them share `room`; its lines end at `end`, and the picture shows `width` of it from `from` on. On the practice page that is four bars
+     with a margin. On a music stand (see stand-mode.js) it is two, three or four that fill the screen; two stand closer together, for a phone held upright. */
+  const PAGE={bars:4,room:800,end:895,from:0,width:920};
+  const across=inRow=>{if(!inRow)return PAGE;const room=inRow<3?340:inRow*200,end=LEFT+room-9;return {bars:inRow,room,end,from:14,width:end-2};};
   // Shares a width by weight, but never gives an item less than its minimum.
   function spread(items,width){
     const least=items.reduce((sum,i)=>sum+i.min,0);if(least>=width)return items.map(i=>least?i.min*width/least:0);
@@ -92,7 +96,8 @@
       tight.forEach(i=>fixed.add(i));
     }
   }
-  function layout(score,{pitch=p=>p}={}){
+  function layout(score,{pitch=p=>p,inRow=0}={}){
+    const {bars:most,room}=across(inRow);
     const count=Math.max(1,Math.ceil(score.totalTicks/score.ticksPerBar)),bars=Array.from({length:count},(_,i)=>({number:i+1,symbols:[]}));
     for(const symbol of notate(score))bars[symbol.bar-1].symbols.push(symbol);
     for(const bar of bars){
@@ -126,12 +131,12 @@
     const rows=[];
     for(const bar of bars){
       const row=rows.at(-1);
-      if(row&&row.length<BARS&&row.reduce((sum,b)=>sum+b.need,bar.need)<=ROW)row.push(bar);else rows.push([bar]);
+      if(row&&row.length<most&&row.reduce((sum,b)=>sum+b.need,bar.need)<=room)row.push(bar);else rows.push([bar]);
     }
     rows.forEach((row,i)=>{
       // A short last row keeps the bar width of the row above instead of stretching, unless its notes need more room.
-      const usual=ROW/(i===rows.length-1?Math.max(row.length,rows[i-1]?.length??BARS):row.length);
-      const total=Math.min(ROW,Math.max(usual*row.length,1.2*row.reduce((sum,b)=>sum+b.need,0)));
+      const usual=room/(i===rows.length-1?Math.max(row.length,rows[i-1]?.length??most):row.length);
+      const total=Math.min(room,Math.max(usual*row.length,1.2*row.reduce((sum,b)=>sum+b.need,0)));
       let x=LEFT;
       spread(row.map(b=>({weight:1,min:b.need})),total).forEach((width,k)=>{
         const bar=row[k],items=[bar.lead,...bar.items,bar.rest].filter(v=>v&&(v.weight>0||v.min>0));
@@ -168,8 +173,10 @@
      note then means that note. For a screen reader only the bars remain, as buttons. `from` and `to` are what is chosen now; anything less than the whole tune gets a coloured ground. */
   /* `fingers` = {find(name), every, string(name)} from fingering.js writes the finger above each note, or only above the first one on another string, and below the
      notes on which string they are. */
-  function svg(score,{pitch,from=1,to=0,label='',marks=null,beats=null,selected=null,bars=null,fingers=null}={}){
-    const rows=layout(score,{pitch});let top=0,below=0,shapes='',held='';
+  /* `inRow` as for across(): how many bars stand in a row, or 0 for the practice page. On a music stand the picture says how many times wider than high two rows are, from the bar numbers
+     of one down to the notes of the next: style.css keeps both of them on a low screen, so the player can read on before the staff moves. */
+  function svg(score,{pitch,from=1,to=0,label='',marks=null,beats=null,selected=null,bars=null,fingers=null,inRow=0}={}){
+    const rows=layout(score,{pitch,inRow}),sheet=across(inRow);let top=0,below=0,shapes='',held='',two=0,before=null;
     const count=rows.flat().length,last=to||count,part=from>1||last<count,within=b=>part&&b.number>=from&&b.number<=last,outside=number=>number<from||(to>0&&number>to);
     rows.forEach((row,index)=>{
       let high=-22,low=48,out='';const reach=(...ys)=>{for(const y of ys){high=Math.min(high,y);low=Math.max(low,y);}};
@@ -183,7 +190,7 @@
         const heads=list.map(g=>`<g class="staff-note staff-small${verdict(g.source)}" data-note="${g.source}"${fade(number)}>${g.ledgerYs.map(y=>line(g.x-7,y,g.x+7,y)).join('')}${g.sign?sign(g.x-13,g.y+4,g.sign,13):''}<ellipse cx="${num(g.x)}" cy="${num(g.y)}" rx="4.4" ry="3.2" transform="rotate(-18 ${num(g.x)} ${num(g.y)})" fill="currentColor" stroke="currentColor"/>${line(g.x+4,g.y,g.x+4,tip,1.2)}</g>`).join('');
         return heads+(list.length>1?strip(a,tip,b,tip,2.4)+strip(a,tip+4,b,tip+4,2.4):curve(`M${num(a)} ${num(tip)}q8 5 2.5 11M${num(a-4)} ${num(tip+10)}l10-7`,1.2));
       };
-      for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="895" y2="${l*12}" class="staff-line"/>`;
+      for(let l=0;l<5;l++)out+=`<line x1="25" y1="${l*12}" x2="${sheet.end}" y2="${l*12}" class="staff-line"/>`;
       out+='<text x="29" y="40" font-size="55" font-family="Georgia,serif">𝄞</text>';
       // Stems first: a beam is one straight line that every stem in its group reaches.
       const groups=new Map();for(const s of flat)if(s.beam)groups.set(s.beam,[...(groups.get(s.beam)||[]),s]);
@@ -261,13 +268,14 @@
       out+=flat.filter(s=>s.finger!==undefined).map(s=>`<text class="staff-finger" x="${num(s.x)}" y="${num(s.fingerY)}" text-anchor="middle"${fade(s.bar)}>${s.finger}</text>`).join('');
       // The strings stand in one line below the notes: a stroke under all that is played on one of them, and its name where it begins, in short where the next one is near.
       // `again` is the name at the start of each further bar, for screens that show only a part of the row (see style.css): there the beginning has moved out of sight, unless it is just before that bar.
-      const strings=runs.filter(Boolean);
+      const strings=runs.filter(Boolean),played=low;
       if(strings.length){
         const y=low+8;reach(y+23);
-        out+=strings.map((r,i)=>{const name=fingers.string(r.string),wide=[...name].reduce((sum,c)=>sum+(c>'\u2e80'?18:/[A-Z]/.test(c)?12:/[a-z]/.test(c)?8.7:6),4.5),end=strings[i+1]?.from??912,text=(x,again='')=>`<text${again} x="${num(x-8)}" y="${num(y+19)}">${wide<=end-x?name:r.string}</text>`;let last=r.from;
+        out+=strings.map((r,i)=>{const name=fingers.string(r.string),wide=[...name].reduce((sum,c)=>sum+(c>'\u2e80'?18:/[A-Z]/.test(c)?12:/[a-z]/.test(c)?8.7:6),4.5),end=strings[i+1]?.from??sheet.from+sheet.width-8,text=(x,again='')=>`<text${again} x="${num(x-8)}" y="${num(y+19)}">${wide<=end-x?name:r.string}</text>`;let last=r.from;
           const further=fingers.every?r.bars.filter(x=>x-last>=Math.max(wide+14,100)&&end-x>=20&&(last=x)):[];return `<g class="staff-string"${fade(r.bar)}><path d="M${num(r.from-8)} ${num(y)}H${num(r.to+8)}"/>${text(r.from)}${further.map(x=>text(x,' class="again"')).join('')}</g>`;}).join('');
       }
       // The marks stand in one line below everything else in the row, so they never touch beams, ties or a triplet's 3.
+      if(before)two=Math.max(two,Math.max(BETWEEN,before.low-high+10)+played-before.high);before={high,low};
       const judged=marks?flat.filter(s=>!s.rest&&!s.tieIn&&marks[s.source]):[];
       if(judged.length){
         // An arrow in a second line: to the left for early, to the right for late.
@@ -285,7 +293,7 @@
       top=index?top+Math.max(BETWEEN,below-high+10):Math.max(38,(bars?16:4)-high);below=low;
       shapes+=`<g transform="translate(0 ${num(top)})">${out}</g>`;
     });
-    return `<svg class="score-svg" viewBox="0 0 ${WIDTH} ${num(top+Math.max(112,below+8))}" role="${bars?'group':'img'}" aria-label="${label}">${shapes}</svg>`;
+    return `<svg class="score-svg" viewBox="${sheet.from} 0 ${sheet.width} ${num(top+Math.max(112,below+8))}" role="${bars?'group':'img'}" aria-label="${label}"${inRow&&two?` style="--two-rows:${Math.floor(sheet.width/two*100)/100}"`:''}>${shapes}</svg>`;
   }
   /* Where a box scrolls to keep the note being played in view, or null when it can stay. `box` holds its edges, visible width, scroll offsets and their
      limits; `note` and `row` are rectangles on screen; `from` is where a scroll still under way will end. The note stays in the left part of the box and

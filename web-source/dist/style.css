@@ -1418,6 +1418,228 @@ main {
   stroke:var(--sv-pale);
   stroke-width:2
 }
+/* On a phone the way to the music stand takes what is left of the second row. */
+@media (max-width:760px) {
+  .transport .transport-main>[data-action="stand"] {
+    flex:1 1 68px;
+    max-width:240px
+  }
+}
+/* The music stand (see stand-mode.js): the staff of the practice page fills the screen, under one line with the beat and one large button. */
+html[data-stand] {
+  overflow:hidden
+}
+[data-behind-stand] {
+  visibility:hidden
+}
+html[data-stand] .score-panel {
+  position:fixed;
+  inset:0;
+  z-index:105;
+  --stand-line:28px;
+  display:grid;
+  grid-template:"exit where middle actions" var(--stand-line) "exit speed middle actions" var(--stand-line) "says says says says" auto "staff staff staff staff" minmax(0,1fr)/auto auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:0 12px;
+  padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));
+  border:0;
+  border-radius:0;
+  background:var(--paper);
+  box-shadow:none
+}
+html[data-stand] :is(.stand-bar,.score-body) {
+  display:contents
+}
+html[data-stand] :is(.score-panel>:not(.stand-bar,.score-body,.score-live),.score-body>:not(.score-scroll),.stand-bar [data-part]:empty) {
+  display:none
+}
+html[data-stand] .score-live {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  overflow:hidden;
+  clip-path:inset(50%)
+}
+html[data-stand] .score-scroll {
+  grid-area:staff;
+  align-self:stretch;
+  min-height:0;
+  max-height:none;
+  padding:4px 0 0;
+  border-top:1px solid var(--line)
+}
+/* However low the screen, the row being played and the next one are both on it: `--two-rows` is how many times wider than high they are together (see score-staff.js). */
+html[data-stand] .score-svg {
+  min-width:0;
+  max-width:calc((100vh - 2*var(--stand-line) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*var(--two-rows,9));
+  max-width:calc((100dvh - 2*var(--stand-line) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*var(--two-rows,9));
+  margin-inline:auto
+}
+/* A whole row is in sight, so the name of its string need not be written again. */
+html[data-stand] .staff-string .again {
+  display:none
+}
+.stand-exit {
+  grid-area:exit
+}
+.stand-where {
+  grid-area:where;
+  align-self:end;
+  font-size:16px;
+  line-height:1.3;
+  white-space:nowrap
+}
+.stand-middle {
+  grid-area:middle;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0
+}
+.stand-tools {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-width:0
+}
+.stand-tools select {
+  flex:0 1 auto;
+  width:auto;
+  min-width:64px;
+  min-height:44px;
+  margin:0;
+  text-overflow:ellipsis
+}
+.stand-tools .button {
+  flex:none
+}
+.stand-speed {
+  grid-area:speed;
+  align-self:start;
+  color:var(--muted);
+  font-size:15px;
+  line-height:1.3;
+  white-space:nowrap
+}
+.stand-actions {
+  grid-area:actions;
+  display:flex;
+  gap:8px
+}
+.stand-actions .primary {
+  min-width:104px;
+  font-size:16px
+}
+.stand-bar .button {
+  min-height:44px;
+  border-radius:22px;
+  white-space:nowrap
+}
+.stand-says {
+  grid-area:says;
+  margin:0;
+  padding:0 2px 8px;
+  font-size:17px;
+  line-height:1.45
+}
+.stand-says strong {
+  display:block
+}
+.stand-middle .count-in {
+  position:static;
+  flex:1;
+  gap:6px;
+  background:none
+}
+.stand-middle .count-in i {
+  flex-basis:60px;
+  height:42px;
+  font-size:22px
+}
+.stand-left {
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  font-size:20px
+}
+.stand-left strong {
+  min-width:1.2em;
+  color:var(--accent-ink);
+  font-size:34px;
+  line-height:1;
+  font-variant-numeric:tabular-nums
+}
+.stand-chip .drill-listen {
+  position:static;
+  background:none
+}
+.stand-bar .drill-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:8px
+}
+.stand-chip .drill-chip {
+  font-size:20px
+}
+/* A phone on its side: as much as possible of its little height is for the staff, and the line above it has to do without icons. */
+@media (orientation:landscape) and (max-height:599px) {
+  .stand-actions .button svg {
+    display:none
+  }
+}
+@media (orientation:landscape) and (max-width:760px) {
+  html[data-stand] .score-panel {
+    column-gap:8px
+  }
+  .stand-bar .button {
+    padding-inline:12px
+  }
+  .stand-exit span {
+    display:none
+  }
+}
+@media (orientation:landscape) and (max-width:600px) {
+  .stand-actions .secondary svg {
+    display:block
+  }
+  .stand-actions .secondary span {
+    display:none
+  }
+}
+/* Lower still, as in Safari with its address bar. */
+@media (orientation:landscape) and (max-height:349px) {
+  html[data-stand] .score-panel {
+    --stand-line:24px
+  }
+}
+/* Upright on a phone the large buttons are at the bottom, under the thumb. */
+@media (orientation:portrait) and (max-width:599px) {
+  html[data-stand] .score-panel {
+    grid-template:"exit where speed" 56px "middle middle middle" minmax(58px,auto) "says says says" auto "staff staff staff" minmax(0,1fr) "actions actions actions" auto/auto minmax(0,1fr) auto
+  }
+  .stand-where,.stand-speed {
+    align-self:center
+  }
+  .stand-tools {
+    flex-wrap:wrap
+  }
+  .stand-tools .help-text {
+    flex-basis:100%;
+    padding-bottom:8px;
+    text-align:center
+  }
+  .stand-actions {
+    padding:10px 0 12px;
+    border-top:1px solid var(--line)
+  }
+  .stand-actions .button {
+    flex:1 1 0;
+    min-height:58px;
+    font-size:17px
+  }
+}
 /* The finger above a note and the string below it. */
 .score-svg .staff-finger {
   font-size:21px;

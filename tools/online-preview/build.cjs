@@ -48,7 +48,8 @@ const head=index.match(/<head>([\s\S]*?)<\/head>/)[1],body=index.match(/<body>([
 const links=(head.match(/<link [^>]*rel="(?:icon|stylesheet)"[^>]*>/g)||[]).join('\n');
 const boot=head.match(/<script src="theme-boot\.js[^>]*><\/script>/)[0];
 const sheet=fs.readFileSync(path.join(__dirname,'sheet.html'),'utf8');
-const page=['<title>Silvio V29 在线预览</title>','<meta name="description" content="Silvio 电子小提琴 App V29 在线预览：客户端与服务端接口都在浏览器内运行。">',
+// `claude:search` is what the host finds the page by.
+const page=['<title>Silvio V29 在线预览</title>','<meta name="claude:search" content="Silvio 电子小提琴 App 的在线预览，手机和电脑打开就能用。可以选曲、听示范、跟奏、看谱面上的指法、打开放在谱架上看的大谱面，也可以调音、用节拍器、录音、跟着课程练和看社区；不能用麦克风时，用自带的小提琴录音演示。资料只存在自己的浏览器里。雾蓝淡色界面，底部五个入口。也可以叫 SmartVio 预览、VELLEN、小提琴练习应用、试用版或 demo。">','<meta name="description" content="Silvio 电子小提琴 App V29 在线预览：客户端与服务端接口都在浏览器内运行。">',
   '<meta name="theme-color" content="#f4f7fb">',boot,links,'<script src="vendor/sql-asm.js"></script>','<script src="preview-backend.js"></script>','<script src="violin-demo.js"></script>',body.trim(),sheet].join('\n')+'\n';
 fs.writeFileSync(path.join(out,'page.html'),page);
 fs.writeFileSync(path.join(out,'index.html'),'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>\n'+page+'</body></html>\n');

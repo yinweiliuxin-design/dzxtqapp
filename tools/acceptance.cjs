@@ -250,6 +250,21 @@ function launchPreview(){
     await set('fingering','all');await set('semitone','-2');const lower=await seen();ok(lower==='33330032211003 D 弦A 弦E 弦A 弦A 弦A 弦D 弦','降两个半音 '+lower);await set('semitone','0');await set('fingering','none');const none=await seen();ok(none===' ','不标 '+none);await set('fingering','all');ok(await seen()===all,'改回来');await tune(was);return {all,change,lower,size:+look[0].size.toFixed(1),contrast:+look[0].contrast.toFixed(1)};
   });
 
+  await step('谱架模式：大谱面占满整屏，先留几秒架琴再数拍，拉到哪里翻到哪里，停下后标出没拉准的音；返回键退出，回到原来的地方',async()=>{
+    const {where,follow}=require('./stand-watch.cjs'),stored=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs'))),before=await stored(),tune=async id=>{await go('library');await click(`[data-action="choose-song"][data-id="${id}"]`);await wait(900);},beat=n=>p.locator(`.note-card.current[data-note="${n}"]`).waitFor({state:'attached',timeout:30000});
+    await tune('S003');await click('[data-action="replay-practice"]');await wait(300);await click('#main [data-action="stop"]');await wait(300);await p.locator('.transport [data-action="stand"]').scrollIntoViewIfNeeded();await wait(200);const page=await p.evaluate(where);
+    await click('[data-action="stand"]');await wait(700);const open=await p.evaluate(where);ok(open.stand&&open.full&&open.covers&&!open.beside&&open.focus==='mic-practice'&&open.scale>=page.scale*1.45,'打开以后 '+JSON.stringify([page,open]));
+    await p.locator('#stand-bar [data-pref="standWait"]').selectOption('3');await wait(200);ok((await stored()).standWait===3,'没有存下几秒');await p.evaluate(require('./bow-player.cjs'),{1:.35});
+    await click('.stand-actions [data-action="mic-practice"]');await p.locator('.stand-left').waitFor({timeout:8000});const at=Date.now(),left=(await p.locator('.stand-left').innerText()).replace(/\s+/g,' ');ok(left==='架琴 3'&&(await p.evaluate(where)).actions==='stop','架琴 '+left);
+    await p.locator('#stand-beats i.counting').first().waitFor({timeout:8000});const seconds=(Date.now()-at)/1000;ok(seconds>2.3&&seconds<4.5&&await p.locator('#stand-beats i').count()===4,'留的时间 '+seconds);await p.evaluate(follow);
+    await beat(17);const turn=await p.evaluate(()=>window.__follow());ok(turn.seen>20&&!turn.hidden&&!turn.cut&&turn.turns>=1,'翻到哪里 '+JSON.stringify(turn));await click('.stand-actions [data-action="stop"]');await p.locator('.stand-says strong').waitFor({timeout:8000});
+    const end=await p.evaluate(where);ok(/1 个没在拍子上/.test(end.says)&&/晚了/.test(end.says)&&/^从第 \d+ 小节起/.test(end.passage)&&end.actions==='review-bar mic-practice'&&await p.locator('.staff-mark.is-late').count()===1,'停下以后 '+JSON.stringify(end));
+    await p.goBack();await wait(600);const back=await p.evaluate(where);ok(!back.stand&&!back.full&&back.focus==='stand'&&Math.abs(back.y-page.y)<3&&back.scale===page.scale&&await p.locator('#note-review').isVisible(),'返回以后 '+JSON.stringify([page,back]));
+    // Stopped while there is still time to pick up the violin; and left by its own button.
+    await click('[data-action="stand"]');await wait(400);await click('.stand-actions [data-action="mic-practice"]');await p.locator('.stand-left').waitFor({timeout:8000});await click('.stand-actions [data-action="stop"]');await wait(1500);ok(await p.locator('#stand-beats').isHidden()&&(await p.evaluate(where)).actions.endsWith('mic-practice')&&!await p.evaluate(()=>SVAudioEngine.status().tuning),'架琴时停止');
+    await p.locator('#stand-bar [data-pref="standWait"]').selectOption(String(before.standWait||5));await click('[data-action="stand-exit"]');await wait(500);ok(!(await p.evaluate(where)).stand,'点退出');await p.evaluate(()=>window.__microphone());await tune(before.song);return {scale:[page.scale,open.scale],seconds:+seconds.toFixed(1),turns:turn.turns,says:end.says};
+  });
+
   await step('伴奏与弦乐：播放伴奏',async()=>{
     await go('performance');await click('[data-perf-track="warm"]');await wait(400);
     await click('[data-perf-action="play"]');await wait(500);const m=await mediaPlaying();await click('[data-perf-action="pause"]');
