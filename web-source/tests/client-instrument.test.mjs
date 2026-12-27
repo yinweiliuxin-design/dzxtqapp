@@ -22,7 +22,7 @@ function harness(options={}){
   const performanceState={recording:false,capturePending:false,captureSaving:false,...options.performanceState};
   const midiState={active:false,pending:false,...options.midiState};
   const lessonState={micPending:false,...options.lessonState};
-  const bridgeState={ble:{connected:false,name:'Test violin'},native:{connected:false},lastWrite:null,...options.bridgeState};
+  const bridgeState={ble:{connected:false,name:'Test violin'},native:{connected:false},...options.bridgeState},violin={connected:true,writing:false,...options.violin};
   const prefs={instrument:'electric',instrumentChoiceVersion:1,lang:'en',region:'us',appMode:'offline',favorites:['S001','CUSTOM_2'],song:'CUSTOM_2',tutorialAuto:false,
     effects:{volume:.7,reverb:.2},recordingMode:'video',recordingSource:'microphone',...options.prefs};
   const originalPrefs=plain(prefs),rows=new Map([['sv12-prefs',JSON.stringify(prefs)],['sv-account-guest','true'],['lesson-progress','{"first-phrase":2}']]);
@@ -40,7 +40,7 @@ function harness(options={}){
     capture:null,capturePending:false,saving:false,audioPending:false,tuner:true,metro:true,chord:'C',loopsPlaying:true,bleDecodeState:{running:0x90},
     document:{activeElement:returnFocus,createElement:()=>makeLayer(),body:{append(value){layer=value;events.push('append-layer');}}},
     $:selector=>selector==='#instrument-layer'?layer:selector==='#main'?main:null,
-    isElectric:()=>prefs.instrument==='electric',IT:key=>instrumentUI.text(prefs.lang,key),
+    isElectric:()=>prefs.instrument==='electric',W:(zh,en,ja,de)=>({zh,en,ja,de}[prefs.lang]||en),IT:key=>instrumentUI.text(prefs.lang,key),
     notify(value){notices.push(value);},setBackgroundInert(value){events.push('inert:'+value);},closeModal(){events.push('close-modal');},
     render(){renders.push({instrument:prefs.instrument,confirmed:context.instrumentChoiceConfirmed,changing:context.instrumentChanging});},
     continueAfterWelcome(){events.push('continue-welcome');},
@@ -54,13 +54,14 @@ function harness(options={}){
     deviceBridge:{status:()=>bridgeState,cancel(){events.push('cancel-bridge');bridgeState.ble.connected=false;bridgeState.native.connected=false;},disconnect(){events.push('disconnect-bridge');},
       async connectBleMidi(){permissionRequests.push(['connect-ble']);if(options.bleGate)await options.bleGate.promise;else bridgeState.ble.connected=true;},
       async connectNative(){permissionRequests.push(['connect-native']);if(options.nativeGate)await options.nativeGate.promise;else bridgeState.native.connected=true;},
-      async storePreset(value){permissionRequests.push(['store-preset',plain(value)]);bridgeState.lastWrite={status:'pending'};try{const result=options.writeGate?await options.writeGate.promise:{persisted:true};bridgeState.lastWrite={status:result.persisted?'confirmed':'failed'};return result;}catch(error){bridgeState.lastWrite={status:'failed'};throw error;}}},
+    },
+    r5Panel:{status:()=>({...violin}),disconnect(){events.push('disconnect-violin');violin.connected=false;},async apply(){permissionRequests.push(['apply']);violin.writing=true;try{return options.writeGate?await options.writeGate.promise:true;}finally{violin.writing=false;}}},
     updateDeviceStatus(){events.push('update-device');},
     localStorage:{setItem(key,value){writes.push({key,value});if(options.storageError)throw Error('Storage denied');rows.set(key,value);}},
     Promise,Error,JSON,Object
   };
   vm.createContext(context);vm.runInContext(actual,context,{filename:'client.js:actualInstrument',timeout:1000});
-  return {context,events,notices,writes,renders,focuses,permissionRequests,performanceState,midiState,lessonState,bridgeState,prefs,originalPrefs,originalStored,rows,media,svState,choiceButtons,
+  return {context,events,notices,writes,renders,focuses,permissionRequests,performanceState,midiState,lessonState,bridgeState,violin,prefs,originalPrefs,originalStored,rows,media,svState,choiceButtons,
     layer:()=>layer,api:context.actualInstrument,commit:()=>context.actualInstrument.commitInstrumentChoice(),
     action:(name,dataset={})=>context.actualInstrument.actions[name]({dataset})};
 }
@@ -70,7 +71,7 @@ test('every active recording, permission, pending save and device-write state pr
     ['saving',h=>h.context.saving=true],['audioPending',h=>h.context.audioPending=true],['performance recording',h=>h.performanceState.recording=true],
     ['performance permission',h=>h.performanceState.capturePending=true],['performance save',h=>h.performanceState.captureSaving=true],
     ['MIDI capture',h=>h.midiState.active=true],['MIDI permission',h=>h.midiState.pending=true],['lesson microphone',h=>h.lessonState.micPending=true],
-    ['device preset write',h=>h.bridgeState.lastWrite={status:'pending'}]];
+    ['values on their way to the violin',h=>h.violin.writing=true]];
   for(const [name,activate] of guards){const h=harness();assert.equal(h.api.instrumentBusy(),false);activate(h);assert.equal(h.api.instrumentBusy(),true,name);await h.commit();assert.deepEqual(h.prefs,h.originalPrefs,name);assert.equal(h.writes.length,0,name);assert.equal(h.events.length,0,name);assert.deepEqual(h.notices,[instrumentUI.text('en','busy')],name);}
 });
 
@@ -162,16 +163,17 @@ test('late connection errors are ignored after an instrument generation changes,
 });
 
 test('hardware actions cannot connect, write presets or capture BLE MIDI in acoustic or changing states',async()=>{
-  for(const mode of ['acoustic','changing'])for(const action of ['connect-ble-midi','connect-native','capture-ble-midi','store-preset-device']){
+  for(const mode of ['acoustic','changing'])for(const action of ['connect-ble-midi','connect-native','capture-ble-midi','apply-to-violin']){
     const h=harness({prefs:{instrument:mode==='acoustic'?'acoustic':'electric'},bridgeState:{ble:{connected:true,name:'Connected'}}});h.context.instrumentChanging=mode==='changing';
     await h.action(action);assert.deepEqual(h.permissionRequests,[],mode+':'+action);assert.equal(h.writes.length,0);assert.deepEqual(h.notices,[instrumentUI.text('en','selectionRequired')]);
   }
 });
 
-test('a pending hardware preset write blocks changes until acknowledgement and unconfirmed writes do not claim success',async()=>{
-  const gate=deferred(),h=harness({writeGate:gate});const writing=h.action('store-preset-device');assert.equal(h.bridgeState.lastWrite.status,'pending');await h.commit();assert.equal(h.prefs.instrument,'electric');assert.equal(h.writes.length,0);
-  gate.resolve({persisted:true});await writing;assert.ok(h.notices.some(message=>message==='设备已确认预设持久保存。'));await h.commit();assert.equal(h.prefs.instrument,'acoustic');
-  const rejectedGate=deferred(),rejected=harness({writeGate:rejectedGate});const unconfirmed=rejected.action('store-preset-device');rejectedGate.resolve({persisted:false});await assert.rejects(unconfirmed,/设备尚未确认/);assert.deepEqual(rejected.notices,[]);
+test('values on their way to the violin block a change of instrument, and only a confirmed write is called one',async()=>{
+  const gate=deferred(),h=harness({writeGate:gate});const writing=h.action('apply-to-violin');assert.equal(h.violin.writing,true);await h.commit();assert.equal(h.prefs.instrument,'electric');assert.equal(h.writes.length,0);
+  gate.resolve(true);await writing;assert.ok(h.notices.includes('The violin confirmed volume and effect.'));await h.commit();assert.equal(h.prefs.instrument,'acoustic');
+  const refused=deferred(),rejected=harness({writeGate:refused});const unconfirmed=rejected.action('apply-to-violin');refused.resolve(false);await unconfirmed;assert.deepEqual(rejected.notices,['The violin did not confirm. Please try again.']);
+  const alone=harness({violin:{connected:false}});await assert.rejects(alone.action('apply-to-violin'),/Connect the violin/);assert.deepEqual(alone.permissionRequests,[]);
 });
 
 test('BLE capture requires an actual connected device and successful current pairing reports its real status',async()=>{

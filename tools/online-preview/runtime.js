@@ -92,6 +92,9 @@ const svpBucket={
   async delete(key){await svpDel('objects',key);}
 };
 
+// Bluetooth is not available to an embedded page, so "My violin" gets a stand-in that says what it is (tools/r5-sample.js).
+if(window.SVR5Sample)window.SilvioNativeBle=window.SVR5Sample.create({name:'示例琴（不是真琴）· Sample'});
+
 const svpEnv={DB:null,BUCKET:svpBucket,ADMIN_USER_IDS:JSON.stringify([SVP_IDENTITY.admin]),APP_RELEASE:SVP_RELEASE,PRODUCT_REALM:'international',CATALOG_SOURCE,LESSON_SOURCE,LESSON_MEDIA_PATHS};
 const svpReady=(async()=>{svpSQL=await initSqlJs({});await svpOpen();svpEnv.DB=svpD1();await svpPersist();})();
 svpReady.catch(error=>console.error('Online preview backend failed to start',error));

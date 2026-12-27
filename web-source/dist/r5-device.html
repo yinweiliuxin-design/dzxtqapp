@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4f7fb"><meta name="robots" content="noindex,nofollow">
+<title>R5 设备联调</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="r5-device.css">
+</head>
+<body>
+<main>
+  <h1>R5 设备联调</h1>
+  <p class="sub">给工厂和开发者用：检查 Silvio App 和 R5 实体机（或刷了台架固件的 ESP32-S3 开发板）之间的蓝牙控制。请用安卓手机或电脑上的 Chrome 打开。平时用琴，请到 App 的“我的设备”。</p>
+
+  <section aria-labelledby="env-h">
+    <h2 id="env-h">1 环境检查</h2>
+    <div id="env"></div>
+  </section>
+
+  <section aria-labelledby="dev-h">
+    <h2 id="dev-h">2 连接设备</h2>
+    <div class="buttons"><button id="connect" class="primary">搜索并连接</button><button id="disconnect" disabled>断开</button><button id="refresh" disabled>重新读取</button></div>
+    <div class="row"><span>设备</span><span id="name">未连接</span></div>
+    <div class="row"><span>电量</span><span id="battery">—</span></div>
+    <div class="row"><span>最近往返时间</span><span id="rtt">—</span></div>
+  </section>
+
+  <section aria-labelledby="out-h">
+    <h2 id="out-h">3 输出切换</h2>
+    <div class="buttons" id="outputs"></div>
+  </section>
+
+  <section aria-labelledby="par-h">
+    <h2 id="par-h">4 参数</h2>
+    <div id="sliders"></div>
+    <p class="note">在实体机上转旋钮或在台架控制台输入 <code>vol 40</code>，这里的数值应在 1 秒内跟着变。</p>
+  </section>
+
+  <section aria-labelledby="auto-h">
+    <h2 id="auto-h">5 自动联调</h2>
+    <div class="buttons"><button id="run" disabled>开始自动联调</button><button id="copy" disabled>复制联调记录</button></div>
+    <table><tbody id="results" aria-live="polite"></tbody></table>
+  </section>
+
+  <section aria-labelledby="log-h">
+    <h2 id="log-h">日志</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script src="r5-device.js"></script>
+<script src="r5-device-page.js"></script>
+</body>
+</html>

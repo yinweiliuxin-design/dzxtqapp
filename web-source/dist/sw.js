@@ -25,7 +25,7 @@ const FILES=Object.freeze([
   'pitch.js','score-model.js','media-store.js','audio-engine.js','client.js','offline.js','sw.js',
   'curriculum-data.js','curriculum.js','curriculum.css','apple-music-theme.css','canva-refinement.css','instrument-profile.js','instrument-profile.css','violin-illustration.css','interface-v25.css','interface-v26.css','viewport.js',
   'lesson-data.js','lesson-engine.js','lesson-client.js','lesson-client.css','lesson-camera.js','lesson-camera.css',
-  'midi.js','video-capture.js','device-bridge.js','performance.js','preset-cloud.js','preset-cloud.css','community.js','community.css','tutorial.js','tutorial.css','learning-path.js','learning-path.css','violin-art.js','violin-art.css','account.js','account.css','recording-center.js','recording-center.css','favicon.svg','violin.png','module.png',
+  'midi.js','video-capture.js','device-bridge.js','r5-device.js','r5-panel.js','r5-panel.css','visuals/r5-module.webp','performance.js','preset-cloud.js','preset-cloud.css','community.js','community.css','tutorial.js','tutorial.css','learning-path.js','learning-path.css','violin-art.js','violin-art.css','account.js','account.css','recording-center.js','recording-center.css','favicon.svg','violin.png','module.png',
   ...['A3','E4','A4','E5','A5','E6','A6'].map(note=>'assets/audio/violin/'+note+'.wav'),'assets/audio/violin/manifest.json','assets/audio/violin/LICENSE.txt',
   'brands/silvio-wordmark.png','brands/vellen-wordmark.png','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
   'manifest.webmanifest','manifest-en.webmanifest','manifest-ja.webmanifest','manifest-zh.webmanifest','manifest-de.webmanifest',

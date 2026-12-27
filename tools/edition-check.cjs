@@ -255,6 +255,12 @@ server.listen(0,'127.0.0.1',async()=>{
     await browserPage.context().close();
     return {android:'declined, no prompt',browser:'still asked'};
   });
+  await step('我的设备：（模拟的）电子琴能连上、能调、断开会说明；不支持蓝牙时说清楚怎么办',async()=>{
+    await p.goto(base+'index.html#device',{waitUntil:'domcontentloaded'});await p.locator('#r5-host [data-r5="connect"]').waitFor({timeout:8000});const plain=await p.locator('#r5-host').innerText();ok(/这个浏览器不支持网页蓝牙/.test(plain)&&await p.locator('[data-r5="connect"]:disabled').count()===1,'没有说明 '+plain.slice(0,90));
+    const q=await p.context().newPage();q.on('pageerror',x=>errors.push(x.message));await q.addInitScript({path:path.join(__dirname,'r5-sample.js')});await q.addInitScript(()=>{window.SilvioNativeBle=window.sample=SVR5Sample.create({});});
+    await q.goto(base+'index.html#device',{waitUntil:'domcontentloaded'});await q.locator('[data-r5="connect"]').click({timeout:10000});await q.locator('[data-r5="disconnect"]').waitFor({timeout:8000});await q.locator('[data-r5-knob="fx"]').fill('64');await wait(250);
+    ok(await q.evaluate(()=>window.sample.store.params[2])===64,'滑条没有写进琴里');await shot(q,'violin');await q.evaluate(()=>window.sample.drop());await q.getByText('下面是断开前的数值').waitFor({timeout:4000});await q.close();return {fx:64};
+  });
   await step('页面没有报错',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
 
   serverPartRuns=true;if(!args.includes('--static-only'))await serverPart(browser,newPage,shot,prefs,go,errors);

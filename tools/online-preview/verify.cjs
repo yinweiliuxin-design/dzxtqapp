@@ -158,6 +158,11 @@ server.listen(0,'127.0.0.1',async()=>{
     ok(r.videos&&r.src==='blob:'&&r.time>0.3,JSON.stringify(r));return r;});
   await step('点赞与评论',async()=>{const like=p.locator('#main [data-svc-action="like"]').first();const b1=await like.textContent();await like.click();await wait(1200);const b2=await p.locator('#main [data-svc-action="like"]').first().textContent();await click('#main [data-svc-action="thread"]');await wait(700);await click('#main [data-svc-action="comment"]');await p.fill('dialog[open] [data-svc-field="comment"]','好听！');await click('dialog[open] [data-svc-action="send-comment"]');await wait(1500);
     const c=await p.evaluate(async()=>(await (await fetch('/api/community/state')).json()).myComments.length);await p.keyboard.press('Escape');ok(b1!==b2&&c>0,JSON.stringify({b1,b2,c}));return {like:b1+'→'+b2,comments:c};});
+  await step('我的设备：能连上示例琴，名字写明不是真琴，滑条和断开都管用；联调页 19 项通过',async()=>{
+    await go('device');await click('[data-r5="connect"]');await p.locator('#r5-host [data-r5="disconnect"]').waitFor({timeout:8000});const text=await p.locator('#r5-host').innerText();ok(/示例琴（不是真琴）/.test(text)&&/87%/.test(text),'没有写明是示例 '+text.slice(0,80));
+    await p.locator('[data-r5-knob="vol"]').fill('35');await wait(300);ok(await p.evaluate(()=>window.SilvioNativeBle.store.params[0])===35,'滑条没有写进去');await click('[data-r5="disconnect"]');await wait(300);ok(!await p.locator('#r5-host output').count(),'断开后还有数字');
+    const q=await ctx.newPage();q.on('pageerror',e=>errs.push(e.message));await q.goto(base+'r5-device.html');await q.click('#connect');await q.locator('#run:enabled').click();await q.locator('#copy:enabled').waitFor({timeout:20000});const bench=await q.locator('#results .ok').count();await q.close();ok(bench===19,'联调页 '+bench);return {bench};
+  });
   await step('社区互动：示例投稿可以关注、收藏、引用、回复、屏蔽，通知能打开再返回',async()=>{
     const act=(a,scope='#main')=>p.locator(scope+' [data-svc-action="'+a+'"]').filter({visible:true}),text=s=>p.locator(s).first().innerText();
     const card=p.locator('.svc-post',{hasText:'先别急着揉弦'}).filter({hasNot:p.locator('.svc-quote')}).first();await card.locator('[data-svc-action="follow"]').click();await wait(700);await card.locator('[data-svc-action="save"]').click();await wait(700);

@@ -17,17 +17,19 @@
 </style>
 <button type="button" id="svp-chip" aria-haspopup="dialog"><i aria-hidden="true"></i>在线预览</button>
 <dialog id="svp-sheet" aria-labelledby="svp-title">
-  <h2 id="svp-title">Silvio V29 在线预览</h2>
-  <p>客户端和服务端接口都在这个浏览器里运行。练习、作品、社区投稿和后台记录<strong>只保存在当前浏览器</strong>，其他人看不到，也不会上传。</p>
+  <h2 id="svp-title">Silvio {release} 在线预览</h2>
+  <p>客户端和服务端接口都在这个浏览器里运行。练习、作品、社区投稿和后台记录<strong>只保存在当前浏览器</strong>，其他人看不到，也不会上传。名字里带“示例”的投稿和评论是预先放好的例子，不是真人。</p>
   <ul>
-    <li>可用：曲库、练习示范、伴奏、学习路径与动作跟练、音色与 MIDI、节拍器、社区发帖与短视频、点赞评论、后台审核、导出（经确认后保存）。</li>
+    <li>可用：曲库、练习示范、17 节课程和小训练、打开自己的曲谱、伴奏、音色与 MIDI、节拍器、社区（投稿、关注、收藏、评论、回复、引用、通知、屏蔽）、后台审核和曲目标注、导出（经确认后保存）。</li>
+    <li>电子琴：在“全部工具与设置 → 我的设备”里能连上一把<strong>示例琴</strong>，试试调音量和切换输出。它是模拟的，不是真琴。</li>
     <li>跟奏练习：这里用小提琴录音代替麦克风，演示每个音的结果。要测你自己的演奏，请用电脑上的“一键预览”。</li>
-    <li>不可用：<strong>麦克风和摄像头</strong>（调音器检测、录音录像）、离线模式、蓝牙 MIDI。这些请在电脑上用仓库里的“一键预览”。</li>
+    <li>不可用：<strong>麦克风和摄像头</strong>（调音器检测、录音录像）、离线模式、真的蓝牙设备、老师的教学视频（要去 YouTube 看）。前几项请在电脑上用仓库里的“一键预览”。</li>
   </ul>
   <label for="svp-role" style="font-size:13px">预览身份</label>
   <select id="svp-role"><option value="admin">管理员 preview-owner</option><option value="user">普通账号 preview-user</option><option value="anonymous">未登录访客</option></select>
   <div class="svp-row">
     <a href="admin.html" class="svp-primary">打开后台</a>
+    <a href="r5-device.html">电子琴联调页</a>
     <button type="button" id="svp-reset">清空预览数据</button>
     <button type="button" id="svp-close">关闭</button>
   </div>

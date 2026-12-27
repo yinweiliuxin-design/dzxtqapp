@@ -1,0 +1,30 @@
+/* Bring-up page for the SmartVio R5 (/r5-device.html): used at the bench by the factory and the developers. Same palette
+   as the app, light and dark after the device setting; the page stands alone and loads no other stylesheet. */
+:root { color-scheme:light dark; --bg:#f4f7fb; --card:#fff; --ink:#1e2733; --muted:#5d6878; --line:#d5dee9; --accent:#2e5a8c; --on-accent:#fff; --soft:#e3ecf8; --good:#1f6b43; --bad:#a83232; }
+@media (prefers-color-scheme:dark) { :root { --bg:#12161c; --card:#1c232c; --ink:#e8edf3; --muted:#a3afbd; --line:#323d49; --accent:#9cc3f0; --on-accent:#12161c; --soft:#22324a; --good:#7ed0a0; --bad:#ff9d96; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+main { max-width:560px; margin:0 auto; padding:16px 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { font-size:22px; font-weight:600; margin:8px 0 4px; }
+.sub { color:var(--muted); margin:0 0 16px; font-size:13px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px 18px; margin:0 0 12px; }
+h2 { font-size:15px; font-weight:600; margin:0 0 10px; }
+.row { display:flex; justify-content:space-between; gap:12px; padding:4px 0; font-size:14px; }
+.row span:first-child { flex:none; color:var(--muted); }
+.row span:last-child { text-align:right; }
+.ok { color:var(--good); }
+.no { color:var(--bad); }
+button { font:inherit; min-height:44px; border-radius:22px; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:0 16px; cursor:pointer; }
+button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+button[aria-pressed=true] { border-color:var(--accent); background:var(--soft); color:var(--accent); font-weight:600; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button:focus-visible,input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.buttons { display:flex; flex-wrap:wrap; gap:8px; }
+.slider { display:grid; grid-template-columns:5em minmax(0,1fr) 3em; align-items:center; gap:8px; min-height:44px; font-size:14px; }
+input[type=range] { width:100%; min-height:44px; margin:0; accent-color:var(--accent); }
+output { text-align:right; font-variant-numeric:tabular-nums; }
+#log { font:12px/1.6 ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; background:var(--bg); border-radius:10px; padding:10px; margin:0; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+td { border-top:1px solid var(--line); padding:7px 4px; vertical-align:top; }
+td:nth-child(2) { white-space:nowrap; }
+.note { font-size:13px; color:var(--muted); margin:8px 0 0; }

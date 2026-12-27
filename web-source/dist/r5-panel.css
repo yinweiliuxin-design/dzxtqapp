@@ -1,0 +1,37 @@
+/* "My violin": the connection card of the device page. Colours come from the theme tokens, so both themes follow. */
+.r5-panel { display:block; }
+.r5-art { margin:0 0 18px; }
+.r5-art img { display:block; width:100%; height:auto; border-radius:14px; background:var(--sv-off); }
+.r5-art figcaption { margin-top:8px; color:var(--muted); font-size:12px; line-height:1.55; }
+.r5-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.r5-head h3 { margin:4px 0 0; }
+.r5-state { flex:none; }
+.r5-state[data-state=connected] { background:var(--green-soft); color:var(--green); }
+.r5-state[data-state=lost] { background:var(--red-soft); color:var(--red); }
+.r5-say { margin:12px 0 0; color:var(--muted); font-size:14px; line-height:1.65; }
+.r5-say:empty { display:none; }
+.r5-say.is-bad { color:var(--ink); padding:12px 14px; border-radius:12px; background:var(--am-soft); }
+.r5-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0 0; }
+.r5-facts>div { padding:12px 14px; border-radius:12px; background:var(--bg); min-width:0; }
+.r5-facts dt { color:var(--muted); font-size:12px; }
+.r5-facts dd { margin:3px 0 0; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.r5-outputs { margin-top:18px; }
+.r5-outputs h4 { margin:0 0 8px; font-size:14px; }
+.r5-outputs>div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border-radius:14px; background:var(--am-soft); }
+#main .r5-outputs button { min-height:44px; padding:6px 4px; border:0; border-radius:11px; background:transparent; color:var(--ink); font:inherit; font-size:13px; line-height:1.3; overflow-wrap:anywhere; cursor:pointer; }
+#main .r5-outputs button[aria-pressed=true] { background:var(--paper); color:var(--am-action); font-weight:600; box-shadow:0 1px 3px #1e27331f; }
+#main .r5-outputs button:focus-visible { outline:2px solid var(--am-focus); outline-offset:1px; }
+.r5-knobs { margin-top:16px; }
+.r5-knobs label { display:grid; grid-template-columns:6.6em minmax(0,1fr) 2.4em; align-items:center; gap:12px; min-height:44px; font-size:14px; }
+.r5-knobs input { width:100%; min-width:0; margin:0; min-height:44px; accent-color:var(--am-solid); }
+.r5-knobs output { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+.r5-outputs .help-text,.r5-knobs .help-text,.r5-apply .help-text { margin:8px 0 0; }
+.r5-panel .is-stale { opacity:1; }
+.r5-panel .is-stale :is(dd,output,button,span,h4) { color:var(--muted); }
+#main .r5-panel .is-stale button:disabled { background:transparent; color:var(--muted); }
+#main .r5-panel .is-stale button[aria-pressed=true]:disabled { background:var(--paper); }
+.r5-actions { margin-top:18px; }
+.r5-apply { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
+@media (max-width:430px) { .r5-outputs>div { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (min-width:760px) { .r5-art { max-width:556px; } }
+@media (forced-colors:active) { #main .r5-outputs button[aria-pressed=true] { outline:2px solid Highlight; } }

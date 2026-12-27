@@ -119,7 +119,8 @@ body { font-weight:400; -webkit-font-smoothing:antialiased; }
 @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))) {
  .app-header,.bottom-nav { background:var(--sv-glass); -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); }
 }
-.bottom-nav button { font-size:11px; }
+.bottom-nav button { padding-inline:0; font-size:11px; white-space:nowrap; overflow-wrap:normal; hyphens:none; }
+@media (max-width:359px) { .bottom-nav { padding-inline:4px; gap:2px; } .bottom-nav button { letter-spacing:-.04em; } }
 .bottom-nav button.active,.sidebar .nav-item.active { background:transparent; color:var(--am-action); }
 .lucide { stroke-width:1.75; }
 

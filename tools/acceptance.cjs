@@ -381,6 +381,23 @@ function launchPreview(){
     ok(n1&&n2&&/[\u4e00-\u9fff]/.test(n1)&&!/Permission|not granted|Requested device/i.test(n1+n2),'设备提示缺失或含浏览器英文原文：'+n1+' / '+n2);return {midi:n1.slice(0,50),ble:n2.slice(0,50)};
   });
 
+  await step('我的设备：没连上时没有数字；连上（模拟的）电子琴后读数、滑条、旋钮和“应用到琴”都对得上，断开会说明',async()=>{
+    const q=await ctx.newPage();q.on('pageerror',e=>errs.push('violin: '+e.message));
+    await q.addInitScript({path:path.join(__dirname,'r5-sample.js')});await q.addInitScript(()=>{window.SilvioNativeBle=window.sample=SVR5Sample.create({});});
+    await q.goto(p.url().split('#')[0]+'#device',{waitUntil:'networkidle'});const host=q.locator('#r5-host'),value=k=>host.locator(`[data-r5-value="${k}"]`).innerText(),stored=()=>q.evaluate(()=>window.sample.store.params.join());
+    await host.locator('[data-r5="connect"]').waitFor({timeout:8000});ok(!/\d\s*%/.test(await host.innerText())&&!await host.locator('output').count(),'没连上就有数字');
+    await host.locator('[data-r5="connect"]').click();await host.locator('[data-r5="disconnect"]').waitFor({timeout:8000});ok(/87%/.test(await host.innerText())&&await value('vol')==='70','读数不对');
+    await host.locator('[data-r5-knob="vol"]').fill('40');await wait(200);ok(await stored()==='40,50,30,50','滑条没有写进琴里 '+await stored());
+    await q.evaluate(()=>window.sample.knob({tone:66}));await wait(100);ok(await value('tone')==='66','旋钮没有传到页面');
+    await host.locator('[data-r5="output"][data-code="2"]').click();await wait(150);ok(await host.locator('[data-r5-delay]').isVisible(),'蓝牙耳机没有提示延迟');
+    await host.locator('[data-r5="apply"]').click();await host.getByText('琴已确认').waitFor({timeout:4000});const after=await stored();ok(/^\d+,66,\d+,50$/.test(after),'应用后 '+after);
+    await q.evaluate(()=>window.sample.drop());await host.locator('[data-r5="again"]').waitFor({timeout:4000});ok(await host.locator('input:disabled').count()===4,'断开后还能改');
+    await host.locator('[data-r5="again"]').click();await host.locator('[data-r5="disconnect"]').waitFor({timeout:8000});await host.locator('[data-r5="disconnect"]').click();await wait(200);ok(!await host.locator('output').count(),'主动断开后还有数字');
+    const page=await ctx.newPage();await page.addInitScript({path:path.join(__dirname,'r5-sample.js')});await page.addInitScript(()=>{window.SilvioNativeBle=SVR5Sample.create({});});
+    await page.goto(new URL('/r5-device.html',p.url()).href);await page.click('#connect');await page.locator('#run:enabled').click();await page.locator('#copy:enabled').waitFor({timeout:20000});const bench=[await page.locator('#results .ok').count(),await page.locator('#results .no').count()];ok(bench.join()==='19,0','联调页 '+bench);
+    await page.close();await q.close();return {after,bench:'19/19'};
+  });
+
   await step('社区：发布投稿并在“我的投稿”中出现',async()=>{
     await go('community');await click('[data-svc-action="new"]');await wait(600);
     await p.fill('[data-svc-field="title"]','一键预览验收');await p.fill('[data-svc-field="text"]','今天练了 D 弦长弓四拍，音色比昨天稳。');
