@@ -97,7 +97,7 @@ function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F#5:2 G5:4',storage=memory()}={}
     engine:{stop(){},stopTuner(){listen=null;},startTuner:async fn=>{listen=fn;return {};},countIn:async(clicks,length,on)=>{on.onEnd({late:0});return {started:true};}},setInterval:fn=>{timers.set(++timer,fn);return timer;},clearInterval:key=>timers.delete(key)});
   const tune=id=>({id,title:'练习曲',melody:context.melody});context.melody=melody;context.song=()=>tune(context.prefs.song);
   context.rangeModel=()=>{const {prefs}=context,[numerator,denominator]=prefs.meter.split('/').map(Number),score=model.createScore(context.song(),{numerator,denominator});score.barCount=Math.ceil(score.totalTicks/score.ticksPerBar);const range=model.selectBars(score,prefs.from,prefs.to);return {score,range,plan:model.plan(range,prefs.bpm,prefs.a4,prefs.semitone)};};
-  context.shownPitch=name=>context.prefs.semitone?model.transposeName(name,context.prefs.semitone):name;
+  context.finger=()=>()=>null;context.shownPitch=name=>context.prefs.semitone?model.transposeName(name,context.prefs.semitone):name;
   vm.runInContext(source.slice(from,until)+'\nglobalThis.practice={startPractice,finishPractice,loggedTunes,logPanel,currentReview};',context);const {practice}=context;
   // Plays the passage: `bend(note)` is how many cents off, or null for silence; `until` stops early.
   async function play(bend=()=>0,until=Infinity){

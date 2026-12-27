@@ -90,23 +90,25 @@ function launchPreview(){
   await step('练习：播放时谱面和音名自动跟随',async()=>{
     // 《第24号随想曲》的十六分音符很密，几秒就会走出第一屏。谱面框和音名条要跟着走，页面本身不动。它是 2/4 拍，后面的步骤从下一步选的 4/4 拍曲目开始。
     await click('[data-action="choose-song"][data-id="S012"]');await wait(1000);
-    await click('#main [data-action="play"]');const before=await p.evaluate(()=>scrollY),seen={samples:0,staff:0,card:0,contrast:99};
+    await click('#main [data-action="play"]');const before=await p.evaluate(()=>scrollY),seen={samples:0,rests:0,staff:0,finger:0,string:0,card:0,contrast:99};
     for(let i=0;i<40;i++){
       const s=await p.evaluate(()=>{
         const card=document.querySelector('.note-card.current'),strip=document.querySelector('.note-strip'),staff=document.querySelector('.score-scroll'),head=staff.querySelector('.staff-note.current');if(!card||!head)return null;
         const inside=(el,box)=>{const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1;};
         const light=color=>{const [r,g,b]=color.match(/[\d.]+/g).slice(0,3).map(v=>v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
         const style=getComputedStyle(card),[x,y]=[light(style.color),light(style.backgroundColor)].sort((a,b)=>b-a);
-        return {staff:inside(head,staff),card:inside(card,strip),contrast:(x+.05)/(y+.05),moved:[staff.scrollLeft,strip.scrollLeft],note:Number(card.dataset.note)};
+        const oval=head.querySelector('ellipse'),dot=(oval||head).getBoundingClientRect(),finger=[...staff.querySelectorAll('.staff-finger')].find(e=>{const r=e.getBoundingClientRect();return Math.abs(r.left+r.right-dot.left-dot.right)<6&&r.top<dot.top&&dot.top-r.top<70;}),middle=(dot.left+dot.right)/2,line=[...staff.querySelectorAll('.staff-string')].find(e=>{const r=e.querySelector('path').getBoundingClientRect();return r.left<=middle&&r.right>=middle&&r.top>dot.top&&r.top-dot.top<80;}),named=line&&[...line.querySelectorAll('text')].some(e=>e.getClientRects().length&&inside(e,staff));
+        return {staff:inside(head,staff),rest:!oval,finger:Boolean(finger)&&inside(finger,staff),string:Boolean(oval&&named),card:inside(card,strip),contrast:(x+.05)/(y+.05),moved:[staff.scrollLeft,strip.scrollLeft],note:Number(card.dataset.note)};
       });
-      if(s){seen.samples++;seen.staff+=s.staff;seen.card+=s.card;seen.contrast=Math.min(seen.contrast,s.contrast);seen.note=s.note;seen.scrolled=Math.max(seen.scrolled||0,s.moved[1]);}
+      if(s){seen.samples++;seen.rests+=s.rest;seen.staff+=s.staff;seen.finger+=s.finger;seen.string+=s.string;seen.card+=s.card;seen.contrast=Math.min(seen.contrast,s.contrast);seen.note=s.note;seen.scrolled=Math.max(seen.scrolled||0,s.moved[1]);}
       await wait(150);
     }
     const after=await p.evaluate(()=>scrollY);await click('#main [data-action="stop"]');await go('library');
-    const share=k=>seen[k]/seen.samples;ok(seen.samples>20&&seen.note>12,'没有播放到第一屏之外 '+JSON.stringify(seen));
+    const share=k=>seen[k]/(seen.samples-(['finger','string'].includes(k)?seen.rests:0)); // 休止符没有手指，也不在哪根弦上
+    ok(seen.samples>20&&seen.note>12,'没有播放到第一屏之外 '+JSON.stringify(seen));
     // 换行时平滑滚动约 0.2 秒，这期间的取样允许不在框内。
-    ok(share('staff')>=.85&&share('card')>=.85&&seen.scrolled>0,'正在播放的音不在可见范围 '+JSON.stringify(seen));ok(before===after,'页面被带着滚动');ok(seen.contrast>=4.5,'高亮音名对比度 '+seen.contrast.toFixed(2));
-    return {lastNote:seen.note,staffVisible:Math.round(100*share('staff'))+'%',cardVisible:Math.round(100*share('card'))+'%',contrast:+seen.contrast.toFixed(1)};
+    ok(share('staff')>=.85&&share('finger')>=.85&&share('string')>=.85&&share('card')>=.85&&seen.scrolled>0,'正在播放的音不在可见范围 '+JSON.stringify(seen));ok(before===after,'页面被带着滚动');ok(seen.contrast>=4.5,'高亮音名对比度 '+seen.contrast.toFixed(2));
+    return {lastNote:seen.note,staffVisible:Math.round(100*share('staff'))+'%',fingerVisible:Math.round(100*share('finger'))+'%',stringVisible:Math.round(100*share('string'))+'%',cardVisible:Math.round(100*share('card'))+'%',contrast:+seen.contrast.toFixed(1)};
   });
   await step('练习：示范聆听出声',async()=>{
     await click('[data-action="choose-song"][data-id="S004"]');await wait(1200);
@@ -239,6 +241,13 @@ function launchPreview(){
     await again();await p.evaluate(watch.take);await click('[data-pref="beatSound"]');ok((await stored()).beatSound===true,'没有存下来');await click('#main [data-action="mic-practice"]');await until(4);await click('[data-pref="beatSound"]');await wait(400);const loud=await p.evaluate(watch.take);await wait(1800);const after=await p.evaluate(watch.take);await stop();
     ok(loud.clicks.length>=8&&loud.clicks.slice(1).every((c,i)=>Math.abs(c[0]-loud.clicks[i][0]-beat)<25)&&loud.clicks.map(c=>c[1]===1400?1:0).join('').startsWith('10001000'),'拍子声 '+JSON.stringify(loud.clicks));const late=loud.beats.map(b=>Math.round(Math.min(...loud.clicks.map(c=>Math.abs(c[0]-b[0])).concat(1e4)))).slice(0,8);ok(Math.max(...late)<80,'亮灯和声音差太多 '+late);
     ok(!after.clicks.length&&after.beats.length>=2&&(await stored()).beatSound===false,'拉的时候关掉以后 '+after.clicks.length+' '+after.beats.length);if(await p.locator('[data-action="review-clear"]').count())await click('[data-action="review-clear"]');await tune(was);return {order,apart:Math.max(...apart),clicks:loud.clicks.length,late:Math.max(...late)};
+  });
+  await step('谱面标指法：音符上面是手指，下面是哪根弦；放示范时改成只标换弦处也不会停；移调后跟着变；可以不标',async()=>{
+    const stored=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('sv12-prefs'))),was=(await stored()).song,tune=async id=>{await go('library');await click(`[data-action="choose-song"][data-id="${id}"]`);await wait(900);},seen=()=>p.evaluate(()=>['.staff-finger','.staff-string'].map(s=>[...document.querySelectorAll(s)].map(e=>e.textContent).join('')).join(' ')),set=async(key,value)=>{await reveal(`[data-pref="${key}"]`);await p.locator(`[data-pref="${key}"]`).selectOption(value);await wait(500);};
+    await tune('S001');const all=await seen(),card=await p.locator('.note-card').nth(4).textContent();ok(all==='00001103322110 A 弦E 弦E 弦A 弦A 弦','每个音都标 '+all);ok(card.includes('E 弦 1 指'),'读屏软件读到的卡片 '+card);
+    const look=await p.evaluate(()=>{const light=color=>{const [r,g,b]=color.match(/[\d.]+/g).slice(0,3).map(v=>v/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;},paper=light(getComputedStyle(document.querySelector('.score-scroll')).backgroundColor),scale=document.querySelector('.score-svg').getScreenCTM().a;return ['.staff-finger','.staff-string text'].map(s=>{const c=getComputedStyle(document.querySelector(s)),[x,y]=[light(c.fill),paper].sort((a,b)=>b-a);return {size:parseFloat(c.fontSize)*scale,contrast:(x+.05)/(y+.05)};});});ok(look.every(l=>l.size>=10.9&&l.contrast>=4.5),'看不清 '+JSON.stringify(look));
+    await click('[data-action="replay-practice"]');await p.locator('.note-card.current[data-note="2"]').waitFor({timeout:15000});await set('fingering','change');const change=await seen(),playing=await p.evaluate(()=>SVAudioEngine.status().playing);await click('#main [data-action="stop"]');ok(change==='003 A 弦E 弦A 弦'&&playing&&(await stored()).fingering==='change','只标换弦处 '+change+' '+playing);
+    await set('fingering','all');await set('semitone','-2');const lower=await seen();ok(lower==='33330032211003 D 弦A 弦E 弦A 弦A 弦A 弦D 弦','降两个半音 '+lower);await set('semitone','0');await set('fingering','none');const none=await seen();ok(none===' ','不标 '+none);await set('fingering','all');ok(await seen()===all,'改回来');await tune(was);return {all,change,lower,size:+look[0].size.toFixed(1),contrast:+look[0].contrast.toFixed(1)};
   });
 
   await step('伴奏与弦乐：播放伴奏',async()=>{

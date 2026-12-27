@@ -38,7 +38,7 @@ test('the words and buttons exist in four languages and say what is heard',()=>{
   assert.match(replay.copy('zh').kept,/临时留着这一遍.*删掉/);
 });
 test('the result offers it only when there is a sound, for a finished drill as well',()=>{
-  const note={i:1,bar:2,pitch:'F#5',state:'low',share:.2,cents:-52,hz:718},base={review:{notes:[note],selected:1},focus:null,bpm:80,from:1,to:0,lang:'zh',describe:n=>({name:n.pitch,midi:model.midi(n.pitch),heard:'F#5'})},on={...base,replay:replay.view(null,'zh')};
+  const note={i:1,bar:2,pitch:'F#5',state:'low',share:.2,cents:-52,hz:718},base={review:{notes:[note],selected:1},focus:null,bpm:80,from:1,to:0,lang:'zh',describe:n=>({name:n.pitch,place:null,heard:'F#5'})},on={...base,replay:replay.view(null,'zh')};
   assert.doesNotMatch(review.panel(base),/data-action="hear"/);assert.equal([...review.panel(on).matchAll(/data-action="hear"/g)].length,3);assert.match(review.panel(on),/对比这个音/);assert.match(review.panel({...on,review:{notes:[note],selected:null}}),/先听示范，再听你拉的/);
   const done=review.panel({...on,outcome:{title:'练好了',text:'好',done:true},focus:{bar:2,last:2,back:{bpm:80}}});assert.equal([...done.matchAll(/data-action="hear"/g)].length,2);assert.match(done,/删掉/);assert.doesNotMatch(review.panel({...on,review:null,outcome:{title:'x',text:'y',done:false},focus:{bar:2,last:2,back:{bpm:80}}}),/data-action="hear"/);
 });

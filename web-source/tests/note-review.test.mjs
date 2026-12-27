@@ -120,7 +120,7 @@ test('real recordings give the right verdict note by note',()=>{
 const page=vm.createContext({});for(const file of ['dist/score-model.js','dist/score-staff.js','dist/note-review.js'])vm.runInContext(read(file),page);
 const words=page.SVNoteReview,staff=page.SVScoreStaff,LANGS=['zh','en','ja','de'];
 const verdict=(state,more={})=>({i:1,bar:2,pitch:'F#5',state,reason:null,share:.34,cents:-42,hz:722,...more});
-const about={name:'F#5',heard:'F5',midi:78};
+const about={name:'F#5',heard:'F5',place:{string:'E',finger:1}};
 
 test('the staff marks each judged note once, with a shape as well as a colour',()=>{
   const score=page.SVScoreModel.createScore('A4:1 R:1 C5:3 B4:0.33333 C5:0.33333 D5:0.33334 A4:2',{numerator:4,denominator:4}),plain=staff.svg(score);
@@ -141,17 +141,11 @@ test('marks never touch each other in any of the tunes',()=>{
   }
 });
 
-test('string and finger are named only where first position is certain',()=>{
-  const at=name=>{const place=words.firstPosition(page.SVScoreModel.midi(name));return place&&place.string+place.finger;};
-  assert.deepEqual(['G3','A3','B3','C4','D4','E4','F4','F#4','G4','A4','B4','C#5','D5','E5','F#5','G#5','A5','B5'].map(at),['G0','G1','G2','G3','D0','D1','D2','D2','D3','A0','A1','A2','A3','E0','E1','E2','E3','E4']);
-  assert.deepEqual(['F#3','C#4','G#4','D#5','C6'].map(at),[null,null,null,null,null]);
-});
-
 test('the advice points the right way: flat towards the bridge, sharp towards the scroll',()=>{
   const say=(note,more={},lang='zh')=>words.advice(note,{lang,...about,...more});
   assert.equal(say(verdict('low')),'按第一把位，是 E 弦 1 指。手指往琴马方向挪一点。');assert.equal(say(verdict('high',{cents:42})),'按第一把位，是 E 弦 1 指。手指往琴头方向退一点。');
-  assert.match(say(verdict('low'),{midi:76,name:'E5'}),/空弦.*调音器/,'an open string is tuned, not fingered');
-  assert.equal(say(verdict('low'),{midi:84,name:'C6'}),'手指往琴马方向挪一点。');
+  assert.match(say(verdict('low'),{place:{string:'E',finger:0},name:'E5'}),/空弦.*调音器/,'an open string is tuned, not fingered');
+  assert.equal(say(verdict('low'),{place:null,name:'C6'}),'手指往琴马方向挪一点。');
   assert.match(say(verdict('low',{cents:-100})),/更接近 F5，不是 F♯5。先核对升降号/);assert.match(say(verdict('other',{cents:-300}),{heard:'D#5'}),/听到的是 D♯5，谱面上是 F♯5/);
   for(const reason of ['quiet','short'])assert.match(say(verdict('unclear',{reason,share:null,cents:null,hz:null})),/不算拉错/);
   assert.match(say(verdict('low'),{},'en'),/towards the bridge/);assert.match(say(verdict('high',{cents:42}),{},'de'),/Schnecke/);assert.match(say(verdict('low'),{},'ja'),/駒/);

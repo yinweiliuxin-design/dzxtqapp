@@ -164,6 +164,11 @@ server.listen(0,'127.0.0.1',async()=>{
     if(!await details.evaluate(d=>d.open))await details.locator('summary').click();const says=(await p.locator('.beat-sound').innerText()).replace(/\s+/g,' ').trim();ok(/^戴着耳机，跟奏时加上拍子声 外放时麦克风会听到，所以默认不响。/.test(says)&&!await box.isChecked(),'设置 '+says);await box.scrollIntoViewIfNeeded();await shot(p,'beat-setting');await details.locator('summary').click();
     if(await p.locator('[data-action="review-clear"]').count())await p.click('[data-action="review-clear"]');return {beats:beats.length,says};
   });
+  await step('谱面标指法：每个音上面是手指，下面是哪根弦；设置里能改成只标换弦处，说明里写明以老师教的为准',async()=>{
+    const was=(await prefs(p)).song,tune=async id=>{await go(p,'library');await p.locator(`#main [data-action="choose-song"][data-id="${id}"]`).first().click();await wait(900);},seen=()=>p.evaluate(()=>['.staff-finger','.staff-string'].map(s=>[...document.querySelectorAll(s)].map(e=>e.textContent).join('')).join(' ')),details=p.locator('.practice-settings details'),choice=p.locator('[data-pref="fingering"]');await tune('S001');
+    const all=await seen();ok(all==='00001103322110 A 弦E 弦E 弦A 弦A 弦','每个音都标 '+all);await p.locator('.score-panel').first().scrollIntoViewIfNeeded();await shot(p,'fingers');if(!await details.evaluate(d=>d.open))await details.locator('summary').click();const says=(await p.locator('.fingering-setting').innerText()).replace(/\s+/g,' ').trim();ok(/0 空弦，1 食指，2 中指，3 无名指，4 小指。.*以老师教的为准。$/.test(says),'说明 '+says);await choice.scrollIntoViewIfNeeded();await shot(p,'fingers-setting');
+    await choice.selectOption('change');await wait(300);const change=await seen();ok(change==='003 A 弦E 弦A 弦'&&(await prefs(p)).fingering==='change','只标换弦处 '+change);await choice.selectOption('all');await wait(300);await details.locator('summary').click();await tune(was);return {all,change,says};
+  });
   await step('点谱面选两小节一起重复；听着麦克风时点谱面不会打断；“整首”回到原来的速度',async()=>{
     const before=await prefs(p),text=async s=>(await p.locator(s).first().innerText()).replace(/\s+/g,' '),pick=async n=>{await p.locator(`.bar-pick[data-bar="${n}"]`).click();await wait(500);};
     await pick(2);await pick(3);const some=await prefs(p);ok(some.from===2&&some.to===3&&some.bpm<before.bpm,'选段 '+[some.from,some.to,some.bpm]);ok((await text('.score-range')).includes('第 2–3 小节'),'谱面上方 '+await text('.score-range'));
