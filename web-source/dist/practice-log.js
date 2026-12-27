@@ -12,23 +12,25 @@
   const COPY={
     zh:{title:'难点本',first:(song,n)=>`《${song}》今天先练第 ${n} 小节`,clean:song=>`《${song}》最近都拉准了`,only:name=>`${name}最近几次`,bar:n=>`第 ${n} 小节`,all:n=>`看全部 ${n} 小节`,
       steady:'一直很稳',good:'拉准了',better:'进步了',mostly:'基本拉准',uneven:'还不稳定',often:{low:n=>`常偏低：${n}`,high:n=>`常偏高：${n}`,other:n=>`常拉成别的音：${n}`},last:{low:n=>`上次偏低：${n}`,high:n=>`上次偏高：${n}`,other:n=>`上次拉成别的音：${n}`},
-      runs:list=>`最近 ${list.length} 次，从早到晚：${list.join('、')}`,legend:'每个圆点是一次跟奏，右边是最近一次。没听清的小节不记。',intro:'打开曲子就知道先练哪里。',empty:'跟奏一次后，这里会记下哪几小节没拉准。',start:n=>`先练第 ${n} 小节`,fine:'最近都拉准了',
+      runs:list=>`最近 ${list.length} 次，从早到晚：${list.join('、')}`,legend:'每个圆点是一次跟奏或慢慢认，右边是最近一次。没听清的小节不记。',intro:'打开曲子就知道先练哪里。',empty:'跟奏一次后，这里会记下哪几小节没拉准。',start:n=>`先练第 ${n} 小节`,fine:'最近都拉准了',
       count:n=>`${n} 首`,open:'去练',openTune:song=>`去练《${song}》`,shift:n=>`移调 ${n>0?'+':''}${n} 半音`,kept:'记录只保存在这台设备上。换手机前，用“作品备份与恢复”带走。',clear:'清空难点本',ask:'清空难点本？',askText:'所有曲子的小节记录都会删除，练习历史和录音不受影响。',cleared:'难点本已清空。',failed:'没有清空，请重试。'},
     en:{title:'Trouble spots',first:(song,n)=>`${song}: start with bar ${n} today`,clean:song=>`${song}: in tune lately`,only:name=>`${name}, last few times`,bar:n=>`Bar ${n}`,all:n=>`See all ${n} bars`,
       steady:'Always steady',good:'In tune',better:'Getting better',mostly:'Mostly in tune',uneven:'Not steady yet',often:{low:n=>`Often flat: ${n}`,high:n=>`Often sharp: ${n}`,other:n=>`Often another note: ${n}`},last:{low:n=>`Flat last time: ${n}`,high:n=>`Sharp last time: ${n}`,other:n=>`Another note last time: ${n}`},
-      runs:list=>`Last ${list.length} ${list.length===1?'time':'times'}, oldest first: ${list.join(', ')}`,legend:'Each dot is one play-along; the one on the right is the latest. Bars that were not heard clearly are left out.',intro:'Open a tune and know where to start.',empty:'After a play-along, the bars that were not in tune are listed here.',start:n=>`Start with bar ${n}`,fine:'In tune lately',
+      runs:list=>`Last ${list.length} ${list.length===1?'time':'times'}, oldest first: ${list.join(', ')}`,legend:'Each dot is one play-along or one round of finding notes; the one on the right is the latest. Bars that were not heard clearly are left out.',intro:'Open a tune and know where to start.',empty:'After a play-along, the bars that were not in tune are listed here.',start:n=>`Start with bar ${n}`,fine:'In tune lately',
       count:n=>`${n} ${n===1?'tune':'tunes'}`,open:'Practise',openTune:song=>`Practise ${song}`,shift:n=>`Transposed ${n>0?'+':''}${n}`,kept:'Kept on this device only. Before you change phones, take it along with “Back up and restore your work”.',clear:'Clear trouble spots',ask:'Clear all trouble spots?',askText:'The bar records of every tune will be deleted. Practice history and recordings stay.',cleared:'Trouble spots cleared.',failed:'Nothing was cleared. Try again.'},
     ja:{title:'苦手ノート',first:(song,n)=>`「${song}」今日は${n}小節目から`,clean:song=>`「${song}」最近はすべて合っています`,only:name=>`${name}の最近の結果`,bar:n=>`${n}小節目`,all:n=>`全 ${n} 小節を見る`,
       steady:'ずっと安定',good:'合いました',better:'良くなりました',mostly:'ほぼ合っています',uneven:'まだ不安定',often:{low:n=>`低めになりがち：${n}`,high:n=>`高めになりがち：${n}`,other:n=>`別の音になりがち：${n}`},last:{low:n=>`前回は低め：${n}`,high:n=>`前回は高め：${n}`,other:n=>`前回は別の音：${n}`},
-      runs:list=>`最近 ${list.length} 回、古い順：${list.join('、')}`,legend:'丸ひとつが1回分で、右端が最新です。はっきり聞き取れなかった小節は記録しません。',intro:'曲を開けば、どこから練習するかが分かります。',empty:'マイクで合わせて弾くと、合わなかった小節がここに残ります。',start:n=>`${n}小節目から`,fine:'最近はすべて合っています',
+      runs:list=>`最近 ${list.length} 回、古い順：${list.join('、')}`,legend:'丸ひとつが演奏または音さがし1回分で、右端が最新です。はっきり聞き取れなかった小節は記録しません。',intro:'曲を開けば、どこから練習するかが分かります。',empty:'マイクで合わせて弾くと、合わなかった小節がここに残ります。',start:n=>`${n}小節目から`,fine:'最近はすべて合っています',
       count:n=>`${n} 曲`,open:'練習する',openTune:song=>`「${song}」を練習する`,shift:n=>`移調 ${n>0?'+':''}${n} 半音`,kept:'記録はこの端末だけに保存されます。機種変更の前に「作品のバックアップと復元」で持ち出してください。',clear:'苦手ノートを消す',ask:'苦手ノートを消しますか？',askText:'すべての曲の小節の記録を削除します。練習履歴と録音は残ります。',cleared:'苦手ノートを消しました。',failed:'消せませんでした。もう一度お試しください。'},
     de:{title:'Schwierige Stellen',first:(song,n)=>`${song}: heute mit Takt ${n} beginnen`,clean:song=>`${song}: zuletzt alles sauber`,only:name=>`${name}, die letzten Male`,bar:n=>`Takt ${n}`,all:n=>`Alle ${n} Takte ansehen`,
       steady:'Immer sicher',good:'Sauber',better:'Wird besser',mostly:'Meist sauber',uneven:'Noch unsicher',often:{low:n=>`Oft zu tief: ${n}`,high:n=>`Oft zu hoch: ${n}`,other:n=>`Oft anderer Ton: ${n}`},last:{low:n=>`Zuletzt zu tief: ${n}`,high:n=>`Zuletzt zu hoch: ${n}`,other:n=>`Zuletzt anderer Ton: ${n}`},
-      runs:list=>`${list.length===1?'Letztes Mal':`Letzte ${list.length} Male, ältestes zuerst`}: ${list.join(', ')}`,legend:'Jeder Punkt ist einmal Mitspielen, rechts das letzte Mal. Takte, die nicht klar zu hören waren, fehlen.',intro:'Stück öffnen und wissen, wo du anfängst.',empty:'Nach dem Mitspielen stehen hier die Takte, die noch nicht sauber waren.',start:n=>`Mit Takt ${n} beginnen`,fine:'Zuletzt alles sauber',
+      runs:list=>`${list.length===1?'Letztes Mal':`Letzte ${list.length} Male, ältestes zuerst`}: ${list.join(', ')}`,legend:'Jeder Punkt ist einmal Mitspielen oder Töne finden, rechts das letzte Mal. Takte, die nicht klar zu hören waren, fehlen.',intro:'Stück öffnen und wissen, wo du anfängst.',empty:'Nach dem Mitspielen stehen hier die Takte, die noch nicht sauber waren.',start:n=>`Mit Takt ${n} beginnen`,fine:'Zuletzt alles sauber',
       count:n=>`${n} ${n===1?'Stück':'Stücke'}`,open:'Üben',openTune:song=>`${song} üben`,shift:n=>`Transponiert ${n>0?'+':''}${n}`,kept:'Nur auf diesem Gerät gespeichert. Nimm es vor einem Gerätewechsel mit „Werke sichern und wiederherstellen“ mit.',clear:'Schwierige Stellen löschen',ask:'Alle schwierigen Stellen löschen?',askText:'Die Taktaufzeichnungen aller Stücke werden gelöscht. Übungsverlauf und Aufnahmen bleiben.',cleared:'Schwierige Stellen gelöscht.',failed:'Es wurde nichts gelöscht. Versuche es noch einmal.'}
   };
   const copy=lang=>COPY[lang]||COPY.en;
   const read=mark=>mark?mark.split(',').map(text=>({pitch:text.slice(0,-1),state:CODES[text.at(-1)]})):[];
+  // The mark for a bar with these notes wrong, worst first.
+  const write=notes=>[...new Set(notes.map(n=>n.pitch+LETTERS[n.state]))].slice(0,3).join(',');
   /* One mark for every bar of a play-along that can be judged: the player got to its end and at least half of its notes were heard clearly. */
   function marks(coverage,notes){
     const bars=new Map();
@@ -38,7 +40,7 @@
       if(!note)bar.reached=false;else if(note.state!=='unclear'){bar.heard++;if(note.state!=='ok')bar.wrong.push(note);}
     });
     const result={};
-    for(const [bar,{notes:all,heard,reached,wrong}] of bars)if(reached&&heard*2>=all)result[bar]=[...new Set(wrong.sort((a,b)=>a.share-b.share).map(n=>n.pitch+LETTERS[n.state]))].slice(0,3).join(',');
+    for(const [bar,{notes:all,heard,reached,wrong}] of bars)if(reached&&heard*2>=all)result[bar]=write(wrong.sort((a,b)=>a.share-b.share));
     return result;
   }
   // Changes when the tune itself is rewritten, because its old bars then no longer say anything about the new ones.
@@ -122,5 +124,5 @@
     const list=tunes.map(row=>{const start=first(rows(row.bars)),facts=[row.date,...(row.semitone?[c.shift(row.semitone)]:[]),...(start?[c.start(start.bar),says(start,lang,row.name)]:[c.fine])];return `<div class="saved-row"><div class="activity-left"><strong>${E(row.title)}</strong><small>${E(facts.join(' · '))}</small></div>${button(c.open,'log-open',start?'primary':'secondary',` data-id="${E(row.id)}" aria-label="${E(c.openTune(row.title))}"`)}</div>`;}).join('');
     return `<section class="panel" id="practice-log-overview" data-i18n-ignore><div class="panel-header"><h3>${E(c.title)}</h3>${tunes.length?`<span class="badge">${E(c.count(tunes.length))}</span>`:''}</div><p>${E(tunes.length?c.intro:c.empty)}</p>${list}${tunes.length?`<p class="help-text">${E(c.kept)}</p>${button(c.clear,'log-clear','ghost')}`:''}</section>`;
   }
-  return {KEY,RUNS,TUNES,copy,marks,fingerprint,verdict,rows,first,validate,create,says,panel,hint,overview};
+  return {KEY,RUNS,TUNES,copy,write,marks,fingerprint,verdict,rows,first,validate,create,says,panel,hint,overview};
 });

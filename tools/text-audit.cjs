@@ -10,11 +10,12 @@ const fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'..'),release=JSON.parse(fs.readFileSync(path.join(root,'web-source','release.json'),'utf8'));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const major=Number(release.label.match(/\d+/)[0]);
-const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first','listen-again','listen-note','off-beat','off-beat-next','beat','stand','stand-seconds','stand-result'];
-// The last twelve: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
+const pages=['home','library','practice','lessons','learn','studio','tones','midi','performance','tuner','metronome','device','community','shop','profile','plan-home','plan-tuner','plan-practice','listen-first','listen-again','listen-note','off-beat','off-beat-next','beat','find','find-other','find-stopped','find-done','stand','stand-seconds','stand-result','stand-find'];
+// From plan-home on: a home page with today's list (see daily-plan.js), made from a small practice log, its first two items, and the bars of the second while
 // the app plays them, with the practice settings open; then the end of that round, when it can be heard again, and one note of it being compared;
 // a play-along with one note early and one late, each of them chosen; the beat above the staff while the player plays, with the practice settings open;
-// and the music stand, first ready, then with the seconds to pick up the violin, then with the result of a play-along.
+// finding the notes one by one, a flat note, then another one, stopped on the way and gone on with to the end, one note left out;
+// and the music stand, first ready, then with the seconds to pick up the violin, then with the result of a play-along, then finding notes.
 async function openPage(p,id){
   if(id==='plan-home'){
     await p.evaluate(()=>{const songs=window.SV_SEED.songs,tune=(id,bars,days)=>{const s=songs.find(s=>s.id===id);return {song:id,meter:s.practice.meter,semitone:0,tune:window.SVPracticeLog.fingerprint(s.melody+'|'+(Number(s.practice.pickup)||0)),at:new Date(Date.now()-days*864e5).toISOString(),bars};};
@@ -30,6 +31,14 @@ async function openPage(p,id){
   }else if(id==='off-beat-next'){await p.locator('[data-action="review-next"]').click();
   }else if(id==='beat'){
     await p.evaluate(()=>{document.querySelector('.practice-settings details').open=true;});await p.locator('.transport [data-action="mic-practice"]').click();await p.locator('#count-in i.on:not(.counting)').first().waitFor({timeout:15000});
+  }else if(id==='find'){
+    // From the first bar, wherever the screens before have stopped.
+    await p.evaluate(()=>{document.querySelector('.practice-settings details').open=false;});await p.locator('[data-action="replay-practice"]').click();await wait(300);await p.locator('.transport [data-action="stop"]').click();await wait(300);await p.evaluate(require(root+'/tools/find-player.cjs'));
+    await p.locator('.transport [data-action="find-notes"]').click();await p.locator('#find-line').waitFor({timeout:8000});await p.evaluate(()=>window.__find({},3));await p.evaluate(()=>window.__bow('',-60,.7));if(!await p.locator('.find-says .is-low').count())throw Error('find: '+await p.locator('#find-line').innerText());
+  }else if(id==='find-other'){await p.evaluate(()=>window.__bow('',300,.7));
+  }else if(id==='find-stopped'){await p.evaluate(()=>window.__bow('',60,.7));await p.locator('.transport [data-action="stop"]').click();await p.locator('.find-row').waitFor({timeout:8000});
+  }else if(id==='find-done'){
+    await p.locator('#note-review [data-action="find-notes"]').click();await p.locator('#find-line').waitFor({timeout:8000});await p.locator('.find-tools [data-action="find-skip"]').click();await p.evaluate(()=>window.__find({6:[-60,60,-60]}));await p.locator('#find-line').waitFor({state:'hidden',timeout:8000});await p.evaluate(()=>window.__microphone());if(await p.locator('.find-row').count()!==2)throw Error('find-done: '+await p.locator('#note-review').innerText());
   }else if(id==='stand'){
     // Without the full screen, as on an iPhone: the window of the check could not change its size in it.
     await p.evaluate(()=>{Element.prototype.requestFullscreen=undefined;});await p.locator('.transport [data-action="stand"]').click();
@@ -37,6 +46,7 @@ async function openPage(p,id){
   }else if(id==='stand-result'){
     // It goes on from the bar where the last screen stopped, and looking at the seconds took a while: the tune may be nearly over.
     await p.waitForFunction(()=>document.querySelector('.note-card.current')||document.querySelector('.stand-says strong'),null,{timeout:40000});await wait(2500);await p.locator('.stand-actions [data-action="stop"]').click({timeout:3000}).catch(()=>{});await p.locator('.stand-says strong').waitFor({timeout:8000});
+  }else if(id==='stand-find'){await p.evaluate(require(root+'/tools/find-player.cjs'));await p.locator('.stand-actions [data-action="find-notes"]').click();await p.locator('.stand-find').waitFor({timeout:8000});await p.evaluate(()=>window.__bow('G3',0,.7));
   }else await p.evaluate(h=>{location.hash=h;},id);
 }
 const countries={en:0,ja:2,de:3,zh:4};

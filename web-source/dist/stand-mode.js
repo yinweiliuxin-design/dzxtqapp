@@ -35,17 +35,21 @@
   /* What is around the staff. The page swaps the parts one by one, so that nothing jumps and a screen reader hears only what is new.
      `view`: `on` while something is played, counted or waited for; `passage` the name of the bars and `whole` the words of the button that leads back to all of them, if some are chosen;
      `from` the bar it goes on from after a stop, else 0; `chip` and `speed` HTML; `says` = {title, text} after a play-along; `only` a bar worth practising alone; `done` when chosen bars are
-     in tune at full speed; `wait` the seconds, 0 where the app plays first; `turn` which way the phone is held where the app can turn it; `hint` whether the player should turn it. */
+     in tune at full speed; `wait` the seconds, 0 where the app plays first; `turn` which way the phone is held where the app can turn it; `hint` whether the player should turn it;
+     `find` the parts of note-finder.js while the notes are found one by one, and whether the app has a `sound`. */
   function parts(view){
-    const {lang,on,from,only,wait,turn,says}=view,c=copy(lang),small=(text,action)=>`<button type="button" class="button secondary small" data-action="${action}">${E(text)}</button>`;
+    const {lang,on,from,only,wait,turn,says,find}=view,c=copy(lang),F=root.SVNoteFinder.copy(lang),small=(text,action)=>`<button type="button" class="button secondary small" data-action="${action}">${E(text)}</button>`;
     const time=wait?`<select data-pref="standWait" aria-label="${E(c.time)}">${WAITS.map(n=>`<option value="${n}"${n===wait?' selected':''}>${E(c.wait(n))}</option>`).join('')}</select>`:'';
+    // There is no beat to look at then: the note that is waited for takes the place of the passage, and what was wrong with it that of the beat.
+    if(find)return {where:`<strong>${find.name}</strong> <small>${find.number}</small>`,chip:`<span class="stand-find">${find.says}</span>`,tools:'',speed:find.short,says:'',
+      actions:(find.sound?button(F.hear,'find-hear','volume-2','secondary',` aria-label="${E(F.hearThis)}"`):'')+button(F.leave,'find-skip','skip-forward','secondary',` aria-label="${E(F.leaveThis)}"`)+button(c.stop,'stop','square','primary')};
     const other=turn==='landscape'?'portrait':'landscape',turned=turn?`<button type="button" class="button secondary stand-turn" data-action="stand-turn" aria-label="${E(c[other])}" title="${E(c[other])}"><i data-lucide="rotate-cw-square"></i></button>`:'';
     return {
       where:`<strong>${E(from&&!on?c.from(from):view.passage)}</strong>`,
       chip:view.chip||'',
       tools:on||view.chip?'':(from?small(c.restart,'stand-restart'):view.whole?small(view.whole,'choose-all'):'')+time+turned+(view.hint&&!says?`<small class="help-text">${E(c.hint)}</small>`:''),
       speed:view.speed,
-      actions:on?button(c.stop,'stop','square','primary'):view.done?button(c.play,'mic-practice','mic')+button(c.back,'review-back','undo-2','primary'):(only?button(c.only(only),'review-bar','repeat','secondary',` data-bar="${only}"`):button(c.demo,'play','play'))+button(c.play,'mic-practice','mic','primary'),
+      actions:on?button(c.stop,'stop','square','primary'):view.done?button(c.play,'mic-practice','mic')+button(c.back,'review-back','undo-2','primary'):(only?button(c.only(only),'review-bar','repeat','secondary',` data-bar="${only}"`):button(c.demo,'play','play'))+button(F.title,'find-notes','footprints')+button(c.play,'mic-practice','mic','primary'),
       says:says&&!on?`${says.title?`<strong>${E(says.title)}</strong> `:''}${E(says.text||'')}`:''
     };
   }

@@ -121,7 +121,7 @@ test('a screen reader hears string and finger with the note cards',()=>{
 test('the staff and the advice after a play-along name the same finger',()=>{
   const find=fingering.finder(['G#4','Eb5']),low=name=>review.advice({state:'low',cents:-40},{lang:'zh',name,heard:name,place:find(name)});assert.equal(low('G#4'),'按第一把位，是 D 弦 3 指。手指往琴马方向挪一点。');assert.equal(low('Eb5'),'按第一把位，是 A 弦 4 指。手指往琴马方向挪一点。');
   const source=read('client.js');assert.match(source,/const finger=\(\)=>SVFingering\.finder\(rangeModel\(\)\.score\.events\.map\(n=>n\.pitch\),prefs\.semitone\),shownFingers=\(\)=>SVFingering\.view\(finger\(\),prefs\.fingering,prefs\.lang\);/);
-  assert.match(source,/fingers:shownFingers\(\)/);assert.match(source,/function reviewView\(\)\{const place=finger\(\),/);assert.match(source,/place:place\(note\.pitch\)/);assert.doesNotMatch(read('note-review.js'),/firstPosition/,'there is one rule only');
+  assert.match(source,/fingers:shownFingers\(\)/);assert.match(source,/function describing\(\)\{const place=finger\(\);return note=>\(\{name:shownPitch\(note\.pitch\),place:place\(note\.pitch\),/);assert.match(source,/describe:describing\(\)\};\}/);assert.doesNotMatch(read('note-review.js'),/firstPosition/,'there is one rule only');
 });
 test('the setting is kept, checked, part of a backup and changes nothing but the staff and the cards',()=>{
   const source=read('client.js');assert.match(source,/beatSound:false,fingering:'all',/);assert.match(source,/if\(!SVFingering\.MODES\.includes\(prefs\.fingering\)\)prefs\.fingering='all';/);assert.match(read('workspace-backup.js'),/fingering:\['all','change','none'\]/);
