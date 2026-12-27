@@ -1,16 +1,17 @@
 // Mainland China edition server: phone sign-in, sessions, identity hand-off, admin
 // whitelist, deletion cooling-off, export, logs, static files, request signing and
-// the community rules (age, keyword and content-safety checks, blocking, video switch, log search)
+// the community rules (age, keyword and content-safety checks, the shared social rules, video switch, log search)
 // and the WeChat mini program sign-in with its one-time web-view ticket.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,rmSync,existsSync,writeFileSync,mkdirSync} from 'node:fs';
+import {cpSync,mkdtempSync,readFileSync,rmSync,existsSync,writeFileSync,mkdirSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createApp,CSP} from '../server-cn/server.mjs';
+import {openDatabase,migrate} from '../server-cn/sqlite.mjs';
 import {createSms,aliyunSignature,tencentAuthorization} from '../server-cn/sms.mjs';
 import {signV4,fileBucket} from '../server-cn/storage.mjs';
 import {captchaSvg,captchaAnswer,CAPTCHA_ALPHABET} from '../server-cn/captcha.mjs';
@@ -137,13 +138,16 @@ test('admin access follows the phone whitelist',async()=>{
     assert.equal((await h.call('/admin.js',{raw:true})).status,401);
     await h.login('13800000003');
     assert.equal((await h.call('/admin.html',{raw:true})).status,403);assert.equal((await h.call('/api/admin/state')).status,403);
-    assert.equal((await h.call('/admin-cn.html',{raw:true})).status,403);assert.equal((await h.call('/admin-cn.js',{raw:true})).status,403);
+    for(const path of ['/admin-cn.html','/admin-cn.js','/library-admin.js','/developer.html','/developer.js'])assert.equal((await h.call(path,{raw:true})).status,403,path);
+    assert.equal((await h.call('/api/admin/developer')).status,403);
     await h.call('/api/auth/logout',{method:'POST',body:{}});
     const admin=await h.login(ADMIN);assert.equal(admin.account.isAdmin,true);
     r=await h.call('/admin.html',{raw:true});assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');
-    r=await h.call('/api/admin/state');assert.equal(r.status,200,r.text);
+    r=await h.call('/api/admin/state');assert.equal(r.status,200,r.text);const pieces=r.data.catalog.length;
     r=await h.call('/admin-cn.html',{raw:true});assert.equal(r.status,200);assert.match(await r.text(),/合规管理 · Silvio 小提琴/);
-    h.cookie='';r=await h.call('/admin-cn.html',{raw:true});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/login.html?return_to=%2Fadmin-cn.html');
+    r=await h.call('/developer',{raw:true});assert.equal(r.status,200);r=await h.call('/api/admin/developer');assert.equal(r.status,200,r.text);assert.equal(r.data.edition,'mainland');assert.equal(r.data.release,JSON.parse(readFileSync(join(web,'release.json'),'utf8')).label);assert.equal(r.data.database,'ready');assert.equal(r.data.songs,pieces,'only the pieces this edition carries');
+    h.cookie='';r=await h.call('/developer',{raw:true});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/login.html?return_to=%2Fdeveloper');
+    r=await h.call('/admin-cn.html',{raw:true});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/login.html?return_to=%2Fadmin-cn.html');
     assert.equal((await h.call('/admin-cn.js',{raw:true})).status,401);
   }finally{await h.close();}
 });
@@ -160,6 +164,13 @@ test('deletion: 15-day cooling-off, writes frozen, cancel, then everything purge
     db.run("INSERT INTO community_comments (id,post_id,user_id,client_request_id,request_hash,text,status,created_at,updated_at,mutation_token) VALUES ('c1','p1',?,'c1','h','好听','published',?,?,'m')",other,now,now);
     db.run("INSERT INTO community_media (id,user_id,object_key,mime,size,created_at,mutation_token) VALUES ('m1',?,'community/m1.png','image/png',4,?,'m')",id,now);
     await h.app.bucket.put('community/m1.png',new Uint8Array([1,2,3,4]));
+    // Another person's post, on which this account commented; that person quotes, answers, follows and saves.
+    db.run("INSERT INTO community_posts (id,user_id,client_request_id,request_hash,title,text,status,created_at,updated_at,mutation_token) VALUES ('p2',?,'c2','h','','引用你的练习','published',?,?,'m')",other,now,now);
+    for(const [cid,who,text] of [['c2',id,'我的评论'],['c3',other,'回复你']])db.run("INSERT INTO community_comments (id,post_id,user_id,client_request_id,request_hash,text,status,created_at,updated_at,mutation_token) VALUES (?,'p2',?,?,'h',?,'published',?,?,'m')",cid,who,cid,text,now,now);
+    db.run("INSERT INTO community_post_quotes VALUES ('p2','p1')");db.run("INSERT INTO community_comment_replies VALUES ('c3','c2')");
+    for(const [a,b] of [[id,other],[other,id]]){db.run('INSERT INTO community_follows VALUES (?,?,?)',a,b,now);db.run('INSERT INTO community_blocks VALUES (?,?,?)',a,b,now);}
+    db.run("INSERT INTO community_bookmarks VALUES (?,'p1',?)",other,now);db.run("INSERT INTO community_bookmarks VALUES (?,'p2',?)",id,now);
+    for(const who of [id,other]){h.cookie='';await h.login(who===id?'13800000004':'13800000005',null);assert.equal((await list(h,'?view=notifications')).status,200);}
     db.run("INSERT INTO user_preset_backups (user_id,presets_json,updated_at,mutation_token) VALUES (?,'[]',?,'m')",id,now);
     h.cookie='';await h.login('13800000004',null);
     r=await h.call('/api/auth/deletion',{method:'POST',body:{action:'request'}});assert.equal(r.status,200);
@@ -172,6 +183,9 @@ test('deletion: 15-day cooling-off, writes frozen, cancel, then everything purge
     h.clock.now+=1*DAY+60000;swept=await h.app.sweep();assert.equal(swept.purged,1);
     for(const [sql,n] of [['SELECT COUNT(*) AS n FROM cn_accounts WHERE id=?',0],['SELECT COUNT(*) AS n FROM community_posts WHERE user_id=?',0],['SELECT COUNT(*) AS n FROM community_media WHERE user_id=?',0],['SELECT COUNT(*) AS n FROM user_preset_backups WHERE user_id=?',0],['SELECT COUNT(*) AS n FROM community_users WHERE id=?',0],['SELECT COUNT(*) AS n FROM cn_sessions WHERE account_id=?',0]])assert.equal(db.get(sql,id).n,n,sql);
     assert.equal(db.get("SELECT COUNT(*) AS n FROM community_comments WHERE post_id='p1'").n,0,'comments under a purged post go with it');
+    for(const table of ['community_post_quotes','community_comment_replies','community_follows','community_blocks','community_bookmarks','community_notifications'])assert.equal(db.get('SELECT COUNT(*) AS n FROM '+table).n,0,table);
+    assert.deepEqual(db.all('SELECT user_id FROM community_social_profiles').map(row=>row.user_id),[other]);
+    assert.equal(db.get("SELECT text FROM community_posts WHERE id='p2'").text,'引用你的练习','the other person keeps their post');assert.deepEqual(db.all("SELECT id FROM community_comments WHERE post_id='p2'").map(row=>row.id),['c3'],'and their reply');assert.deepEqual(db.all('PRAGMA foreign_key_check'),[]);
     assert.equal(await h.app.bucket.head('community/m1.png'),null,'stored files are deleted');
     assert.equal(db.get('SELECT COUNT(*) AS n FROM cn_accounts WHERE id=?',other).n,1,'other accounts stay');
     assert.ok(db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='account-purged' AND account_id=?",id).n===1);
@@ -242,6 +256,8 @@ test('file storage keeps objects inside its folder and serves byte ranges',async
 
 /* ---- Community rules ---- */
 const act=(h,body)=>h.call('/api/community/action',{method:'POST',body});
+const social=(h,body,headers)=>h.call('/api/community/social',{method:'POST',body,headers});
+const list=(h,query)=>h.call('/api/community/social'+query);
 async function draft(h,title='今天练了音阶',text='换把还不稳，继续练。',extra={}){
   const r=await act(h,{type:'post-save',clientRequestId:randomUUID(),title,text,topic:'practice',attachments:[],rightsConfirmed:false,...extra});
   assert.equal(r.status,200,r.text);return r.data.result;
@@ -292,18 +308,21 @@ test('under-14s and accounts without an age can read the community but not post,
     h.cookie='';await h.login('13800000012','child');
     let r=await h.call('/api/community/state');assert.equal(r.status,200,r.text);
     assert.equal(r.data.settings.postingEnabled,false);assert.equal(r.data.settings.commentsEnabled,false);assert.equal(r.data.settings.likesEnabled,false);
-    assert.equal(r.data.settings.readOnlyReason,'未满 14 周岁的用户只能浏览社区。');
+    assert.equal(r.data.settings.readOnlyReason,'未满 14 周岁的用户只能浏览社区，不能发帖、评论、点赞和关注。');
     assert.ok(r.data.posts.some(p=>p.id===postId),'reading is allowed');
     for(const body of [{type:'post-save',clientRequestId:randomUUID(),title:'a',text:'b',topic:'practice',attachments:[],rightsConfirmed:false},{type:'comment-create',postId,text:'好听',clientRequestId:randomUUID()},{type:'like-set',postId,liked:true},{type:'profile-save',name:'小琴手'}]){
       r=await act(h,body);assert.equal(r.status,403,body.type);assert.equal(r.data.error.code,'MINOR_READ_ONLY');
     }
+    const authorKey=(await list(h,'?view=post&id='+postId)).data.post.authorKey;
+    for(const body of [{type:'quote-create',postId,text:'好听',clientRequestId:randomUUID(),rightsConfirmed:true},{type:'reply-create',postId,parentCommentId:randomUUID(),text:'好听',clientRequestId:randomUUID()},{type:'follow-set',authorKey,followed:true}]){r=await social(h,body);assert.equal(r.data.error.code,'MINOR_READ_ONLY',body.type);}
+    for(const body of [{type:'bookmark-set',postId,saved:true},{type:'follow-set',authorKey,followed:false},{type:'block-set',authorKey,blocked:true},{type:'block-set',authorKey,blocked:false},{type:'notification-read',all:true}])assert.equal((await social(h,body)).status,200,'children may still '+body.type);
     r=await h.call('/api/community/media',{method:'POST',raw:true,headers:{'Content-Type':'image/png',Origin:h.origin},body:undefined});assert.equal(r.status,403);
     r=await act(h,{type:'report-create',targetType:'post',targetId:postId,reason:'内容不适合'});assert.equal(r.status,200,'children can still report');
     r=await act(h,{type:'onboarding-save',guideVersion:2,step:1,status:'in-progress'});assert.notEqual(r.status,403,'learning progress is not community content');
     h.cookie='';await h.login('13800000013',null);
     r=await h.call('/api/community/state');assert.match(r.data.settings.readOnlyReason,/确认年龄段/);
     r=await act(h,{type:'like-set',postId,liked:true});assert.equal(r.data.error.code,'AGE_REQUIRED');
-    h.cookie='';r=await h.call('/api/community/public');assert.equal(r.data.settings.readOnlyReason,undefined);assert.equal(r.data.settings.blockingEnabled,false);
+    h.cookie='';r=await h.call('/api/community/public');assert.equal(r.data.settings.readOnlyReason,undefined);
     assert.ok(admin);
   }finally{await h.close();}
 });
@@ -339,28 +358,59 @@ test('keyword list and content-safety service run before content reaches the rev
   }finally{await h.close();}
 });
 
-test('blocking an author hides their posts and comments for the person who blocked them',async()=>{
+test('follows, saves, quotes, replies, notices and blocks use the shared rules on the mainland server',async()=>{
   const h=await harness();
   try{
-    await h.login(ADMIN);const adminCookie=h.cookie;
+    await h.login(ADMIN);const adminCookie=h.cookie,db=h.app.db;
+    const approve=async(targetType,id)=>{const back=h.cookie;h.cookie=adminCookie;const row=db.get(`SELECT version FROM ${targetType==='post'?'community_posts':'community_comments'} WHERE id=?`,id),r=await h.call('/api/admin/action',{method:'POST',body:{type:'moderate',targetType,id,version:row.version,action:'approve'}});assert.equal(r.status,200,r.text);h.cookie=back;};
     h.cookie='';const author=await h.login('13800000031');const authorCookie=h.cookie;
-    const postId=await publish(h,adminCookie,authorCookie,'被屏蔽作者的帖子');
+    const postId=await publish(h,adminCookie,authorCookie,'甲的练习');
     let r=await act(h,{type:'profile-save',name:'作者甲'});assert.equal(r.status,200,r.text);
-    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId}});assert.equal(r.status,422);assert.equal(r.data.error.code,'CANNOT_BLOCK_SELF');
-    h.cookie='';const reader=await h.login('13800000032');
-    r=await h.call('/api/community/state');assert.ok(r.data.posts.some(p=>p.id===postId));assert.equal(r.data.settings.blockingEnabled,true);
-    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId},headers:{Origin:'https://evil.example'}});assert.equal(r.status,403);
-    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'block',targetType:'post',targetId:postId}});assert.equal(r.status,200,r.text);
-    assert.deepEqual(r.data.blocks.map(b=>b.name),['作者甲']);assert.ok(!r.text.includes(author.user.id),'the blocked account id is not shown');
-    r=await h.call('/api/community/state');assert.ok(!r.data.posts.some(p=>p.id===postId),'their posts are hidden');
-    r=await act(h,{type:'like-set',postId,liked:false});assert.equal(r.status,200);assert.ok(!r.data.state.posts.some(p=>p.id===postId),'action responses are filtered too');
-    r=await h.call('/api/auth/export');assert.deepEqual(r.data.community.blockedUsers.map(b=>b.name),['作者甲']);
-    const id=(await h.call('/api/community/blocks')).data.blocks[0].id;
-    r=await h.call('/api/community/blocks',{method:'POST',body:{action:'unblock',id}});assert.deepEqual(r.data.blocks,[]);
+    const authorKey=(await list(h,'?view=post&id='+postId)).data.post.authorKey;
+    r=await social(h,{type:'block-set',authorKey,blocked:true});assert.equal(r.status,422);assert.equal(r.data.error.code,'CANNOT_BLOCK_SELF');
+    h.cookie='';const reader=await h.login('13800000032'),readerCookie=h.cookie;
+    // quotes and replies go through the keyword list and are recorded for the review
+    r=await social(h,{type:'quote-create',postId,text:'想学琴请加 微·信',clientRequestId:randomUUID(),rightsConfirmed:true});assert.equal(r.status,422);assert.equal(r.data.error.code,'CONTENT_BLOCKED');
+    r=await social(h,{type:'quote-create',postId,text:'我也练这一段',clientRequestId:randomUUID(),rightsConfirmed:true});assert.equal(r.status,200,r.text);const quoteId=r.data.result.id;
+    assert.equal(db.get("SELECT suggestion FROM cn_moderation WHERE target_type='post' AND target_id=?",quoteId).suggestion,'unchecked');await approve('post',quoteId);
+    r=await act(h,{type:'comment-create',postId,text:'换把很稳',clientRequestId:randomUUID()});const commentId=r.data.result.id;await approve('comment',commentId);
+    h.cookie=authorCookie;r=await social(h,{type:'reply-create',postId,parentCommentId:commentId,text:'加 微 信 聊',clientRequestId:randomUUID()});assert.equal(r.data.error.code,'CONTENT_BLOCKED');
+    r=await social(h,{type:'reply-create',postId,parentCommentId:commentId,text:'谢谢',clientRequestId:randomUUID()});assert.equal(r.status,200,r.text);assert.ok(db.get("SELECT id FROM cn_moderation WHERE target_type='comment' AND target_id=?",r.data.result.id));await approve('comment',r.data.result.id);
+    assert.deepEqual((await list(h,'?view=notifications')).data.notifications.map(n=>n.type).sort(),['comment','quote']);
+    h.cookie=readerCookie;assert.deepEqual((await list(h,'?view=notifications')).data.notifications.map(n=>n.type),['reply']);
+    for(const body of [{type:'follow-set',authorKey,followed:true},{type:'bookmark-set',postId,saved:true}]){r=await social(h,body);assert.equal(r.status,200,r.text);}
+    r=await h.call('/api/auth/export');const own=r.data.community;assert.deepEqual(own.following.map(f=>f.name),['作者甲']);assert.deepEqual(own.savedPosts.map(s=>s.post_id),[postId]);assert.equal(own.quotes[0].source_post_id,postId);assert.equal(own.notifications[0].kind,'reply');
+    // a block works both ways, in every list
+    r=await social(h,{type:'block-set',authorKey,blocked:true},{Origin:'https://evil.example'});assert.equal(r.status,403);
+    r=await social(h,{type:'block-set',authorKey,blocked:true});assert.equal(r.status,200,r.text);
+    r=await list(h,'?view=blocks');assert.deepEqual(r.data.blocks.map(b=>b.name),['作者甲']);assert.ok(!r.text.includes(author.user.id),'the blocked account id is not shown');
+    r=await h.call('/api/community/state');assert.ok(!r.data.posts.some(p=>p.id===postId),'their posts are hidden');assert.equal((await act(h,{type:'like-set',postId,liked:true})).status,404);
+    h.cookie=authorCookie;r=await h.call('/api/community/state');assert.ok(!r.data.posts.some(p=>p.id===quoteId),'and the other way round');assert.ok(r.data.posts.some(p=>p.id===postId));
+    h.cookie=adminCookie;assert.equal((await h.call('/api/cn-admin/state')).data.counts.blocks,1);h.cookie=readerCookie;
+    r=await h.call('/api/auth/export');assert.deepEqual(r.data.community.blockedUsers.map(b=>b.name),['作者甲']);assert.deepEqual(r.data.community.following,[],'a block ends the follow');
+    r=await social(h,{type:'block-set',authorKey,blocked:false});assert.equal(r.status,200);assert.deepEqual((await list(h,'?view=blocks')).data.blocks,[]);
     r=await h.call('/api/community/state');assert.ok(r.data.posts.some(p=>p.id===postId),'visible again after unblocking');
-    h.cookie='';r=await h.call('/api/community/blocks');assert.equal(r.status,401);
-    await h.app.auth.purgeAccount(reader.user.id);assert.equal(h.app.db.get('SELECT COUNT(*) AS n FROM cn_blocks').n,0);
+    assert.deepEqual(db.all("SELECT kind FROM cn_logs WHERE kind IN ('block','unblock') ORDER BY id").map(row=>row.kind),['block','unblock']);
+    h.cookie='';r=await list(h,'?view=blocks');assert.equal(r.status,401);assert.match(r.data.signInPath,/^\/login\.html\?return_to=/);assert.equal((await h.call('/api/community/blocks')).status,401,'the old address is gone');
+    await social(Object.assign(h,{cookie:readerCookie}),{type:'block-set',authorKey,blocked:true});
+    await h.app.auth.purgeAccount(reader.user.id);assert.equal(db.get('SELECT COUNT(*) AS n FROM community_blocks').n,0);
   }finally{await h.close();}
+});
+
+test('an install that already has a block list keeps it when it moves to the shared table',()=>{
+  const own=join(web,'server-cn','migrations'),drizzle=join(web,'drizzle'),before=mkdtempSync(join(workDir,'before-')),at='2026-12-21T00:00:00.000Z';
+  cpSync(own,join(before,'own'),{recursive:true});rmSync(join(before,'own','0004_cn_shared_blocks.sql'));cpSync(drizzle,join(before,'drizzle'),{recursive:true});
+  const file=join(before,'drizzle','meta','_journal.json'),journal=JSON.parse(readFileSync(file,'utf8'));writeFileSync(file,JSON.stringify({...journal,entries:journal.entries.filter(entry=>entry.idx<6)}));
+  const db=openDatabase(':memory:');
+  try{
+    migrate(db,{drizzleDir:join(before,'drizzle'),ownDir:join(before,'own')});
+    for(const id of ['a','b','c'])db.run('INSERT INTO community_users (id,created_at,updated_at) VALUES (?,?,?)',id,at,at);
+    for(const [id,who,whom] of [['1','a','b'],['2','b','a'],['3','a','gone']])db.run('INSERT INTO cn_blocks (id,user_id,blocked_id,created_at) VALUES (?,?,?,?)',id,who,whom,at);
+    assert.deepEqual(migrate(db,{drizzleDir:drizzle,ownDir:own}),['drizzle/0006_library_profiles','drizzle/0007_community_social','cn/0004_cn_shared_blocks.sql']);
+    assert.deepEqual(db.all('SELECT blocker_id,blocked_id,created_at FROM community_blocks ORDER BY blocker_id'),[{blocker_id:'a',blocked_id:'b',created_at:at},{blocker_id:'b',blocked_id:'a',created_at:at}]);
+    assert.equal(db.get("SELECT COUNT(*) AS n FROM sqlite_master WHERE name LIKE 'cn_blocks%'").n,0);assert.equal(db.get('SELECT COUNT(*) AS n FROM community_social_profiles').n,3,'everybody has a key, so every entry can be lifted');
+    assert.deepEqual(db.all('PRAGMA foreign_key_check'),[]);
+  }finally{db.close();}
 });
 
 test('video uploads stay off until an administrator confirms the licence',async()=>{
@@ -375,13 +425,14 @@ test('video uploads stay off until an administrator confirms the licence',async(
     h.app.db.run("INSERT OR IGNORE INTO community_users (id,name,disabled,version,created_at,updated_at,mutation_token) VALUES (?,'琴友',0,1,?,?,'')",me.user.id,now,now);
     h.app.db.run("INSERT INTO community_posts (id,user_id,client_request_id,request_hash,title,text,attachments_json,status,created_at,updated_at,mutation_token) VALUES (?,?,?,'h','旧视频帖','正文',?,'published',?,?,'m')",pid,me.user.id,randomUUID(),JSON.stringify([{kind:'video',mediaId:vid,url:'/api/community/videos/'+vid}]),now,now);
     r=await h.call('/api/community/state');assert.deepEqual(r.data.posts.find(p=>p.id===pid).attachments,[],'published videos are not shown while uploads are off');
+    assert.deepEqual((await list(h,'?view=clips')).data.posts,[]);assert.deepEqual((await list(h,'')).data.posts.find(p=>p.id===pid).attachments,[]);assert.deepEqual((await list(h,'?view=post&id='+pid)).data.post.attachments,[]);
     assert.equal((await h.call('/api/community/videos/'+vid)).status,403);
     assert.equal((await h.call('/api/cn-admin/state')).status,403,'compliance tools need an administrator');
     h.cookie=adminCookie;
     r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:true}});assert.equal(r.status,422);assert.equal(r.data.error.code,'LICENSE_CONFIRM_REQUIRED');
     r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:true,licenseConfirmed:true}});assert.equal(r.status,200,r.text);assert.equal(r.data.settings.videoUploadsEnabled,true);
     assert.equal(h.app.db.get("SELECT COUNT(*) AS n FROM cn_logs WHERE kind='cn-setting'").n,1);
-    r=await h.call('/api/community/state');assert.equal(r.data.settings.videoUploadsEnabled,true);assert.equal(r.data.posts.find(p=>p.id===pid).attachments.length,1);
+    r=await h.call('/api/community/state');assert.equal(r.data.settings.videoUploadsEnabled,true);assert.equal(r.data.posts.find(p=>p.id===pid).attachments.length,1);assert.deepEqual((await list(h,'?view=clips')).data.posts.map(p=>p.id),[pid]);
     r=await h.call('/api/cn-admin/settings',{method:'POST',body:{videoUploadsEnabled:false}});assert.equal(r.data.settings.videoUploadsEnabled,false);
   }finally{await h.close();}
 });

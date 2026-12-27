@@ -3,21 +3,21 @@
    - Keyword list on drafts, posts, comments and nicknames; cloud content-safety check when content is
      submitted for review. Every post and comment still waits for a person to approve it.
    - Video uploads stay off until an administrator turns them on (they need a 视听节目 licence).
-   - People can block an author: that author's posts and comments disappear from their feed.
+   - Follows, saves, quotes, replies, notices and the block list are the shared ones (worker/social.mjs).
+     Quotes and replies pass the same checks as posts and comments.
    - Compliance tools for administrators: the video switch, machine-check results, keyword test
      and the network log search that the law requires to be kept for six months. */
-import { randomUUID } from 'node:crypto';
 import { AuthError, normalisePhone, maskPhone } from './auth.mjs';
 import { worst } from './moderation.mjs';
 
 const fail=(status,code,message)=>{throw new AuthError(status,code,message);};
 const ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const READ_ONLY_TYPES=new Set(['post-save','post-submit','comment-create','like-set','profile-save']);
-const MAX_BLOCKS=500;
+// What an under-14 or an account without an age may not do. Saving, blocking and reporting stay open to them.
+const PUBLIC_TYPES=new Set(['post-save','post-submit','comment-create','like-set','profile-save','quote-create','reply-create','follow-set']);
 export const CHECKS_PER_HOUR=60; // paid content-safety calls per account
 export const COPY=Object.freeze({
-  child:'未满 14 周岁的用户只能浏览社区。',
-  noAge:'请先确认年龄段，确认后才能发帖、评论和点赞。',
+  child:'未满 14 周岁的用户只能浏览社区，不能发帖、评论、点赞和关注。',
+  noAge:'请先确认年龄段，确认后才能发帖、评论、点赞和关注。',
   blocked:'内容包含不允许发布的信息，请修改后再提交。',
   blockedName:'昵称包含不允许使用的内容，请换一个。',
   blockedImage:'图片未通过内容安全检查，请更换后再提交。',
@@ -78,12 +78,12 @@ export function createCommunityGuard({db,config,auth,bucket,keywords,safety,now=
     db.run('INSERT INTO cn_moderation (target_type,target_id,source,suggestion,labels,created_at) VALUES (?,?,?,?,?,?)',targetType,String(targetId).slice(0,80),result.source,result.suggestion,result.labels.join(',').slice(0,300),iso(now()));
   }
 
-  /* Runs before the shared API handles POST /api/community/action. Throws to refuse;
-     returns a function that records the machine check once the API has accepted the action. */
+  /* Runs before the shared API handles POST /api/community/action and /api/community/social. Throws to refuse;
+     returns a function that records the check or the log entry once the API has accepted the action. */
   async function beforeAction(account,body,ip){
     if(!account||!body||typeof body.type!=='string')return null;
     const type=body.type,video=settings().videoUploadsEnabled;
-    if(READ_ONLY_TYPES.has(type)&&!account.canPublish)fail(403,account.ageGroup==='child'?'MINOR_READ_ONLY':'AGE_REQUIRED',readOnlyReason(account));
+    if(PUBLIC_TYPES.has(type)&&!(type==='follow-set'&&body.followed===false)&&!account.canPublish)fail(403,account.ageGroup==='child'?'MINOR_READ_ONLY':'AGE_REQUIRED',readOnlyReason(account));
     if(type==='profile-save'&&typeof body.name==='string'){
       const result=await machineCheck(body.name,[],'profile-'+account.id,account.id);
       if(result.suggestion==='block')refuse(account,ip,'CONTENT_BLOCKED',COPY.blockedName,`profile ${result.source} ${result.labels.join(',')}`);
@@ -111,37 +111,34 @@ export function createCommunityGuard({db,config,auth,bucket,keywords,safety,now=
       if(result.suggestion==='block')refuse(account,ip,'CONTENT_BLOCKED',result.part==='image'?COPY.blockedImage:COPY.blocked,`post ${row.id} ${result.source} ${result.labels.join(',')}`);
       return ()=>record('post',row.id,result);
     }
-    if(type==='comment-create'&&typeof body.text==='string'){
-      const result=await machineCheck(body.text,[],'comment-'+account.id,account.id);
-      if(result.suggestion==='block')refuse(account,ip,'CONTENT_BLOCKED',COPY.blocked,`comment ${result.source} ${result.labels.join(',')}`);
-      return data=>{if(data?.result?.id)record('comment',data.result.id,result);};
+    if(['comment-create','reply-create','quote-create'].includes(type)&&typeof body.text==='string'){
+      const target=type==='quote-create'?'post':'comment',result=await machineCheck(body.text,[],target+'-'+account.id,account.id);
+      if(result.suggestion==='block')refuse(account,ip,'CONTENT_BLOCKED',COPY.blocked,`${target} ${result.source} ${result.labels.join(',')}`);
+      return data=>{if(data?.result?.id)record(target,data.result.id,result);};
     }
+    if(type==='block-set')return ()=>auth.log({kind:body.blocked?'block':'unblock',accountId:account.id,ip,detail:'author '+body.authorKey});
     return null;
   }
 
-  function blockedContent(accountId){
-    return {
-      posts:new Set(db.all('SELECT p.id FROM community_posts p JOIN cn_blocks b ON b.blocked_id=p.user_id WHERE b.user_id=?',accountId).map(r=>r.id)),
-      comments:new Set(db.all('SELECT c.id FROM community_comments c JOIN cn_blocks b ON b.blocked_id=c.user_id WHERE b.user_id=?',accountId).map(r=>r.id)),
-    };
+  // While video posts are closed, nothing the community returns names a video.
+  function withoutVideos(post){if(!settings().videoUploadsEnabled&&Array.isArray(post?.attachments))post.attachments=post.attachments.filter(a=>a?.kind!=='video');return post;}
+  // Answers of the shared lists (GET /api/community/social).
+  function rewriteSocial(data){
+    if(data?.view==='clips'&&!settings().videoUploadsEnabled)Object.assign(data,{posts:[],nextCursor:null});
+    if(Array.isArray(data?.posts))data.posts.forEach(withoutVideos);
+    if(data?.post)withoutVideos(data.post);
+    return data;
   }
 
   /* Adjusts a community state object from the shared API. scope: 'user' | 'public' | 'admin'. */
   function rewriteState(account,state,scope){
     if(!state||typeof state!=='object'||!state.settings||typeof state.settings!=='object')return state;
     const cn=settings();
-    state.settings={...state.settings,videoUploadsEnabled:cn.videoUploadsEnabled,blockingEnabled:scope==='user'};
+    state.settings={...state.settings,videoUploadsEnabled:cn.videoUploadsEnabled};
     if(scope==='admin')return state;
     const reason=scope==='user'?readOnlyReason(account):'';
     if(reason)Object.assign(state.settings,{postingEnabled:false,commentsEnabled:false,likesEnabled:false,readOnlyReason:reason});
-    const hidden=scope==='user'&&account?blockedContent(account.id):{posts:new Set(),comments:new Set()};
-    const clean=post=>{
-      if(!cn.videoUploadsEnabled&&Array.isArray(post.attachments))post.attachments=post.attachments.filter(a=>a?.kind!=='video');
-      if(Array.isArray(post.comments))post.comments=post.comments.filter(c=>!hidden.comments.has(c.id));
-      return post;
-    };
-    if(Array.isArray(state.posts))state.posts=state.posts.filter(p=>!hidden.posts.has(p.id)).map(clean);
-    if(Array.isArray(state.mine))state.mine=state.mine.map(clean);
+    for(const list of [state.posts,state.mine])if(Array.isArray(list))list.forEach(withoutVideos);
     return state;
   }
 
@@ -151,32 +148,6 @@ export function createCommunityGuard({db,config,auth,bucket,keywords,safety,now=
     if(pathname==='/api/community/videos'&&write&&!cn.videoUploadsEnabled)fail(403,'VIDEO_DISABLED',COPY.videoUpload);
     if(/^\/api\/community\/videos\/[^/]+$/.test(pathname)&&!write&&!cn.videoUploadsEnabled&&!account?.isAdmin)fail(403,'VIDEO_DISABLED',COPY.videoUpload);
     if((pathname==='/api/community/media'||pathname==='/api/community/videos')&&write&&account&&!account.canPublish)fail(403,account.ageGroup==='child'?'MINOR_READ_ONLY':'AGE_REQUIRED',readOnlyReason(account));
-  }
-
-  function blockList(accountId){
-    return db.all('SELECT b.id,b.created_at,u.name FROM cn_blocks b LEFT JOIN community_users u ON u.id=b.blocked_id WHERE b.user_id=? ORDER BY b.created_at DESC',accountId)
-      .map(r=>({id:r.id,name:r.name||'琴友',createdAt:r.created_at}));
-  }
-
-  async function blocksRoute(ctx){
-    const account=ctx.account;if(!account)fail(401,'AUTH_REQUIRED','请先登录。');
-    if(ctx.method==='GET')return {body:{ok:true,blocks:blockList(account.id)}};
-    if(ctx.method!=='POST')fail(405,'METHOD_NOT_ALLOWED','请求方法不支持。');
-    const body=await ctx.readJson();
-    if(body.action==='block'){
-      if(!['post','comment'].includes(body.targetType)||typeof body.targetId!=='string'||!ID.test(body.targetId))fail(422,'INVALID_INPUT','屏蔽对象无效。');
-      const table=body.targetType==='post'?'community_posts':'community_comments';
-      const target=db.get(`SELECT user_id FROM ${table} WHERE id=? AND status='published'`,body.targetId.toLowerCase());
-      if(!target)fail(404,'NOT_FOUND','内容不存在或已不再公开。');
-      if(target.user_id===account.id)fail(422,'CANNOT_BLOCK_SELF','不能屏蔽自己。');
-      if(db.get('SELECT COUNT(*) AS n FROM cn_blocks WHERE user_id=?',account.id).n>=MAX_BLOCKS&&!db.get('SELECT 1 AS x FROM cn_blocks WHERE user_id=? AND blocked_id=?',account.id,target.user_id))fail(409,'BLOCK_LIMIT',`最多屏蔽 ${MAX_BLOCKS} 位用户，请先解除一些。`);
-      db.run('INSERT OR IGNORE INTO cn_blocks (id,user_id,blocked_id,created_at) VALUES (?,?,?,?)',randomUUID(),account.id,target.user_id,iso(now()));
-      auth.log({kind:'block',accountId:account.id,ip:ctx.ip,detail:body.targetType+' '+body.targetId});
-    }else if(body.action==='unblock'){
-      if(typeof body.id!=='string'||!ID.test(body.id))fail(422,'INVALID_INPUT','记录编号无效。');
-      if(db.run('DELETE FROM cn_blocks WHERE id=? AND user_id=?',body.id.toLowerCase(),account.id).changes)auth.log({kind:'unblock',accountId:account.id,ip:ctx.ip});
-    }else fail(422,'INVALID_INPUT','不支持的操作。');
-    return {body:{ok:true,blocks:blockList(account.id)}};
   }
 
   /* ---- Administrator compliance tools ---- */
@@ -200,7 +171,7 @@ export function createCommunityGuard({db,config,auth,bucket,keywords,safety,now=
       (SELECT COUNT(*) FROM community_reports WHERE status='open') AS reportsOpen,
       (SELECT COUNT(*) FROM cn_moderation WHERE suggestion IN ('review','error','unchecked') AND created_at>=?) AS needsAttention,
       (SELECT COUNT(*) FROM cn_logs WHERE kind='content-blocked' AND at>=?) AS blockedThisWeek,
-      (SELECT COUNT(*) FROM cn_blocks) AS blocks,
+      (SELECT COUNT(*) FROM community_blocks) AS blocks,
       (SELECT COUNT(*) FROM cn_accounts WHERE age_group='child') AS childAccounts`,iso(now()-7*86400000),iso(now()-7*86400000));
     return {ok:true,settings:settings(),safety:{provider:safety.provider||'',configured:Boolean(safety.configured),images:Boolean(safety.images)},keywords:keywords.info(),counts,moderation:moderationRows(),logRetentionDays:config.logRetentionDays};
   }
@@ -262,9 +233,8 @@ export function createCommunityGuard({db,config,auth,bucket,keywords,safety,now=
 
   async function route(ctx){
     if(ctx.method==='POST'&&(ctx.headers.origin!==config.publicOrigin||ctx.headers['sec-fetch-site']==='cross-site'))fail(403,'FORBIDDEN_ORIGIN','请从当前站点提交操作。');
-    if(ctx.pathname==='/api/community/blocks')return blocksRoute(ctx);
     return adminRoute(ctx);
   }
 
-  return {settings,readOnlyReason,beforeAction,rewriteState,gate,route,blockList};
+  return {settings,readOnlyReason,beforeAction,rewriteState,rewriteSocial,gate,route};
 }

@@ -18,7 +18,7 @@
    damaged:'以前的学习记录读不出来，原数据没有动；这次的变化只在关闭页面前有效。',volatile:'浏览器不让保存，这次的记录关闭页面后会消失。',
    score:'我的乐谱',scoreNote:'打开自己的 MusicXML 乐谱来看。文件只在这台设备上读，不会上传；现在只能看，还不能跟奏。',choose:'选择乐谱文件',types:'支持 .musicxml、.xml 和 .mxl，最大 8 MB。多数打谱软件（MuseScore、Sibelius、Finale）都能导出。',reading:'正在打开…',opened:(t,n)=>`${t} · ${n} 个音符`,failed:'打不开：',made:'乐谱显示',
    links:'更多练法',teacher:'一步一步学',small:'小训练',hands:'看手型和运弓',own:'打开自己的乐谱',
-   filter:'按调和音域筛选',level:'程度',key:'调',range:'音域',all:'全部',levels:{starter:'入门',intermediate:'进阶',ungraded:'未分级'},first:'第一把位能拉完',extended:'要换把',noKey:'没标调',major:n=>n+' 大调',minor:n=>n+' 小调',filterNote:'程度和音域只是练习参考，不是考级。',offline:'没连上网，先用应用自带的标注。',firstBadge:'第一把位'},
+   filter:'按调和音域筛选',level:'程度',key:'调',range:'音域',all:'全部',levels:{starter:'入门',intermediate:'进阶',ungraded:'未分级'},first:'第一把位能拉完',extended:'要换把',noKey:'没标调',filterNote:'程度和音域只是练习参考，不是考级。',goal:'练习目标：',offline:'没连上网，先用应用自带的标注。',firstBadge:'第一把位'},
   en:{training:'Skills',trainingNote:'A few minutes at a time: reading, listening, rhythm and memory. No account needed.',kinds:['Read notes','Higher or lower','Tap the beat','Remember'],
    begin:'Start',again:'Hear it again',next:'Next one',quiet:'Sound starts when you tap Start. Stop at any time.',
    ask:{reading:'Which note is this?',hearing:'Is the second note higher or lower than the first?',rhythm:'Hear four beats, then tap four times just as fast.',memory:'Hear three notes, then tap them in the same order.'},
@@ -32,7 +32,7 @@
    damaged:'Older learning records could not be read. They were left untouched; new results last until you close the page.',volatile:'This browser does not let the app save. New results are gone when you close the page.',
    score:'My score',scoreNote:'Open your own MusicXML score to read it. The file is read on this device only and never uploaded. For now you can view it, not play along.',choose:'Choose a score file',types:'.musicxml, .xml and .mxl up to 8 MB. Most notation programs (MuseScore, Sibelius, Finale) can export it.',reading:'Opening…',opened:(t,n)=>`${t} · ${n} notes`,failed:'Could not open it: ',made:'Score display',
    links:'More ways to practise',teacher:'Learn step by step',small:'Skills',hands:'Hands and bowing',own:'Open my own score',
-   filter:'Filter by key and range',level:'Level',key:'Key',range:'Range',all:'All',levels:{starter:'Beginner',intermediate:'Intermediate',ungraded:'Not graded'},first:'All in first position',extended:'Needs shifting',noKey:'Key not given',major:n=>n+' major',minor:n=>n+' minor',filterNote:'Level and range are a guide for practice, not exam grades.',offline:'Offline: using the labels that come with the app.',firstBadge:'First position'},
+   filter:'Filter by key and range',level:'Level',key:'Key',range:'Range',all:'All',levels:{starter:'Beginner',intermediate:'Intermediate',ungraded:'Not graded'},first:'All in first position',extended:'Needs shifting',noKey:'Key not given',filterNote:'Level and range are a guide for practice, not exam grades.',goal:'Practice goal: ',offline:'Offline: using the labels that come with the app.',firstBadge:'First position'},
   ja:{training:'小さな練習',trainingNote:'1回数分で、読譜・聴き取り・リズム・記憶を練習します。登録はいりません。',kinds:['音を読む','高い・低い','拍をたたく','覚える'],
    begin:'始める',again:'もう一度聴く',next:'次の問題',quiet:'「始める」を押すと音が出ます。いつでも止められます。',
    ask:{reading:'この音はどれ？',hearing:'2つ目の音は1つ目より高い？低い？',rhythm:'4拍を聴いてから、同じ速さで4回たたきます。',memory:'3つの音を聴いて、同じ順に押します。'},
@@ -46,7 +46,7 @@
    damaged:'以前の学習記録を読めませんでした。元のデータはそのままで、今回の結果はページを閉じると消えます。',volatile:'このブラウザでは保存できません。今回の結果はページを閉じると消えます。',
    score:'自分の楽譜',scoreNote:'自分の MusicXML 楽譜を開いて読めます。ファイルはこの端末だけで読み、送信しません。今は表示だけで、合わせて弾く機能はまだありません。',choose:'楽譜ファイルを選ぶ',types:'.musicxml、.xml、.mxl（8 MB まで）。MuseScore、Sibelius、Finale などから書き出せます。',reading:'開いています…',opened:(t,n)=>`${t} · 音符 ${n} 個`,failed:'開けませんでした：',made:'楽譜の表示',
    links:'ほかの練習',teacher:'順番に学ぶ',small:'小さな練習',hands:'手の形と運弓',own:'自分の楽譜を開く',
-   filter:'調と音域で絞る',level:'レベル',key:'調',range:'音域',all:'すべて',levels:{starter:'入門',intermediate:'中級',ungraded:'未分類'},first:'第1ポジションだけ',extended:'移動が必要',noKey:'調の表示なし',major:n=>n+' 長調',minor:n=>n+' 短調',filterNote:'レベルと音域は練習の目安で、検定の級ではありません。',offline:'オフラインのため、アプリ内の表示を使っています。',firstBadge:'第1ポジション'},
+   filter:'調と音域で絞る',level:'レベル',key:'調',range:'音域',all:'すべて',levels:{starter:'入門',intermediate:'中級',ungraded:'未分類'},first:'第1ポジションだけ',extended:'移動が必要',noKey:'調の表示なし',filterNote:'レベルと音域は練習の目安で、検定の級ではありません。',goal:'練習の目標：',offline:'オフラインのため、アプリ内の表示を使っています。',firstBadge:'第1ポジション'},
   de:{training:'Kurztraining',trainingNote:'Ein paar Minuten: Noten lesen, hören, klopfen, merken. Ohne Konto.',kinds:['Noten lesen','Höher oder tiefer','Takt klopfen','Merken'],
    begin:'Start',again:'Noch einmal hören',next:'Nächste Aufgabe',quiet:'Ton kommt erst nach dem Tippen auf „Start“. Jederzeit beenden.',
    ask:{reading:'Welche Note ist das?',hearing:'Ist der zweite Ton höher oder tiefer als der erste?',rhythm:'Höre vier Schläge und tippe dann viermal genauso schnell.',memory:'Höre drei Töne und tippe sie in derselben Reihenfolge.'},
@@ -60,7 +60,7 @@
    damaged:'Ältere Lerndaten waren nicht lesbar. Sie bleiben unverändert; neue Ergebnisse gelten nur, bis du die Seite schließt.',volatile:'Dieser Browser erlaubt kein Speichern. Neue Ergebnisse verschwinden beim Schließen der Seite.',
    score:'Meine Noten',scoreNote:'Öffne eigene MusicXML-Noten zum Lesen. Die Datei bleibt auf diesem Gerät und wird nicht hochgeladen. Vorerst nur ansehen, noch nicht mitspielen.',choose:'Notendatei wählen',types:'.musicxml, .xml und .mxl bis 8 MB. Die meisten Notenprogramme (MuseScore, Sibelius, Finale) können das exportieren.',reading:'Wird geöffnet…',opened:(t,n)=>`${t} · ${n} Noten`,failed:'Öffnen nicht möglich: ',made:'Notendarstellung',
    links:'Mehr zum Üben',teacher:'Schritt für Schritt lernen',small:'Kurztraining',hands:'Hände und Bogen',own:'Eigene Noten öffnen',
-   filter:'Nach Tonart und Umfang filtern',level:'Niveau',key:'Tonart',range:'Umfang',all:'Alle',levels:{starter:'Einstieg',intermediate:'Fortgeschritten',ungraded:'Nicht eingestuft'},first:'Ganz in der ersten Lage',extended:'Mit Lagenwechsel',noKey:'Tonart nicht angegeben',major:n=>n+'-Dur',minor:n=>n.toLowerCase()+'-Moll',filterNote:'Niveau und Umfang sind eine Hilfe zum Üben, keine Prüfungsstufe.',offline:'Offline: Es gelten die Angaben aus der App.',firstBadge:'Erste Lage'}
+   filter:'Nach Tonart und Umfang filtern',level:'Niveau',key:'Tonart',range:'Umfang',all:'Alle',levels:{starter:'Einstieg',intermediate:'Fortgeschritten',ungraded:'Nicht eingestuft'},first:'Ganz in der ersten Lage',extended:'Mit Lagenwechsel',noKey:'Tonart nicht angegeben',filterNote:'Niveau und Umfang sind eine Hilfe zum Üben, keine Prüfungsstufe.',goal:'Übungsziel: ',offline:'Offline: Es gelten die Angaben aus der App.',firstBadge:'Erste Lage'}
  };
  root.SVLearningBUI={KINDS,create(options){
   const env=options.environment||root,B=env.SVLearningB,store=B.create({environment:env}),context=()=>options.getContext?.()||{};
@@ -78,10 +78,14 @@
   function storageNote(){const s=store.state(),text=s.corrupt?C().damaged:s.volatile?C().volatile:'';return text?'<p class="lb-warning">'+E(text)+'</p>':'';}
   /* Songs: labels published by the teachers' desk go before the ones that come with the app. */
   const profile=song=>({...B.songProfile(song),...(profiles[song.id]||{})});
-  const keyName=key=>{const c=C(),tone=key.replace(/m$/,'').replace('b','♭').replace('#','♯');return key.endsWith('m')?c.minor(tone):c.major(tone);};
+  const keyName=key=>B.keyName(key,lang());
   const inFirst=p=>p.firstPositionRange;
   function matches(song){const p=profile(song);return (filters.difficulty==='all'||p.difficulty===filters.difficulty)&&(filters.key==='all'||p.key===filters.key)&&(filters.position==='all'||(filters.position==='first')===inFirst(p));}
   function badges(song){const p=profile(song),list=[p.key!=='unmarked'&&keyName(p.key),inFirst(p)&&C().firstBadge].filter(Boolean);return list.map(text=>' · <span data-i18n-ignore>'+E(text)+'</span>').join('');}
+  // What the teachers' desk wants from this piece; filled in place, because practice may be running when the labels arrive.
+  const goalText=song=>{const goal=profiles[song.id]?.goal;return goal?C().goal+goal:'';};
+  const goal=song=>{const text=goalText(song);return '<p class="lb-goal" data-lb-goal="'+E(song.id)+'" data-i18n-ignore'+(text?'':' hidden')+'>'+E(text)+'</p>';};
+  function fillGoal(){const line=host?.querySelector('[data-lb-goal]'),text=line?goalText({id:line.dataset.lbGoal}):'';if(line){line.textContent=text;line.hidden=!text;}}
   const filtering=()=>Object.values(filters).some(v=>v!=='all');
   // A choice that would not separate any songs is left out.
   function libraryFilter(songs){const c=C(),list=songs.map(profile),has=pick=>[...new Set(list.map(pick))],levels=has(p=>p.difficulty).filter(v=>c.levels[v]),keys=has(p=>p.key).sort((a,b)=>(a==='unmarked')-(b==='unmarked')||a.localeCompare(b)),ranges=has(inFirst);
@@ -160,11 +164,11 @@
    if(el.hasAttribute('data-lb-score')&&el.files[0])void openScore(el.files[0]);}
   // Published labels are fetched once a visit, and only where the app is online anyway.
   function readProfiles(){if(profilesRead||context().mode==='offline'||env.navigator?.onLine===false)return;profilesRead=true;const token=generation;
-   env.fetch('/api/library/profiles').then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{profileState='';const incoming=Object.fromEntries((r.profiles||[]).map(p=>[p.id,p.metadata]));if(JSON.stringify(incoming)===JSON.stringify(profiles))return;profiles=incoming;if(token===generation&&host&&page==='library')options.render?.();}).catch(()=>{profilesRead=false;profileState='offline';});}
+   env.fetch('/api/library/profiles').then(r=>{if(!r.ok)throw Error();return r.json();}).then(r=>{profileState='';const incoming=Object.fromEntries((r.profiles||[]).map(p=>[p.id,p.metadata]));if(JSON.stringify(incoming)===JSON.stringify(profiles))return;profiles=incoming;if(token!==generation||!host)return;if(page==='library')options.render?.();else fillGoal();}).catch(()=>{profilesRead=false;profileState='offline';});}
   // Stays open while choosing, although every choice draws the library again.
   const toggled=event=>{if(event.target?.classList?.contains('lb-filter')&&event.target.isConnected)filterOpen=event.target.open;};
   function unmount(){generation++;renderer?.clear?.();renderer=null;store.flush();if(host){host.removeEventListener('click',click);host.removeEventListener('change',change);host.removeEventListener('toggle',toggled,true);host=null;}}
-  function mount(element,id){unmount();if(id!==page){current=null;result=null;answers=[];taps=[];}host=element;page=id;if(!host)return;host.addEventListener('click',click);host.addEventListener('change',change);host.addEventListener('toggle',toggled,true);if(id==='library')readProfiles();}
-  return {store,links,libraryFilter,filtering,matches,badges,render:id=>id==='score'?score():training(),mount,unmount};
+  function mount(element,id){unmount();if(id!==page){current=null;result=null;answers=[];taps=[];}host=element;page=id;if(!host)return;host.addEventListener('click',click);host.addEventListener('change',change);host.addEventListener('toggle',toggled,true);if(id==='library'||id==='practice')readProfiles();}
+  return {store,links,libraryFilter,filtering,matches,badges,goal,render:id=>id==='score'?score():training(),mount,unmount};
  }};
 })(typeof globalThis==='object'?globalThis:this);

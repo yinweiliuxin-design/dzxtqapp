@@ -26,5 +26,11 @@
  }
  function question(kind,seed=1){let x=seed>>>0;const random=n=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x%n;};const pool=[60,62,64,65,67,69,71];if(kind==='reading'){const midi=pool[random(pool.length)];return {kind,midi,options:pool,answer:midi};}if(kind==='hearing'){const first=pool[random(pool.length)],delta=random(2)?2:-2;return {kind,sequence:[first,first+delta],answer:delta>0?'higher':'lower'};}if(kind==='memory'){const options=[62,64,66,69];return {kind,options,sequence:Array.from({length:3},()=>options[random(4)])};}if(kind==='rhythm')return {kind,bpm:[60,72,80][random(3)],beats:4};throw Error('Unknown training');}
  function songProfile(song){let low=Infinity,high=-Infinity;for(const m of String(song.melody||'').matchAll(/([A-G])([#b]?)(-?\d+):/g)){const midi=12*(Number(m[3])+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);low=Math.min(low,midi);high=Math.max(high,midi);}return {difficulty:song.category==='beginner'?'starter':'ungraded',key:'unmarked',range:Number.isFinite(low)?[low,high]:null,firstPositionRange:Number.isFinite(low)&&low>=55&&high<=83,format:song.practice?.kind==='excerpt'?'excerpt':'custom'};}
- return {KEY,note,solfege,create,question,songProfile,valid};
+ const MAJOR=['C','G','D','A','E','B','F','Bb','Eb','Ab','Db','Gb'],MINOR=['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm','Fm','Bbm','Ebm'];
+ // The key of a piece in words. German has its own names: B major is H-Dur, B-flat major is B-Dur.
+ function keyName(key,lang){const minor=key.endsWith('m'),tone=key[0],sign=key[1]==='b'?'♭':key[1]==='#'?'♯':'';
+  if(lang==='de'){const base=tone==='B'?sign?'B':'H':tone+(sign==='♯'?'is':sign?'AE'.includes(tone)?'s':'es':'');return minor?base.toLowerCase()+'-Moll':base+'-Dur';}
+  if(lang==='zh')return (sign?sign==='♭'?'降 ':'升 ':'')+tone+(minor?' 小调':' 大调');
+  return tone+sign+(lang==='ja'?minor?' 短調':' 長調':minor?' minor':' major');}
+ return {KEY,KEYS:[...MAJOR,...MINOR],keyName,note,solfege,create,question,songProfile,valid};
 });

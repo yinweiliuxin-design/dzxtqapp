@@ -214,7 +214,12 @@ export function createAuth({db,config,sms,wechat=null,bucket,now=()=>Date.now(),
         reports:all('SELECT id,target_type,target_id,reason,status,resolution,created_at FROM community_reports WHERE user_id=? ORDER BY created_at'),
         images:all('SELECT id,mime,size,created_at FROM community_media WHERE user_id=? ORDER BY created_at'),
         videos:all('SELECT id,mime,size,duration_ms,width,height,state,created_at FROM community_videos WHERE user_id=? ORDER BY created_at'),
-        blockedUsers:all('SELECT u.name,b.created_at FROM cn_blocks b LEFT JOIN community_users u ON u.id=b.blocked_id WHERE b.user_id=? ORDER BY b.created_at'),
+        quotes:all('SELECT q.post_id,q.source_post_id FROM community_post_quotes q JOIN community_posts p ON p.id=q.post_id WHERE p.user_id=? ORDER BY p.created_at'),
+        replies:all('SELECT r.comment_id,r.parent_comment_id FROM community_comment_replies r JOIN community_comments c ON c.id=r.comment_id WHERE c.user_id=? ORDER BY c.created_at'),
+        savedPosts:all('SELECT post_id,created_at FROM community_bookmarks WHERE user_id=? ORDER BY created_at'),
+        following:all('SELECT u.name,f.created_at FROM community_follows f JOIN community_users u ON u.id=f.followed_id WHERE f.follower_id=? ORDER BY f.created_at'),
+        blockedUsers:all('SELECT u.name,b.created_at FROM community_blocks b JOIN community_users u ON u.id=b.blocked_id WHERE b.blocker_id=? ORDER BY b.created_at'),
+        notifications:all('SELECT n.kind,u.name AS from_name,n.post_id,n.comment_id,n.created_at,n.read_at FROM community_notifications n JOIN community_users u ON u.id=n.actor_id WHERE n.user_id=? ORDER BY n.created_at'),
       },
       presets:presets?{items:parse(presets.presets_json),updatedAt:presets.updated_at}:null,
       lessonProgress:all('SELECT lesson_id,progress_json,updated_at FROM lesson_progress WHERE user_id=? ORDER BY lesson_id').map(p=>({lessonId:p.lesson_id,progress:parse(p.progress_json),updatedAt:p.updated_at})),
@@ -225,11 +230,18 @@ export function createAuth({db,config,sms,wechat=null,bucket,now=()=>Date.now(),
 
   async function purgeAccount(id,reason='cooling-period-ended'){
     const keys=[...db.all('SELECT object_key FROM community_media WHERE user_id=?',id),...db.all('SELECT object_key FROM community_videos WHERE user_id=?',id)].map(r=>r.object_key);
-    const posts='SELECT id FROM community_posts WHERE user_id=?',phone=db.get('SELECT phone_hash FROM cn_accounts WHERE id=?',id)?.phone_hash;
+    const posts='SELECT id FROM community_posts WHERE user_id=?',comments=`SELECT id FROM community_comments WHERE user_id=? OR post_id IN (${posts})`,phone=db.get('SELECT phone_hash FROM cn_accounts WHERE id=?',id)?.phone_hash;
     db.transaction(()=>{
-      db.run(`DELETE FROM cn_moderation WHERE (target_type='profile' AND target_id=?) OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (SELECT id FROM community_comments WHERE user_id=? OR post_id IN (${posts})))`,id,id,id,id);
-      db.run('DELETE FROM cn_blocks WHERE user_id=? OR blocked_id=?',id,id);
-      db.run(`DELETE FROM community_reports WHERE user_id=? OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (SELECT id FROM community_comments WHERE user_id=? OR post_id IN (${posts})))`,id,id,id,id);
+      db.run(`DELETE FROM cn_moderation WHERE (target_type='profile' AND target_id=?) OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (${comments}))`,id,id,id,id);
+      // Quotes and replies by other people stay; only their link to the deleted post or comment goes.
+      db.run(`DELETE FROM community_notifications WHERE user_id=? OR actor_id=? OR post_id IN (${posts}) OR comment_id IN (${comments})`,id,id,id,id,id);
+      db.run(`DELETE FROM community_post_quotes WHERE post_id IN (${posts}) OR source_post_id IN (${posts})`,id,id);
+      db.run(`DELETE FROM community_comment_replies WHERE comment_id IN (${comments}) OR parent_comment_id IN (${comments})`,id,id,id,id);
+      db.run(`DELETE FROM community_bookmarks WHERE user_id=? OR post_id IN (${posts})`,id,id);
+      db.run('DELETE FROM community_follows WHERE follower_id=? OR followed_id=?',id,id);
+      db.run('DELETE FROM community_blocks WHERE blocker_id=? OR blocked_id=?',id,id);
+      db.run('DELETE FROM community_social_profiles WHERE user_id=?',id);
+      db.run(`DELETE FROM community_reports WHERE user_id=? OR (target_type='post' AND target_id IN (${posts})) OR (target_type='comment' AND target_id IN (${comments}))`,id,id,id,id);
       db.run(`DELETE FROM community_likes WHERE user_id=? OR post_id IN (${posts})`,id,id);
       db.run(`DELETE FROM community_comments WHERE user_id=? OR post_id IN (${posts})`,id,id);
       for(const table of ['community_posts','community_media','community_videos','user_preset_backups','lesson_progress'])db.run(`DELETE FROM ${table} WHERE user_id=?`,id);

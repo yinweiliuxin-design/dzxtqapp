@@ -67,8 +67,20 @@ test('library: labels that would not separate any song are left out, and the cho
   assert.match(plain.ui.badges(songs[0]),/第一把位/);assert.equal(plain.ui.badges(songs[1]),'');plain.change({lbFilter:'position'},'first');assert.deepEqual(songs.map(s=>plain.ui.matches(s)),[true,false,true]);assert.equal(plain.renders(),1);assert.equal(plain.focus(),'[data-lb-filter="position"]');assert.match(plain.ui.libraryFilter(songs),/ open/);
   plain.change({lbFilter:'position'},'all');assert.doesNotMatch(plain.ui.libraryFilter(songs),/ open/);plain.listeners.toggle({target:{classList:{contains:n=>n==='lb-filter'},isConnected:true,open:true}});assert.match(plain.ui.libraryFilter(songs),/ open/);
   const labels={profiles:[{id:'S1',metadata:{difficulty:'intermediate',key:'A',firstPositionRange:true}},{id:'S2',metadata:{difficulty:'starter',key:'F#m',firstPositionRange:false}}]},h=harness({page:'library',fetch:async url=>{assert.equal(url,'/api/library/profiles');return {ok:true,json:async()=>labels};}});
-  await flush();await flush();assert.equal(h.renders(),1,'published labels are shown when they arrive');assert.equal(h.ui.badges(songs[0]).replace(/<[^>]+>/g,''),' · A 大调 · 第一把位');assert.match(h.ui.badges(songs[1]),/F♯ 小调/);const now=h.ui.libraryFilter(songs);assert.match(now,/<option value="F#m">F♯ 小调<\/option>/);assert.match(now,/<option value="unmarked">没标调<\/option>/);h.change({lbFilter:'key'},'A');assert.deepEqual(songs.map(s=>h.ui.matches(s)),[true,false,false]);
+  await flush();await flush();assert.equal(h.renders(),1,'published labels are shown when they arrive');assert.equal(h.ui.badges(songs[0]).replace(/<[^>]+>/g,''),' · A 大调 · 第一把位');assert.match(h.ui.badges(songs[1]),/升 F 小调/);const now=h.ui.libraryFilter(songs);assert.match(now,/<option value="F#m">升 F 小调<\/option>/);assert.match(now,/<option value="unmarked">没标调<\/option>/);h.change({lbFilter:'key'},'A');assert.deepEqual(songs.map(s=>h.ui.matches(s)),[true,false,false]);
   const lost=harness({page:'library',fetch:async()=>({ok:false})});await flush();await flush();assert.match(lost.ui.libraryFilter(songs),/没连上网，先用应用自带的标注/);
+});
+test('a published practice goal appears under the title without drawing the practice page again',async()=>{
+  const labels={profiles:[{id:'S1',metadata:{difficulty:'starter',key:'Bb',goal:'先把前四小节拉稳 <b>',firstPositionRange:true}}]},h=harness({page:'practice',fetch:async()=>({ok:true,json:async()=>labels})});
+  const line={dataset:{lbGoal:'S1'},hidden:true,textContent:''};h.host.querySelector=s=>s==='[data-lb-goal]'?line:null;assert.match(h.ui.goal({id:'S1'}),/data-lb-goal="S1" data-i18n-ignore hidden><\/p>/);
+  await flush();await flush();assert.equal(h.renders(),0,'practice may be running');assert.deepEqual([line.textContent,line.hidden],['练习目标：先把前四小节拉稳 <b>',false]);assert.match(h.ui.goal({id:'S1'}),/练习目标：先把前四小节拉稳 &lt;b&gt;<\/p>/);assert.match(h.ui.goal({id:'S2'}),/ hidden><\/p>/);
+});
+test('keys have their proper name in every language',()=>{
+  const names=lang=>['C','Bb','B','F#m','Bbm','Bm','Eb','Ebm'].map(key=>B.keyName(key,lang));
+  assert.deepEqual(names('zh'),['C 大调','降 B 大调','B 大调','升 F 小调','降 B 小调','B 小调','降 E 大调','降 E 小调']);
+  assert.deepEqual(names('en'),['C major','B♭ major','B major','F♯ minor','B♭ minor','B minor','E♭ major','E♭ minor']);
+  assert.deepEqual(names('ja'),['C 長調','B♭ 長調','B 長調','F♯ 短調','B♭ 短調','B 短調','E♭ 長調','E♭ 短調']);
+  assert.deepEqual(names('de'),['C-Dur','B-Dur','H-Dur','fis-Moll','b-Moll','h-Moll','Es-Dur','es-Moll']);
 });
 test('one’s own score: a file, only to look at, and nothing is drawn after leaving',async()=>{
   const view={hidden:true,children:0,replaceChildren(){this.children=0;}},status={textContent:''};

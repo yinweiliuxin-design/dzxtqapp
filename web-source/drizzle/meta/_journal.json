@@ -43,6 +43,20 @@
       "when": 1792641596824,
       "tag": "0005_lesson_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1793937600000,
+      "tag": "0006_library_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795420800000,
+      "tag": "0007_community_social",
+      "breakpoints": true
     }
   ]
 }

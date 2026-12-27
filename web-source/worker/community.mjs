@@ -1,6 +1,8 @@
 /* Native Sites API. Identity headers are injected by Sites dispatch, never by app roles. */
 import { inspectVideo } from './video-inspection.mjs';
 import { LessonError, handleLessonPublic, handleLessonAdmin, handleLessonProgress } from './lessons.mjs';
+import { handleLibraryPublic, handleLibraryAdmin } from './library.mjs';
+import { socialAct, socialBlocked, socialCommentVisible, socialPostVisible, socialQuotes, socialRead } from './social.mjs';
 const COMMUNITY_LIMITS=Object.freeze({posts:50,mine:100,comments:200,admin:200,postTitle:120,postText:5000,commentText:1000,reportReason:500,attachments:4,imageBytes:5242880,videoBytes:20000000,videoSeconds:60,videosPerPost:1,videosPerUser:100});
 const cLangs=['zh','en','ja','de'];
 const cGuideVersion=2,cGuideStatuses=['legacy','pending','in_progress','completed','skipped'],cGuideTerminal=['completed','skipped'];
@@ -32,13 +34,13 @@ export function normalizeStaticAssetPath(value){
   try{const decoded=decodeURIComponent(value);return /[\\\u0000-\u001f\u007f]/.test(decoded)?null:decoded;}catch{return null;}
 }
 export function guardAdminAsset(request,env,pathname){
-  const page=pathname==='/admin.html';
-  if(!page&&pathname!=='/admin.js'&&pathname!=='/admin.css')return null;
+  const page=pathname==='/admin.html'||pathname==='/developer.html';
+  if(!page&&!['/admin.js','/admin.css','/library-admin.js','/developer.js'].includes(pathname))return null;
   const headers={'Cache-Control':'private, no-store','Vary':'Cookie, oai-authenticated-user-id','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'};
   let identity;
   try{identity=cIdentity(request,env);}catch(error){
     if(error.status!==401)throw error;
-    if(page)return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to=%2Fadmin'}});
+    if(page)return new Response(null,{status:302,headers:{...headers,Location:'/signin-with-chatgpt?return_to='+encodeURIComponent(pathname==='/developer.html'?'/developer':'/admin')}});
     return new Response(request.method==='HEAD'?null:'Administrator sign-in required.',{status:401,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});
   }
   if(!identity.admins)return new Response(request.method==='HEAD'?null:'Administrator access is not configured.',{status:503,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}});
@@ -63,38 +65,41 @@ function cUser(row,admins){return {id:row.id,name:row.name,disabled:Boolean(row.
 function cDefaultSettings(){return {version:0,postingEnabled:true,commentsEnabled:true,likesEnabled:true,allowExternalLinks:true,cloudPresetBackupEnabled:true,announcement:{zh:'',en:'',ja:'',de:''},catalogHiddenIds:[]};}
 function cSettings(row){if(!row)return cDefaultSettings();return {version:row.version,postingEnabled:Boolean(row.posting_enabled),commentsEnabled:Boolean(row.comments_enabled),likesEnabled:Boolean(row.likes_enabled),allowExternalLinks:Boolean(row.allow_external_links),cloudPresetBackupEnabled:Boolean(row.cloud_preset_backup_enabled),announcement:JSON.parse(row.announcement_json),catalogHiddenIds:JSON.parse(row.catalog_hidden_ids_json),updatedAt:row.updated_at};}
 async function cGetSettings(db){return cSettings(await db.prepare("SELECT * FROM community_settings WHERE id='global'").first());}
-function cPost(row,actor,admin=false){const own=row.user_id===actor.id;const item={id:row.id,title:row.title,text:row.text,topic:row.topic,attachments:JSON.parse(row.attachments_json),rightsConfirmed:Boolean(row.rights_confirmed),status:row.status,version:row.version,moderationReason:row.moderation_reason,authorName:row.author_name||'琴友',isOwn:own,likeCount:Number(row.like_count||0),likedByMe:Boolean(row.liked_by_me),createdAt:row.created_at,updatedAt:row.updated_at,comments:[]};if(own||admin)item.clientRequestId=row.client_request_id;if(admin)item.userId=row.user_id;return item;}
-function cComment(row,actor,admin=false){const own=row.user_id===actor.id;const item={id:row.id,postId:row.post_id,text:row.text,status:row.status,version:row.version,moderationReason:row.moderation_reason,authorName:row.author_name||'琴友',isOwn:own,createdAt:row.created_at,updatedAt:row.updated_at};if(own||admin)item.clientRequestId=row.client_request_id;if(admin)item.userId=row.user_id;return item;}
+function cPost(row,actor,admin=false){const own=row.user_id===actor.id;const item={id:row.id,title:row.title,text:row.text,topic:row.topic,attachments:JSON.parse(row.attachments_json),rightsConfirmed:Boolean(row.rights_confirmed),status:row.status,version:row.version,moderationReason:row.moderation_reason,authorName:row.author_name||'琴友',isOwn:own,likeCount:Number(row.like_count||0),likedByMe:Boolean(row.liked_by_me),createdAt:row.created_at,updatedAt:row.updated_at,quotePostId:row.quote_id||null,comments:[]};if(own||admin)item.clientRequestId=row.client_request_id;if(admin){item.userId=row.user_id;item.quote=row.quote_id?{title:row.quote_title,text:row.quote_text,authorName:row.quote_author,status:row.quote_status}:null;}return item;}
+function cComment(row,actor,admin=false){const own=row.user_id===actor.id;const item={id:row.id,postId:row.post_id,text:row.text,status:row.status,version:row.version,moderationReason:row.moderation_reason,authorName:row.author_name||'琴友',isOwn:own,createdAt:row.created_at,updatedAt:row.updated_at,parentCommentId:row.parent_comment_id||null};if(own||admin)item.clientRequestId=row.client_request_id;if(admin){item.userId=row.user_id;item.parent=row.parent_comment_id?{text:row.parent_text,authorName:row.parent_author,status:row.parent_status}:null;}return item;}
 function cReport(row){return {id:row.id,userId:row.user_id,reporterName:row.reporter_name||'琴友',targetType:row.target_type,targetId:row.target_id,reason:row.reason,status:row.status,resolution:row.resolution,version:row.version,createdAt:row.created_at,updatedAt:row.updated_at};}
-const cPostSelect="SELECT p.*,u.name AS author_name,(SELECT COUNT(*) FROM community_likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM community_likes l WHERE l.post_id=p.id AND l.user_id=?) AS liked_by_me FROM community_posts p JOIN community_users u ON u.id=p.user_id ";
-const cCommentSelect='SELECT c.*,u.name AS author_name FROM community_comments c JOIN community_users u ON u.id=c.user_id ';
+// Both start from `me`, one row that holds the reader's id: the visibility rules in social.mjs refer to it.
+const cPostSelect="SELECT p.*,u.name AS author_name,(SELECT COUNT(*) FROM community_likes l WHERE l.post_id=p.id) AS like_count,(SELECT COUNT(*) FROM community_likes l WHERE l.post_id=p.id AND l.user_id=me.id) AS liked_by_me,q.source_post_id AS quote_id,source.title AS quote_title,source.text AS quote_text,source.status AS quote_status,su.name AS quote_author FROM (SELECT ? AS id) me JOIN community_posts p JOIN community_users u ON u.id=p.user_id LEFT JOIN community_post_quotes q ON q.post_id=p.id LEFT JOIN community_posts source ON source.id=q.source_post_id LEFT JOIN community_users su ON su.id=source.user_id ";
+const cCommentSelect='SELECT c.*,cu.name AS author_name,r.parent_comment_id,parent.text AS parent_text,parent.status AS parent_status,pu.name AS parent_author FROM (SELECT ? AS id) me JOIN community_comments c JOIN community_users cu ON cu.id=c.user_id LEFT JOIN community_comment_replies r ON r.comment_id=c.id LEFT JOIN community_comments parent ON parent.id=r.parent_comment_id LEFT JOIN community_users pu ON pu.id=parent.user_id ';
 async function cFindPost(db,id,actor){return db.prepare(cPostSelect+'WHERE p.id=?').bind(actor.id,id).first();}
-async function cFindComment(db,id){return db.prepare(cCommentSelect+'WHERE c.id=?').bind(id).first();}
+async function cFindComment(db,id){return db.prepare(cCommentSelect+'WHERE c.id=?').bind('',id).first();}
 function cCatalog(env,settings){return (Array.isArray(env.CATALOG_SOURCE)?env.CATALOG_SOURCE:[]).map(item=>({id:item.id,title:item.title||item.titles?.zh||'',titles:item.titles||{},category:item.category||'',regions:item.regions||[],author:item.author||'',rightsStatus:item.rightsStatus||item.rights?.status||'pending',published:Boolean(item.published),visible:!settings.catalogHiddenIds.includes(item.id)}));}
 async function cState(db,actor,env,admin=false){
   const statements=[db.prepare("SELECT * FROM community_settings WHERE id='global'")];
   if(admin){
-    statements.push(db.prepare(cPostSelect+'ORDER BY p.updated_at DESC,p.id DESC LIMIT 200').bind(actor.id),db.prepare(cCommentSelect+'ORDER BY c.updated_at DESC,c.id DESC LIMIT 200'),db.prepare('SELECT r.*,u.name AS reporter_name FROM community_reports r JOIN community_users u ON u.id=r.user_id ORDER BY r.updated_at DESC,r.id DESC LIMIT 200'),db.prepare('SELECT * FROM community_users ORDER BY updated_at DESC,id DESC LIMIT 200'),db.prepare("SELECT * FROM community_audit WHERE target_type <> 'preset-backup' ORDER BY at DESC,id DESC LIMIT 200"),db.prepare("SELECT (SELECT COUNT(*) FROM community_posts WHERE status='pending') AS postsPending,(SELECT COUNT(*) FROM community_comments WHERE status='pending') AS commentsPending,(SELECT COUNT(*) FROM community_reports WHERE status='open') AS reportsOpen,(SELECT COUNT(*) FROM community_posts WHERE status='published') AS postsPublished,(SELECT COUNT(*) FROM community_users) AS users,(SELECT COUNT(*) FROM user_preset_backups WHERE json_array_length(presets_json)>0) AS presetOwners,(SELECT COALESCE(SUM(json_array_length(presets_json)),0) FROM user_preset_backups) AS presetCount"));
+    statements.push(db.prepare(cPostSelect+'ORDER BY p.updated_at DESC,p.id DESC LIMIT 200').bind(actor.id),db.prepare(cCommentSelect+'ORDER BY c.updated_at DESC,c.id DESC LIMIT 200').bind(''),db.prepare('SELECT r.*,u.name AS reporter_name FROM community_reports r JOIN community_users u ON u.id=r.user_id ORDER BY r.updated_at DESC,r.id DESC LIMIT 200'),db.prepare('SELECT * FROM community_users ORDER BY updated_at DESC,id DESC LIMIT 200'),db.prepare("SELECT * FROM community_audit WHERE target_type <> 'preset-backup' ORDER BY at DESC,id DESC LIMIT 200"),db.prepare("SELECT (SELECT COUNT(*) FROM community_posts WHERE status='pending') AS postsPending,(SELECT COUNT(*) FROM community_comments WHERE status='pending') AS commentsPending,(SELECT COUNT(*) FROM community_reports WHERE status='open') AS reportsOpen,(SELECT COUNT(*) FROM community_posts WHERE status='published') AS postsPublished,(SELECT COUNT(*) FROM community_users) AS users,(SELECT COUNT(*) FROM user_preset_backups WHERE json_array_length(presets_json)>0) AS presetOwners,(SELECT COALESCE(SUM(json_array_length(presets_json)),0) FROM user_preset_backups) AS presetCount"));
     const result=await db.batch(statements),settings=cSettings(result[0].results[0]);
     return {ok:true,viewer:{id:actor.id,name:actor.name,isAdmin:true,disabled:actor.disabled,version:actor.version,onboarding:actor.onboarding},settings,counts:result[6].results[0],posts:result[1].results.map(row=>cPost(row,actor,true)),comments:result[2].results.map(row=>cComment(row,actor,true)),reports:result[3].results.map(cReport),users:result[4].results.map(row=>cUser(row,actor.admins)),audit:result[5].results.map(row=>({id:row.id,actorId:row.actor_id,action:row.action,targetType:row.target_type,targetId:row.target_id,at:row.at,detail:JSON.parse(row.detail_json)})),catalog:cCatalog(env,settings),limits:COMMUNITY_LIMITS};
   }
-  statements.push(db.prepare(cPostSelect+"WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 50").bind(actor.id),db.prepare(cPostSelect+'WHERE p.user_id=? ORDER BY p.updated_at DESC,p.id DESC LIMIT 100').bind(actor.id,actor.id),db.prepare(cCommentSelect+"JOIN community_posts p ON p.id=c.post_id WHERE (p.status='published' OR p.user_id=?) AND (c.status='published' OR c.user_id=?) ORDER BY c.created_at DESC,c.id DESC LIMIT 200").bind(actor.id,actor.id),db.prepare(cCommentSelect+'WHERE c.user_id=? ORDER BY c.updated_at DESC,c.id DESC LIMIT 100').bind(actor.id));
+  statements.push(db.prepare(cPostSelect+'WHERE '+socialPostVisible+' ORDER BY p.created_at DESC,p.id DESC LIMIT 50').bind(actor.id),db.prepare(cPostSelect+'WHERE p.user_id=? ORDER BY p.updated_at DESC,p.id DESC LIMIT 100').bind(actor.id,actor.id),db.prepare(cCommentSelect+"JOIN community_posts p ON p.id=c.post_id WHERE (p.status='published' OR p.user_id=me.id) AND "+socialCommentVisible+' ORDER BY c.created_at DESC,c.id DESC LIMIT 200').bind(actor.id),db.prepare(cCommentSelect+'WHERE c.user_id=me.id ORDER BY c.updated_at DESC,c.id DESC LIMIT 100').bind(actor.id));
   const result=await db.batch(statements),posts=result[1].results.map(row=>cPost(row,actor)),mine=result[2].results.map(row=>cPost(row,actor)),comments=result[3].results.map(row=>cComment(row,actor));
-  for(const item of [...posts,...mine])item.comments=comments.filter(comment=>comment.postId===item.id);
+  const quotes=await socialQuotes(db,actor.id,[...posts,...mine].map(item=>item.quotePostId));
+  for(const item of [...posts,...mine]){item.comments=comments.filter(comment=>comment.postId===item.id);item.quote=quotes.get(item.quotePostId)||null;}
   return {ok:true,viewer:{id:actor.id,name:actor.name,isAdmin:actor.isAdmin,disabled:actor.disabled,version:actor.version,onboarding:actor.onboarding},settings:cSettings(result[0].results[0]),posts,mine,myComments:result[4].results.map(row=>cComment(row,actor)),limits:COMMUNITY_LIMITS};
 }
 async function cPublicState(db){
   const actor={id:'',isAdmin:false},result=await db.batch([
     db.prepare("SELECT * FROM community_settings WHERE id='global'"),
-    db.prepare(cPostSelect+"WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 50").bind(''),
-    db.prepare(cCommentSelect+"JOIN community_posts p ON p.id=c.post_id WHERE p.status='published' AND c.status='published' ORDER BY c.created_at DESC,c.id DESC LIMIT 200")
+    db.prepare(cPostSelect+'WHERE '+socialPostVisible+' ORDER BY p.created_at DESC,p.id DESC LIMIT 50').bind(''),
+    db.prepare(cCommentSelect+"JOIN community_posts p ON p.id=c.post_id WHERE p.status='published' AND "+socialCommentVisible+' ORDER BY c.created_at DESC,c.id DESC LIMIT 200').bind('')
   ]),posts=result[1].results.map(row=>({...cPost(row,actor),moderationReason:''})),comments=result[2].results.map(row=>({...cComment(row,actor),moderationReason:''}));
-  for(const post of posts)post.comments=comments.filter(comment=>comment.postId===post.id);
+  const quotes=await socialQuotes(db,'',posts.map(post=>post.quotePostId));
+  for(const post of posts){post.comments=comments.filter(comment=>comment.postId===post.id);post.quote=quotes.get(post.quotePostId)||null;}
   return {ok:true,viewer:null,settings:cSettings(result[0].results[0]),posts,mine:[],myComments:[],limits:COMMUNITY_LIMITS};
 }
-async function cMutation(db,statement,actor,table,id,token,action,detail={}){
+async function cMutation(db,statements,actor,table,id,token,action,detail={}){
   const guard=db.prepare(`INSERT INTO community_audit (id,actor_id,action,target_type,target_id,detail_json,at) VALUES (?,?,CASE WHEN EXISTS (SELECT 1 FROM ${cTables[table]} WHERE id=? AND mutation_token=?) THEN ? ELSE '__cas_failed__' END,?,?,?,?)`).bind(token,actor.id,id,token,action,table,id,JSON.stringify(detail),cNow());
-  try{return await db.batch([statement,guard]);}catch(error){if(/community_cas_guard|__cas_failed__/i.test(error.message||''))cFail(409,'CONFLICT','记录或权限已变化，刷新后重试。');throw error;}
+  try{return await db.batch([].concat(statements,guard));}catch(error){if(/community_cas_guard|__cas_failed__/i.test(error.message||''))cFail(409,'CONFLICT','记录或权限已变化，刷新后重试。');throw error;}
 }
 const cAlive="EXISTS (SELECT 1 FROM community_users WHERE id=? AND disabled=0)";
 async function cHash(value){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))].map(byte=>byte.toString(16).padStart(2,'0')).join('');}
@@ -166,14 +171,14 @@ async function cCommunityAction(db,actor,env,body){
   }
   if(body.type==='comment-create'){
     cKeys(body,['type','postId','text','clientRequestId']);cEnabled(settings,'commentsEnabled');const postId=cId(body.postId),text=cText(body.text,1000,1),requestId=cId(body.clientRequestId),hash=await cHash({postId,text});const prior=await db.prepare('SELECT * FROM community_comments WHERE user_id=? AND client_request_id=?').bind(actor.id,requestId).first();if(prior){if(prior.request_hash!==hash)cFail(409,'IDEMPOTENCY_CONFLICT','同一提交编号已用于不同评论。');return cComment(await cFindComment(db,prior.id),actor);}
-    const post=await cFindPost(db,postId,actor);if(!post||post.status!=='published')cFail(404,'NOT_FOUND','只能评论已发布的帖子。');const id=cUuid(),statement=db.prepare("INSERT OR IGNORE INTO community_comments (id,post_id,user_id,client_request_id,request_hash,text,status,version,moderation_reason,created_at,updated_at,mutation_token) SELECT ?,?,?,?,?,?,'pending',1,'',?,?,? WHERE "+cAlive+" AND EXISTS (SELECT 1 FROM community_posts WHERE id=? AND status='published') AND COALESCE((SELECT comments_enabled FROM community_settings WHERE id='global'),1)=1").bind(id,postId,actor.id,requestId,hash,text,now,now,token,actor.id,postId);
+    const post=await cFindPost(db,postId,actor);if(!post||post.status!=='published'||await socialBlocked(db,actor.id,post.user_id))cFail(404,'NOT_FOUND','只能评论已发布的帖子。');const id=cUuid(),statement=db.prepare("INSERT OR IGNORE INTO community_comments (id,post_id,user_id,client_request_id,request_hash,text,status,version,moderation_reason,created_at,updated_at,mutation_token) SELECT ?,?,?,?,?,?,'pending',1,'',?,?,? WHERE "+cAlive+" AND EXISTS (SELECT 1 FROM community_posts WHERE id=? AND status='published') AND COALESCE((SELECT comments_enabled FROM community_settings WHERE id='global'),1)=1").bind(id,postId,actor.id,requestId,hash,text,now,now,token,actor.id,postId);
     try{await cMutation(db,statement,actor,'comment',id,token,'comment-create',{status:'pending'});}catch(error){const replay=await db.prepare('SELECT * FROM community_comments WHERE user_id=? AND client_request_id=?').bind(actor.id,requestId).first();if(error.code==='CONFLICT'&&replay?.request_hash===hash)return cComment(await cFindComment(db,replay.id),actor);throw error;}return cComment(await cFindComment(db,id),actor);
   }
   if(body.type==='comment-delete'){
     cKeys(body,['type','id','version']);const row=await cFindComment(db,cId(body.id));if(!row)cFail(404,'NOT_FOUND','评论不存在。');if(row.user_id!==actor.id)cFail(403,'NOT_OWNER','不能删除他人的评论。');const version=cVersion(body.version);await cMutation(db,db.prepare("UPDATE community_comments SET status='deleted',version=version+1,updated_at=?,mutation_token=? WHERE id=? AND user_id=? AND version=? AND "+cAlive).bind(now,token,row.id,actor.id,version,actor.id),actor,'comment',row.id,token,'comment-delete',{status:'deleted'});return cComment(await cFindComment(db,row.id),actor);
   }
   if(body.type==='like-set'){
-    cKeys(body,['type','postId','liked']);cEnabled(settings,'likesEnabled');const postId=cId(body.postId),liked=cBool(body.liked),post=await cFindPost(db,postId,actor);if(!post||post.status!=='published')cFail(404,'NOT_FOUND','帖子尚未发布。');
+    cKeys(body,['type','postId','liked']);cEnabled(settings,'likesEnabled');const postId=cId(body.postId),liked=cBool(body.liked),post=await cFindPost(db,postId,actor);if(!post||post.status!=='published'||await socialBlocked(db,actor.id,post.user_id))cFail(404,'NOT_FOUND','帖子尚未发布。');
     if(liked)await db.prepare("INSERT OR IGNORE INTO community_likes (post_id,user_id,created_at) SELECT ?,?,? WHERE "+cAlive+" AND EXISTS (SELECT 1 FROM community_posts WHERE id=? AND status='published') AND COALESCE((SELECT likes_enabled FROM community_settings WHERE id='global'),1)=1").bind(postId,actor.id,now,actor.id,postId).run();else await db.prepare('DELETE FROM community_likes WHERE post_id=? AND user_id=? AND '+cAlive).bind(postId,actor.id,actor.id).run();const item=await cFindPost(db,postId,actor);if(Boolean(item.liked_by_me)!==liked)cFail(409,'CONFLICT','点赞状态或权限已变化，请刷新。');return cPost(item,actor);
   }
   if(body.type==='report-create'){
@@ -377,10 +382,23 @@ async function cVideoRead(request,db,actor,env,id){
   return new Response(object.body,{status:range?206:200,headers});
 }
 
+const cSocialTools={fail:cFail,id:cId,text:cText,bool:cBool,keys:cKeys,hash:cHash,post:cPost,comment:cComment,settings:cGetSettings,mutate:cMutation};
+// What the running service is made of, for the administrator's status page: no secrets, no personal data.
+// It also answers while the database is missing or not migrated yet, which is when somebody looks at it.
+async function cServiceState(env){
+  const out={ok:true,checkedAt:cNow(),release:env.APP_RELEASE||'',edition:env.PRODUCT_REALM==='mainland'?'mainland':'international',database:'missing',media:Boolean(env.BUCKET),songs:(env.CATALOG_SOURCE||[]).length,labelledSongs:null,lessons:(env.LESSON_SOURCE||[]).length,publishedLessons:null,switches:null};
+  if(env.DB?.batch)try{
+    const total=(sql)=>env.DB.prepare(`SELECT COUNT(*) AS total FROM ${sql}`),[labels,lessons,social]=await env.DB.batch([total("library_profiles WHERE status='published'"),total("lesson_records WHERE status='published'"),total('community_notifications WHERE 0')]);
+    const {postingEnabled,commentsEnabled,likesEnabled,allowExternalLinks,cloudPresetBackupEnabled}=await cGetSettings(env.DB);
+    Object.assign(out,{database:social?'ready':'error',labelledSongs:Number(labels.results[0].total),publishedLessons:Number(lessons.results[0].total),switches:{postingEnabled,commentsEnabled,likesEnabled,allowExternalLinks,cloudPresetBackupEnabled}});
+  }catch(error){out.database=/no such table|no such column/i.test(error.message||'')?'outdated':'error';}
+  return out;
+}
 export async function handleAPI(request,env){
-  const path=new URL(request.url).pathname;if(path!=='/api/identity'&&path!=='/api/presets'&&path!=='/api/me/lesson-progress'&&!path.startsWith('/api/lessons')&&!path.startsWith('/api/auth/')&&!path.startsWith('/api/community')&&!path.startsWith('/api/admin'))return null;const requestId=cUuid();
+  const path=new URL(request.url).pathname;if(path!=='/api/library/profiles'&&path!=='/api/identity'&&path!=='/api/presets'&&path!=='/api/me/lesson-progress'&&!path.startsWith('/api/lessons')&&!path.startsWith('/api/auth/')&&!path.startsWith('/api/community')&&!path.startsWith('/api/admin'))return null;const requestId=cUuid();
   try{
     if(path.startsWith('/api/lessons')){const lessonResponse=await handleLessonPublic(request,env,cDatabase(env));if(lessonResponse)return lessonResponse;cFail(404,'NOT_FOUND','课程路由不存在。');}
+    if(path==='/api/library/profiles')return await handleLibraryPublic(request,env,cDatabase(env));
     if(path==='/api/auth/config'||path==='/api/auth/session'){
       if(request.method!=='GET')cFail(405,'METHOD_NOT_ALLOWED','只支持 GET。');
       return cResponse(path==='/api/auth/config'?cAuthConfig():cAuthSession(cOptionalIdentity(request,env)));
@@ -395,6 +413,11 @@ export async function handleAPI(request,env){
     }
     const optional=cOptionalIdentity(request,env),read=['GET','HEAD'].includes(request.method),publicActor=optional||{id:'',isAdmin:false};
     if(path==='/api/community/state'&&request.method==='GET'&&!optional)return cResponse(await cPublicState(cDatabase(env)));
+    if(path==='/api/community/social'&&request.method==='GET'){
+      // Like the public address above: "guest=1" keeps the app's guest mode apart from a signed-in visitor.
+      const params=new URL(request.url).searchParams,db=cDatabase(env);
+      return cResponse(await socialRead(params,db,optional&&params.get('guest')!=='1'?await cEnsureUser(db,optional):null,cSocialTools));
+    }
     // Read-only published attachments require no community account creation.
     // Owner/admin reads still retain their existing private-review privileges.
     if(path.startsWith('/api/community/media/')&&read)return await cMedia(request,cDatabase(env),publicActor,env,path.slice('/api/community/media/'.length));
@@ -403,7 +426,10 @@ export async function handleAPI(request,env){
     const identity=cIdentity(request,env);
     if(path==='/api/identity'){if(request.method!=='GET')cFail(405,'METHOD_NOT_ALLOWED','只支持 GET。');return cResponse({ok:true,viewer:{id:identity.id,name:'琴友',isAdmin:identity.isAdmin}});}
     const admin=path.startsWith('/api/admin');if(admin&&!identity.admins)cFail(503,'ADMIN_CONFIG_REQUIRED','管理员身份白名单尚未配置。');if(admin&&!identity.isAdmin)cFail(403,'ADMIN_REQUIRED','需要站点管理员权限。');
+    if(path==='/api/admin/developer'){if(request.method!=='GET')cFail(405,'METHOD_NOT_ALLOWED','只支持 GET。');return cResponse(await cServiceState(env));}
     const db=cDatabase(env),actor=await cEnsureUser(db,identity),isPost=request.method==='POST';if(isPost||request.method==='PUT'){cOrigin(request);if(request.headers.has('X-Account-Id'))cVideoAccount(request.headers.get('X-Account-Id'),actor);if(actor.disabled)cFail(403,'USER_DISABLED','当前账号已暂停提交内容。');}
+    if(path==='/api/community/social'&&isPost)return cResponse(await socialAct(db,actor,cSocialTools,await cBody(request)));
+    if(path.startsWith('/api/admin/library/')){const response=await handleLibraryAdmin(request,env,db,actor,cBytes);if(response)return response;}
     if(path.startsWith('/api/admin/lessons')){const response=await handleLessonAdmin(request,env,db,actor,cBytes);if(response)return response;}
     if(path==='/api/me/lesson-progress')return await handleLessonProgress(request,env,db,actor,cBytes);
     if(path==='/api/presets'){if(request.method==='GET')return cResponse(await cPresetState(db,actor));if(isPost)return cResponse(await cPresetAction(db,actor,await cBody(request)));cFail(405,'METHOD_NOT_ALLOWED','只支持 GET 或 POST。');}

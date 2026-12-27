@@ -152,3 +152,35 @@ export const lessonProgress = sqliteTable('lesson_progress', {
   progressJson: text('progress_json').notNull(), version: integer('version').notNull().default(1),
   updatedAt: text('updated_at').notNull(), mutationToken: text('mutation_token').notNull(),
 }, table => [primaryKey({columns:[table.userId,table.lessonId]}),check('lesson_progress_version', sql`${table.version} >= 1`),check('lesson_progress_json', sql`json_valid(${table.progressJson})`)]);
+
+export const libraryProfiles = sqliteTable('library_profiles', {
+ id:text('id').primaryKey(), draftJson:text('draft_json').notNull(), publishedJson:text('published_json'),
+ status:text('status').notNull().default('draft'), revision:integer('revision').notNull().default(0),
+ version:integer('version').notNull().default(1), updatedAt:text('updated_at').notNull(),mutationToken:text('mutation_token').notNull(),
+},table=>[check('library_profile_status',sql`${table.status} IN ('draft','published','withdrawn')`),check('library_profile_version',sql`${table.version} >= 1 AND ${table.revision} >= 0`)]);
+export const libraryProfileRevisions = sqliteTable('library_profile_revisions', {
+ songId:text('song_id').notNull(),revision:integer('revision').notNull(),metadataJson:text('metadata_json').notNull(),createdAt:text('created_at').notNull(),actorId:text('actor_id').notNull(),
+},table=>[uniqueIndex('library_profile_revision').on(table.songId,table.revision)]);
+
+export const communitySocialProfiles = sqliteTable('community_social_profiles', {
+ userId:text('user_id').primaryKey().references(()=>communityUsers.id),publicKey:text('public_key').notNull(),createdAt:text('created_at').notNull(),
+},table=>[uniqueIndex('community_social_profiles_public_key').on(table.publicKey)]);
+export const communityFollows = sqliteTable('community_follows', {
+ followerId:text('follower_id').notNull().references(()=>communityUsers.id),followedId:text('followed_id').notNull().references(()=>communityUsers.id),createdAt:text('created_at').notNull(),
+},table=>[primaryKey({columns:[table.followerId,table.followedId]}),check('community_follow_not_self',sql`${table.followerId} <> ${table.followedId}`),index('community_follows_target').on(table.followedId,table.createdAt)]);
+export const communityBookmarks = sqliteTable('community_bookmarks', {
+ userId:text('user_id').notNull().references(()=>communityUsers.id),postId:text('post_id').notNull().references(()=>communityPosts.id),createdAt:text('created_at').notNull(),
+},table=>[primaryKey({columns:[table.userId,table.postId]})]);
+export const communityBlocks = sqliteTable('community_blocks', {
+ blockerId:text('blocker_id').notNull().references(()=>communityUsers.id),blockedId:text('blocked_id').notNull().references(()=>communityUsers.id),createdAt:text('created_at').notNull(),
+},table=>[primaryKey({columns:[table.blockerId,table.blockedId]}),check('community_block_not_self',sql`${table.blockerId} <> ${table.blockedId}`),index('community_blocks_target').on(table.blockedId,table.blockerId)]);
+export const communityPostQuotes = sqliteTable('community_post_quotes', {
+ postId:text('post_id').primaryKey().references(()=>communityPosts.id),sourcePostId:text('source_post_id').notNull().references(()=>communityPosts.id),
+},table=>[check('community_quote_not_self',sql`${table.postId} <> ${table.sourcePostId}`),index('community_quotes_source').on(table.sourcePostId,table.postId)]);
+export const communityCommentReplies = sqliteTable('community_comment_replies', {
+ commentId:text('comment_id').primaryKey().references(()=>communityComments.id),parentCommentId:text('parent_comment_id').notNull().references(()=>communityComments.id),
+},table=>[check('community_reply_not_self',sql`${table.commentId} <> ${table.parentCommentId}`),index('community_replies_parent').on(table.parentCommentId,table.commentId)]);
+export const communityNotifications = sqliteTable('community_notifications', {
+ id:text('id').primaryKey(),userId:text('user_id').notNull().references(()=>communityUsers.id),actorId:text('actor_id').notNull().references(()=>communityUsers.id),kind:text('kind').notNull(),eventKey:text('event_key').notNull(),
+ postId:text('post_id').references(()=>communityPosts.id),commentId:text('comment_id').references(()=>communityComments.id),readAt:text('read_at'),createdAt:text('created_at').notNull(),
+},table=>[uniqueIndex('community_notification_event').on(table.userId,table.eventKey),index('community_notifications_owner').on(table.userId,table.createdAt,table.id),check('community_notification_kind',sql`${table.kind} IN ('follow','like','comment','reply','quote')`)]);

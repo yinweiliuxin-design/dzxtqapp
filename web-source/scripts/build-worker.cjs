@@ -7,7 +7,7 @@ if(metadata.static||metadata.d1!=='DB'||metadata.r2!=='BUCKET')throw Error('Expe
 const release=JSON.parse(fs.readFileSync(path.join(root,'release.json'),'utf8'));
 const mime={'.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.wav':'audio/wav','.mp4':'video/mp4','.webm':'video/webm','.apk':'application/vnd.android.package-archive'};
 const assets={},hashes={};
-for(const required of ['index.html','client.html','client.js','community.js','community.css','admin.html','admin.js','admin.css','sw.js']){
+for(const required of ['index.html','client.html','client.js','community.js','community.css','admin.html','admin.js','admin.css','library-admin.js','developer.html','developer.js','sw.js']){
   if(!fs.existsSync(path.join(dist,required)))throw Error('Required release asset is missing: '+required);
 }
 function visit(directory,relative=''){
@@ -52,7 +52,7 @@ export default {
     const asset=STATIC_ASSETS[pathname];
     if(!asset)return new Response('Not found',{status:404});
     const headers={'Content-Type':asset.mime,'Content-Encoding':'gzip','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Cache-Control':'no-store','ETag':'"'+asset.hash+'"','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()'};
-    if(['/admin.html','/admin.js','/admin.css','/library-admin.js','/developer.html','/developer.js','/developer.css'].includes(pathname)){headers['Referrer-Policy']='same-origin';headers['Cache-Control']='private, no-store';headers['Vary']='Cookie, oai-authenticated-user-id';}
+    if(['/admin.html','/admin.js','/admin.css','/library-admin.js','/developer.html','/developer.js'].includes(pathname)){headers['Referrer-Policy']='same-origin';headers['Cache-Control']='private, no-store';headers['Vary']='Cookie, oai-authenticated-user-id';}
     if(pathname==='/sw.js')headers['Service-Worker-Allowed']='/';
     if(pathname.endsWith('.apk'))headers['Content-Disposition']='attachment; filename="'+pathname.split('/').pop().replace(/[^a-zA-Z0-9_.-]/g,'_')+'"';
     if(/\\.(mp4|webm)$/.test(pathname)){

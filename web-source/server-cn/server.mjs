@@ -22,10 +22,12 @@ import { createCommunityGuard } from './community-cn.mjs';
 import { createWechat } from './wechat.mjs';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.apk':'application/vnd.android.package-archive'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.txt':'text/plain; charset=utf-8','.pdf':'application/pdf','.wav':'audio/wav','.mp3':'audio/mpeg','.m4a':'audio/mp4','.mp4':'video/mp4','.webm':'video/webm','.woff2':'font/woff2','.apk':'application/vnd.android.package-archive'};
 export const CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'; form-action 'self'";
 const BASE_HEADERS={'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(self), microphone=(self), geolocation=()','X-Frame-Options':'SAMEORIGIN'};
-const ADMIN_FILES=new Set(['/admin.html','/admin.js','/admin.css','/admin-cn.html','/admin-cn.js','/admin-cn.css']);
+const ADMIN_FILES=new Set(['/admin.html','/admin.js','/admin.css','/library-admin.js','/developer.html','/developer.js','/admin-cn.html','/admin-cn.js','/admin-cn.css']);
+const ADMIN_PAGES={'/admin':'/admin.html','/admin-cn':'/admin-cn.html','/developer':'/developer.html'};
+const APP_RELEASE=JSON.parse(fs.readFileSync(path.join(here,'..','release.json'),'utf8')).label;
 /* Shared API responses that carry a community state, and which view of it each one is. */
 const STATE_SCOPES={'/api/community/state':'user','/api/community/public':'public','/api/community/action':'user','/api/admin/state':'admin','/api/admin/action':'admin'};
 
@@ -69,12 +71,11 @@ function createStatic(root){
     let decoded;try{decoded=decodeURIComponent(pathname);}catch{decoded=null;}
     if(decoded===null||/[\\\u0000-\u001f\u007f]/.test(decoded)||decoded.split('/').some(part=>part.startsWith('.')))return send(res,404,'Not found',{'Content-Type':'text/plain; charset=utf-8'});
     if(decoded==='/')decoded='/index.html';
-    if(decoded==='/admin'||decoded==='/admin/')decoded='/admin.html';
-    if(decoded==='/admin-cn'||decoded==='/admin-cn/')decoded='/admin-cn.html';
+    decoded=ADMIN_PAGES[decoded.replace(/\/$/,'')]||decoded;
     const headers={};
     if(ADMIN_FILES.has(decoded)){
       headers['Cache-Control']='private, no-store';
-      if(!account){if(decoded.endsWith('.html'))return send(res,302,null,{Location:'/login.html?return_to='+encodeURIComponent(decoded==='/admin.html'?'/admin':decoded),'Cache-Control':'no-store'});return send(res,401,'Administrator sign-in required.',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});}
+      if(!account){if(decoded.endsWith('.html'))return send(res,302,null,{Location:'/login.html?return_to='+encodeURIComponent({'/admin.html':'/admin','/developer.html':'/developer'}[decoded]||decoded),'Cache-Control':'no-store'});return send(res,401,'Administrator sign-in required.',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});}
       if(!account.isAdmin)return send(res,403,'该账号不是管理员。',{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
     }
     const file=path.join(base,decoded);if(!file.startsWith(base+path.sep))return send(res,404,'Not found',{'Content-Type':'text/plain; charset=utf-8'});
@@ -129,24 +130,24 @@ export async function createApp(config,overrides={}){
     if(account)headers.set('oai-authenticated-user-id',account.id);
     const init={method:req.method,headers};
     let afterAction=null;
-    if(pathname==='/api/community/action'&&req.method==='POST'&&account){
+    if(['/api/community/action','/api/community/social'].includes(pathname)&&req.method==='POST'&&account){
       // Community actions are read here first so the mainland rules can run, then passed on unchanged.
       const body=await readJson(req,32768);
       // A request from another site is refused by the shared API's origin check; skip the paid checks for it.
       if(req.headers.origin===config.publicOrigin)afterAction=await guard.beforeAction(account,body,ip);
       headers.delete('content-length');init.body=JSON.stringify(body);
     }else if(write){init.body=Readable.toWeb(req);init.duplex='half';}
-    const env={DB:db,BUCKET:bucket,ADMIN_USER_IDS:JSON.stringify([account?.isAdmin?account.id:'cn-no-admin']),...sources};
+    const env={DB:db,BUCKET:bucket,ADMIN_USER_IDS:JSON.stringify([account?.isAdmin?account.id:'cn-no-admin']),APP_RELEASE,PRODUCT_REALM:'mainland',...sources};
     let response=await handleAPI(new Request(url.href,init),env);
     if(!response)return sendJson(res,404,{ok:false,error:{code:'NOT_FOUND',message:'API 路由不存在。'}});
     if(response.status===401&&/json/.test(response.headers.get('content-type')||'')){
       const text=(await response.text()).replaceAll('/signin-with-chatgpt?return_to=','/login.html?return_to=');
       response=new Response(text,{status:401,headers:response.headers});
     }
-    const scope=STATE_SCOPES[pathname];
-    if(scope&&response.ok&&/json/.test(response.headers.get('content-type')||'')){
+    const scope=STATE_SCOPES[pathname],social=pathname==='/api/community/social';
+    if((scope||social)&&response.ok&&/json/.test(response.headers.get('content-type')||'')){
       const data=await response.json(),view=scope==='user'&&!account?'public':scope;
-      if(data.state)guard.rewriteState(account,data.state,view);else guard.rewriteState(account,data,view);
+      if(social)guard.rewriteSocial(data);else guard.rewriteState(account,data.state||data,view);
       if(afterAction)afterAction(data);
       const text=JSON.stringify(data),out={};response.headers.forEach((value,name)=>{if(!['content-encoding','content-length'].includes(name))out[name]=value;});
       return send(res,response.status,text,out);
@@ -168,7 +169,7 @@ export async function createApp(config,overrides={}){
         const result=await auth.route({method:req.method,pathname,headers:req.headers,ip,account,readJson:()=>readJson(req)});
         if(captchaAnswers&&result.captchaAnswer)captchaAnswers.set(result.body.id,result.captchaAnswer);
         sendJson(res,200,result.body,{...(result.headers||{}),...(result.setCookie?{'Set-Cookie':result.setCookie}:{})});
-      }else if(pathname==='/api/community/blocks'||pathname.startsWith('/api/cn-admin/')){
+      }else if(pathname.startsWith('/api/cn-admin/')){
         const result=await guard.route({method:req.method,pathname,url:url.href,headers:req.headers,ip,account,readJson:()=>readJson(req)});
         if(result.raw!==undefined)send(res,200,result.raw,{'Cache-Control':'private, no-store',...result.headers});
         else sendJson(res,200,result.body,result.headers||{});

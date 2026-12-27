@@ -126,3 +126,4 @@
   .lj-steps .lj-step-number { width:26px; height:26px; font-size:13px; }
 }
 @media (max-width:380px) { .lb-answers { grid-template-columns:repeat(3,minmax(0,1fr)); } .lb-tab { font-size:13px; } }
+.lb-goal{margin:4px 0 0;color:var(--ink);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
