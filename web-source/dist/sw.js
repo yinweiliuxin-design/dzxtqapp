@@ -1,6 +1,6 @@
 /* Same-origin app assets only. User records, media, accounts and API traffic are never cached. */
 'use strict';
-const VERSION='20261227-v29-28-cn-1',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
+const VERSION='20261227-v40-1',PREFIX='smartvio-static-v1-',FINAL=PREFIX+VERSION;
 const BASE=new URL('./',self.location.href);
 const FILES=Object.freeze([
   "note-finder.js",
@@ -14,14 +14,14 @@ const FILES=Object.freeze([
   "note-review.js",
   "theme-boot.js",
   "score-staff.js",
-  "theme-apple.css",
+  "theme-apple.css","vendor/score/opensheetmusicdisplay.min.js.LICENSE.txt","human-lesson-data.js","human-lessons.js","learning-b.js","learning-b-ui.js","learning-b.css","score-import.js","score-worker.js","vendor/score/opensheetmusicdisplay.min.js","vendor/score/opensheetmusicdisplay-LICENSE.txt","vendor/score/fflate.min.js","vendor/score/fflate-LICENSE.txt","vendor/score/DEPENDENCIES.json","assets/lessons/retorica-observation.mp4","assets/lessons/retorica-observation.jpg","hand-anatomy.mjs","hand-anatomy-data.mjs","hand-subdivision.mjs","visuals/technique-v35/hold-0.webp","visuals/technique-v35/hold-1.webp","visuals/technique-v35/hold-2.webp","visuals/technique-v35/hold-3.webp","visuals/technique-v35/hold-4.webp","visuals/technique-v35/hold-palm.webp","visuals/technique-v35/hold-top.webp","visuals/technique-v35/bow-full.webp","visuals/technique-v35/bow-frog.webp","visuals/technique-v35/bow-tip.webp","visuals/technique-v35/left-acoustic-1-1.webp","visuals/technique-v35/left-acoustic-1-2.webp","visuals/technique-v35/left-acoustic-1-3.webp","visuals/technique-v35/left-acoustic-1-4.webp","visuals/technique-v35/left-acoustic-3-1.webp","visuals/technique-v35/left-acoustic-3-2.webp","visuals/technique-v35/left-acoustic-3-3.webp","visuals/technique-v35/left-acoustic-3-4.webp","visuals/technique-v35/stroke-acoustic-0.webp","visuals/technique-v35/stroke-acoustic-1.webp","visuals/technique-v35/stroke-acoustic-2.webp","visuals/technique-v35/stroke-acoustic-3.webp","visuals/technique-v35/stroke-acoustic-4.webp","visuals/technique-v35/stroke-acoustic-5.webp","visuals/technique-v35/stroke-acoustic-6.webp","visuals/technique-v35/stroke-acoustic-7.webp","visuals/technique-v35/stroke-acoustic-8.webp","visuals/technique-v35/bowcontact-acoustic-0.webp","visuals/technique-v35/bowcontact-acoustic-1.webp","visuals/technique-v35/bowcontact-acoustic-2.webp","visuals/technique-v35/bowcontact-acoustic-3.webp","visuals/technique-v35/bowcontact-acoustic-4.webp","visuals/technique-v35/bowcontact-acoustic-5.webp","visuals/technique-v35/bowcontact-acoustic-6.webp","visuals/technique-v35/bowcontact-acoustic-7.webp","visuals/technique-v35/bowcontact-acoustic-8.webp","visuals/technique-v35/left-electric-1-1.webp","visuals/technique-v35/left-electric-1-2.webp","visuals/technique-v35/left-electric-1-3.webp","visuals/technique-v35/left-electric-1-4.webp","visuals/technique-v35/left-electric-3-1.webp","visuals/technique-v35/left-electric-3-2.webp","visuals/technique-v35/left-electric-3-3.webp","visuals/technique-v35/left-electric-3-4.webp","visuals/technique-v35/stroke-electric-0.webp","visuals/technique-v35/stroke-electric-1.webp","visuals/technique-v35/stroke-electric-2.webp","visuals/technique-v35/stroke-electric-3.webp","visuals/technique-v35/stroke-electric-4.webp","visuals/technique-v35/stroke-electric-5.webp","visuals/technique-v35/stroke-electric-6.webp","visuals/technique-v35/stroke-electric-7.webp","visuals/technique-v35/stroke-electric-8.webp","visuals/technique-v35/bowcontact-electric-0.webp","visuals/technique-v35/bowcontact-electric-1.webp","visuals/technique-v35/bowcontact-electric-2.webp","visuals/technique-v35/bowcontact-electric-3.webp","visuals/technique-v35/bowcontact-electric-4.webp","visuals/technique-v35/bowcontact-electric-5.webp","visuals/technique-v35/bowcontact-electric-6.webp","visuals/technique-v35/bowcontact-electric-7.webp","visuals/technique-v35/bowcontact-electric-8.webp","light-studio-v32.css","technique-studio.js","technique-studio.css","technique-viewer.mjs","technique-models.mjs","vendor/three-r180/three.module.min.js","vendor/three-r180/three.core.min.js","vendor/three-r180/OrbitControls.js","vendor/three-r180/LICENSE.txt",
   "reliability-v29.css",
   "reliability-ui.js",
   "lesson-progress-cloud.js",
   "workspace-backup.js",
   "violin-tuner.js",
   "release.js",
-  'learning-journey.js','workspace-state.js','mobile-refinement-v28.css','practice-controls-v28.css','interface-v28.css','interface-v27.css','visuals/violin-acoustic-v27.svg','visuals/violin-electric-v27.svg','index.html','client.html','style.css','lucide.min.js','seed.js','i18n.js','common.js',
+  'learning-journey.js','workspace-state.js','mobile-refinement-v28.css','practice-controls-v28.css','interface-v28.css','interface-v27.css','visuals/acoustic-brown-front-v29-3.webp','visuals/violin-acoustic-v27.svg','visuals/violin-electric-v27.svg','index.html','client.html','style.css','lucide.min.js','seed.js','i18n.js','common.js',
   'pitch.js','score-model.js','media-store.js','audio-engine.js','client.js','offline.js','sw.js',
   'curriculum-data.js','curriculum.js','curriculum.css','apple-music-theme.css','canva-refinement.css','instrument-profile.js','instrument-profile.css','violin-illustration.css','interface-v25.css','interface-v26.css','viewport.js',
   'lesson-data.js','lesson-engine.js','lesson-client.js','lesson-client.css','lesson-camera.js','lesson-camera.css',
@@ -30,7 +30,8 @@ const FILES=Object.freeze([
   'brands/silvio-wordmark.png','brands/vellen-wordmark.png','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
   'manifest.webmanifest','manifest-en.webmanifest','manifest-ja.webmanifest','manifest-zh.webmanifest','manifest-de.webmanifest',
   'manifest-vellen-en.webmanifest','manifest-vellen-ja.webmanifest','manifest-vellen-zh.webmanifest','manifest-vellen-de.webmanifest',
-  ...Array.from({length:35},(_,i)=>'covers/s'+String(i+1).padStart(3,'0')+'.jpg'),
+  'cover-artwork.js','covers-v33/collection.svg','covers-v33/credits.json','covers-v33/credits.html',
+  ...Array.from({length:68},(_,i)=>'covers-v33/s'+String(i+1).padStart(3,'0')+'.svg'),
   ...['welcome','tuner','listen','phrase','record','confidence'].map(name=>'learning/'+name+'.jpg')
 ]);
 const allowed=new Set(FILES.map(file=>new URL(file,BASE).pathname));
@@ -68,10 +69,12 @@ async function checkedFetch(url){
   const pathname=new URL(url).pathname,type=response.headers.get('content-type')||'';
   if(/\.html$/.test(pathname)){
     const html=await response.clone().text();
-    if(!/text\/html/i.test(type)||!/(?:id=["']main["'])/.test(html)||!/\bclient\.js\b/.test(html))throw Error('入口未返回琴房页面，请先联网打开入口并完成站点访问。');
-  }else if(/\.(?:js|css)$/.test(pathname)){
+    if(pathname===new URL('covers-v33/credits.html',BASE).pathname){
+      if(!/text\/html/i.test(type)||!/data-cover-credits=["']v33["']/.test(html)||!html.includes('CC0'))throw Error('封面资料未返回完整页面，请联网后重试。');
+    }else if(!/text\/html/i.test(type)||!/(?:id=["']main["'])/.test(html)||!/\bclient\.js\b/.test(html))throw Error('入口未返回琴房页面，请先联网打开入口并完成站点访问。');
+  }else if(/\.(?:m?js|css)$/.test(pathname)){
     const text=await response.clone().text();
-    if(!(/\.js$/.test(pathname)?/(?:java|ecma)script/i.test(type):/text\/css/i.test(type))||/^\s*</.test(text))throw Error('脚本或样式未下载完整：'+pathname.split('/').pop());
+    if(!(/\.m?js$/.test(pathname)?/(?:java|ecma)script/i.test(type):/text\/css/i.test(type))||/^\s*</.test(text))throw Error('脚本或样式未下载完整：'+pathname.split('/').pop());
   }else if(/\.webmanifest$/.test(pathname)){
     const data=await response.clone().json();if(typeof data.start_url!=='string')throw Error('应用清单未下载完整。');
   }else if(/\.png$/.test(pathname)){
@@ -95,7 +98,7 @@ async function build(force){
       }
     }
     const urls=[];
-    for(const file of FILES){const canonical=new URL(file,BASE),refs=references.get(canonical.pathname);refs.add(canonical.href);if(/\.(?:js|css)$/.test(file))refs.add(new URL(file+'?v='+VERSION,BASE).href);urls.push(...refs);}
+    for(const file of FILES){const canonical=new URL(file,BASE),refs=references.get(canonical.pathname);refs.add(canonical.href);if(/\.(?:m?js|css)$/.test(file))refs.add(new URL(file+'?v='+VERSION,BASE).href);urls.push(...refs);}
     let completed=0;
     const report=()=>{for(const [port,id] of progressPorts)send(port,{type:'SV_OFFLINE_PROGRESS',id,completed,total:urls.length});};report();
     for(const file of FILES){

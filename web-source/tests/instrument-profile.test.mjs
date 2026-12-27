@@ -8,7 +8,7 @@ const context = { module: { exports: {} } };
 vm.runInNewContext(source, context);
 const UI = context.module.exports;
 const langs = ['zh','en','ja','de'];
-const allRoutes = ['home','library','practice','studio','performance','midi','tones','tuner','metronome','device','learn','lessons','community','shop','profile'];
+const allRoutes = ['home','library','score','practice','studio','performance','midi','tones','tuner','metronome','device','learn','lessons','training','technique','community','shop','profile'];
 const routesIn = html => [...html.matchAll(/data-go="([^"]+)"/g)].map(x => x[1]);
 
 test('an explicit versioned selection is required, including after legacy preference migration', () => {
@@ -50,14 +50,14 @@ test('choice and confirmation remain separate and re-selection can be cancelled'
 test('instrument routes preserve all tools while acoustic practice is prioritised', () => {
   assert.deepEqual(Array.from(UI.navIds('electric')),allRoutes);
   const acoustic=Array.from(UI.navIds('acoustic'));
-  assert.equal(new Set(acoustic).size,15);
+  assert.equal(new Set(acoustic).size,18);
   assert.deepEqual(acoustic.slice().sort(),allRoutes.slice().sort());
   assert.deepEqual(acoustic.slice(-3),['performance','midi','tones']);
   assert.ok(acoustic.indexOf('tuner') < acoustic.indexOf('device'));
   assert.deepEqual(routesIn(UI.homePanel({type:'acoustic'})),['tuner','practice','studio']);
   assert.deepEqual(routesIn(UI.homePanel({type:'electric'})),['device','tones','midi']);
   const modified=UI.navIds('acoustic');modified.push('admin');
-  assert.equal(UI.navIds('acoustic').length,15);
+  assert.equal(UI.navIds('acoustic').length,18);
   assert.deepEqual(Array.from(UI.navIds('invalid')),allRoutes);
 });
 
@@ -114,12 +114,13 @@ test('module loading and every rendering function remain pure even with unavaila
   }
 });
 
-test('original SVGs are self-contained and can repeat without duplicate IDs', () => {
+test('instrument figures repeat safely and acoustic photos only use the declared local asset', () => {
   assert.notEqual(UI.art('electric'),UI.art('acoustic'));
   for(const type of ['electric','acoustic']) {
     const svg=UI.art(type);
     assert.match(svg,/^<svg[^>]+aria-hidden="true"/);
-    assert.doesNotMatch(svg,/<image|<script|\bid=|\bhref=|https?:|onload=/);
-    assert.match(svg,/svip-strings/);
+    assert.doesNotMatch(svg,/<script|\bid=|(?:href|src)="(?:https?:|data:)|onload=|onerror=/);
+    if(type==='electric'){assert.doesNotMatch(svg,/<image|\bhref=/);assert.match(svg,/svip-strings/);}
+    else assert.deepEqual([...svg.matchAll(/\bhref="([^"]+)"/g)].map(m=>m[1]),['visuals/acoustic-brown-front-v29-3.webp']);
   }
 });

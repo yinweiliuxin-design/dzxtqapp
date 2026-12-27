@@ -105,8 +105,8 @@
       midiAcoustic: 'Bearbeite, importiere und exportiere MIDI oder verbinde ein kompatibles MIDI-Gerät. Mikrofonton wird nicht automatisch in MIDI umgewandelt.'
     }
   };
-  const routes = Object.freeze(['home','library','practice','studio','performance','midi','tones','tuner','metronome','device','learn','lessons','community','shop','profile']);
-  const acousticRoutes = Object.freeze(['home','library','practice','tuner','metronome','learn','lessons','studio','device','community','shop','profile','performance','midi','tones']);
+  const routes = Object.freeze(['home','library','score','practice','studio','performance','midi','tones','tuner','metronome','device','learn','lessons','training','technique','community','shop','profile']);
+  const acousticRoutes = Object.freeze(['home','library','score','practice','tuner','metronome','learn','lessons','training','technique','studio','device','community','shop','profile','performance','midi','tones']);
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const valid = type => type === 'electric' || type === 'acoustic';
   const typeOf = type => valid(type) ? type : 'electric';
@@ -118,6 +118,8 @@
   function arrow() { return '<svg class="svip-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>'; }
   function art(type) {
     const electric = typeOf(type) === 'electric';
+    if(!electric)return '<svg xmlns="http://www.w3.org/2000/svg" class="svip-violin svip-violin-acoustic svvi-illustration svvi-acoustic-reference" data-sv-instrument="acoustic-v29-3" viewBox="0 0 320 680" aria-hidden="true" focusable="false"><ellipse class="svvi-ground" cx="160" cy="663" rx="80" ry="6"/><svg x="38" y="9" width="237" height="650" viewBox="238 16 539 1500" preserveAspectRatio="xMidYMid meet"><image href="visuals/acoustic-brown-front-v29-3.webp" width="1024" height="1536"/></svg><g class="svvi-bow" data-part="bow"><path class="svvi-bow-stick" d="M295 55q-10 212-5 572l-6 10"/><path class="svvi-bow-hair" d="M290 65 286 623"/><path class="svvi-bow-tip" d="m295 55 5 11-10-1Z"/><path class="svvi-bow-frog" d="m284 606 9 1-1 20-9-1Z"/><path class="svvi-bow-metal" d="M284 610h9m-10 12h9m-5 6v10"/></g></svg>';
+
     // Original front-view geometry. The open frame follows the owner's white violin
     // photographs; the acoustic outline uses full upper/lower bouts and four corners.
     // Layered colour paths avoid shared SVG paint IDs across repeated app instances.

@@ -62,7 +62,7 @@ test('real entry only navigates after a click, forwards exact targets and never 
 });
 test('pending navigation cannot start after unmount or disturb a later mount',async()=>{
   const h=harness();let release,called=0;h.path.mount(h.host,{beforeNavigate:()=>new Promise(resolve=>release=resolve),onNavigate:()=>called++});h.host.click('try');assert.equal(h.path.status().navigating,true);h.path.unmount();assert.equal(h.host.count(),0);assert.equal(h.doc.count(),0);assert.equal(h.mq.count(),0);assert.equal(h.scene.attrs['data-motion'],'paused');
-  h.path.mount(h.host,{lang:'de'});release(true);await Promise.resolve();await Promise.resolve();assert.equal(called,0);assert.equal(h.path.status().navigating,false);assert.match(h.host.innerHTML,/Schritt für Schritt/);h.path.dispose();assert.equal(h.host.count()+h.doc.count()+h.mq.count(),0);assert.throws(()=>h.path.mount(h.host));assert.throws(()=>h.path.setStep('beat'));
+  h.path.mount(h.host,{lang:'de'});release(true);await Promise.resolve();await Promise.resolve();assert.equal(called,0);assert.equal(h.path.status().navigating,false);assert.match(h.host.innerHTML,/Hilfe zur App-Bedienung/);h.path.dispose();assert.equal(h.host.count()+h.doc.count()+h.mq.count(),0);assert.throws(()=>h.path.mount(h.host));assert.throws(()=>h.path.setStep('beat'));
 });
 test('navigation rejection is translated and a rejected guard does not invoke the real entry',async()=>{
   const h=harness();let called=0;h.path.mount(h.host,{lang:'en',beforeNavigate:async()=>false,onNavigate:()=>called++});h.host.click('try');await new Promise(setImmediate);assert.equal(called,0);assert.equal(h.path.status().navigating,false);
@@ -85,7 +85,7 @@ test('pause stays paused across background transitions and cannot bypass reduced
 test('shared electric-violin artwork integrates without changing learning state or pause controls',()=>{
   const artModule={exports:{}};vm.runInNewContext(fs.readFileSync(new URL('../dist/violin-art.js',import.meta.url),'utf8'),{module:artModule,globalThis:{}});
   const h=harness();h.environment.SVViolinArt=artModule.exports;h.path.mount(h.host,{lang:'en'});
-  assert.match(h.host.innerHTML,/data-sv-violin="open-frame-v18"/);assert.match(h.host.innerHTML,/class="sva-fingerboard"/);assert.doesNotMatch(h.host.innerHTML,/class="lp-wood"/);
+  assert.match(h.host.innerHTML,/data-sv-violin="open-frame-v18"/);assert.match(h.host.innerHTML,/data-reference="continuous-hand-mesh-v35"/);assert.doesNotMatch(h.host.innerHTML,/class="lp-wood"/);
   assert.deepEqual(plain(h.path.state()),initial());h.host.click('motion');assert.equal(h.scene.attrs['data-motion'],'paused');h.host.click('replay');assert.equal(h.path.status().motion,'playing');
   assert.equal(h.permissionCalls(),0);assert.equal(h.timerCalls(),0);
 });

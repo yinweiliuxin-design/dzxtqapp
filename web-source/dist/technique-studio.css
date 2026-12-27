@@ -1,0 +1,57 @@
+/* Hands, bow, shoulder rest and rosin as models: topics, the 3D view with its steps and the explanations. Colours come from theme-apple.css. */
+.ts-studio { max-width:1320px; margin:auto; }
+.ts-heading h1 { margin:0 0 8px; font-size:clamp(28px,4.2vw,34px); line-height:1.27; }
+.ts-heading p { margin:0; color:var(--muted); line-height:1.6; }
+.ts-topics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin:18px 0; }
+.ts-studio :is(.ts-topics,.ts-views,.ts-parts,.ts-positions,.ts-hold-steps) button { min-width:0; min-height:46px; padding:9px 8px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); font:inherit; font-size:14px; line-height:1.35; overflow-wrap:anywhere; cursor:pointer; }
+.ts-studio :is(.ts-topics,.ts-views,.ts-parts,.ts-positions,.ts-hold-steps) button:hover { border-color:var(--accent-ink); }
+.ts-studio :is(.ts-topics,.ts-views,.ts-parts,.ts-positions,.ts-hold-steps) button[aria-pressed=true] { border-color:var(--am-solid); background:var(--am-solid); color:#fff; }
+.ts-layout { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr); gap:16px; align-items:start; }
+.ts-stage-panel { min-width:0; padding:20px; border:1px solid var(--line); border-radius:var(--sv-card-radius,22px); background:var(--paper); }
+.ts-model-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.ts-model-top h2 { margin:0; font-size:20px; }
+.ts-viewer { position:relative; height:450px; margin:14px 0; border-radius:16px; background:var(--am-surface); overflow:hidden; }
+.ts-viewer>[data-ts-canvas],.ts-viewer>[data-ts-diagram] { position:absolute; inset:0; width:100%; height:100%; }
+.ts-viewer canvas,.ts-diagram { display:block; width:100%; height:100%; }
+.ts-viewer [hidden] { display:none!important; }
+.ts-views { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.ts-finger-controls { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.ts-hold-steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+.ts-studio .ts-hold-steps button { display:grid; justify-items:center; align-content:start; gap:5px; min-height:66px; padding:8px 4px; font-size:13px; }
+.ts-hold-steps span { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--accent-soft); color:var(--accent-ink); font-size:13px; }
+.ts-hold-steps button[aria-pressed=true] span { background:rgba(255,255,255,.2); color:#fff; }
+.ts-step-description { min-height:50px; margin:12px 0; padding:12px 14px; border-radius:12px; background:var(--am-surface); line-height:1.7; }
+.ts-gesture { margin:10px 0 0; }
+.ts-live { min-height:26px; margin:0; padding:10px 0; font-weight:600; }
+.ts-transport { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.ts-transport>button { flex:1; min-width:90px; }
+.ts-transport label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px; }
+.ts-transport select { width:auto; min-height:44px; }
+.ts-scrubber,.ts-stage-panel>label { display:grid; gap:6px; margin-top:12px; color:var(--muted); font-size:14px; }
+.ts-scrubber input { width:100%; min-height:44px; accent-color:var(--am-solid); }
+.ts-stage-panel>label select { width:100%; min-height:46px; }
+.ts-stage-panel>.checkbox-row { display:flex; align-items:center; min-height:44px; color:var(--ink); }
+.ts-coach { min-width:0; }
+.ts-coach h2 { margin:6px 0 14px; font-size:22px; }
+.ts-coach p { margin:0 0 14px; line-height:1.75; }
+.ts-parts { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.ts-parts button { flex:1 1 70px; }
+.ts-coach .ts-note { padding:12px 14px; border-radius:12px; background:var(--am-surface); color:var(--muted); font-size:13px; line-height:1.65; }
+.ts-links { display:grid; gap:8px; margin:16px 0; }
+.ts-positions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
+.ts-coach summary,.ts-finger-inspect summary { min-height:44px; padding:11px 0; font-size:14px; line-height:1.5; cursor:pointer; }
+.ts-coach details a { display:inline-flex; align-items:center; min-height:44px; padding:6px 0; font-size:14px; line-height:1.5; }
+.practice-aids .workspace-tools .technique-link { grid-column:1/-1; }
+.lj-technique-link,.sl-technique-link { width:100%; margin:12px 0 16px; }
+@media (max-width:900px) { .ts-topics { grid-template-columns:repeat(3,minmax(0,1fr)); } .ts-layout { grid-template-columns:minmax(0,1fr); } .ts-viewer { height:410px; } }
+@media (max-width:480px) {
+  .ts-topics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ts-stage-panel { padding:14px; }
+  .ts-viewer { height:340px; }
+  .ts-views { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ts-hold-steps { gap:4px; }
+  .ts-studio .ts-hold-steps button { padding:8px 2px; font-size:12px; }
+  .ts-transport { display:grid; grid-template-columns:1fr 1fr; }
+  .ts-transport label { grid-column:1/-1; justify-content:space-between; }
+}
+@media (max-height:550px) and (orientation:landscape) { .ts-viewer { height:310px; } }

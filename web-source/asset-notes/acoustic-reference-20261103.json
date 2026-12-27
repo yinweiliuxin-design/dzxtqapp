@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-03",
+  "source": "Owner supplied eight brown violin photographs",
+  "rights": "User-provided reference photographs for this application",
+  "method": "Built-in image_gen; transparent reference-based front view",
+  "references": [
+    {
+      "path": "references/1.jpg",
+      "sha256": "553901a5eabd9cce582e25508b0cd52591acaa72bf6da4f1fe95ca6be8ecf304"
+    },
+    {
+      "path": "references/2.jpg",
+      "sha256": "70382cdfbcde7688d0d817ad596afdd89bbfb88667982c733455aab5d994b047"
+    },
+    {
+      "path": "references/3.jpg",
+      "sha256": "f55e0768a07d895459af27b3344e61c98154b858374b2749e60b6a578ef7d22c"
+    },
+    {
+      "path": "references/4.jpg",
+      "sha256": "1700520a79395c4e0ad5f772eae0da75c81560b0a68d241d1863d0b8439510eb"
+    },
+    {
+      "path": "references/5.jpg",
+      "sha256": "f520bc154945daf12be24ea2da7000eb49e0e2be8587ac4657e06e8e94503c98"
+    },
+    {
+      "path": "references/6.jpg",
+      "sha256": "7dc4d9bad75e69bcd7584650037e0526beaa7ec6e6abf661b8d6f52c94f9f47b"
+    },
+    {
+      "path": "references/7.jpg",
+      "sha256": "1c9c05febc8e4f441bc2a1e60240609e72bb779d3dd853372a7f333f190e7a5e"
+    },
+    {
+      "path": "references/8.jpg",
+      "sha256": "4236a97ff5d234586113fac08bebf15ba3a19d24d6f349799df8ce67f28c6062"
+    }
+  ],
+  "asset": {
+    "path": "dist/visuals/acoustic-brown-front-v29-3.webp",
+    "sha256": "540e2e460796879f82f0b1542140a96463e078b0dacc45f41e559eec5f507520",
+    "generatedFrom": [
+      "references/1.jpg",
+      "references/4.jpg",
+      "references/7.jpg"
+    ],
+    "method": "Built-in image_gen; transparent reference-based front view; WebP delivery encoding",
+    "cropViewBox": [
+      238,
+      16,
+      539,
+      1500
+    ],
+    "master": "assets/acoustic-brown-front-master.png"
+  },
+  "geometry": {
+    "nutY": 110,
+    "bridgeY": 413,
+    "nutXs": [
+      113,
+      120,
+      127,
+      134
+    ],
+    "bridgeXs": [
+      107,
+      117.5,
+      128,
+      138.5
+    ]
+  },
+  "limits": "Reference-based 2D educational depiction, not a dimensional 3D scan or professional posture assessment"
+}

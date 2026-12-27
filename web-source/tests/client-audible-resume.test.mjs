@@ -24,7 +24,7 @@ function harness(){
   SVScoreModel:{createCoverage:v=>({plan:v}),coverageResult:()=>({validInputFraction:0}),observeCoverage(){},barStart:(range,bpm,seconds)=>seconds},SVNoteTiming:{grid:()=>({beats:4}),clicks:()=>[],beatAt:()=>1},SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,
   setInterval:fn=>{timers.set(++timerId,fn);return timerId;},clearInterval:id=>timers.delete(id)
  };
- vm.createContext(context);vm.runInContext(actual,context);
+ context.recordingSessionBusy=()=>false;vm.createContext(context);vm.runInContext(actual,context);
  return {context,workspace,plays,sessions,controls,advance(ms){now+=ms;},heard(index,seconds){plays.at(-1).settings.onPosition(index,seconds,plays.at(-1).notes.at(-1).end);},api:context.practice};
 }
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} is not ${b}`);

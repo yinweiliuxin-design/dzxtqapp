@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,readdirSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 import {tmpdir} from 'node:os';
@@ -50,6 +50,15 @@ test('the cn build ships only tunes checked against a public score, and its serv
   assert.ok(cn.songs.some(s=>s.id==='S001'),'the default tune stays');
   const {songs,...rest}=cn,{songs:_,...fullRest}=full;assert.deepEqual(rest,fullRest,'only the song list changes');
   assert.deepEqual([...loadSources(build().out).CATALOG_SOURCE.map(s=>s.id)],cn.songs.map(s=>s.id));
+});
+
+test('the cn build has no player, link or address of an overseas video site; the clip and the drawings stay',()=>{
+  assert.equal(config.externalVideos,false);
+  const box={};vm.runInNewContext(build().read('human-lesson-data.js'),box);
+  assert.deepEqual(JSON.parse(JSON.stringify(box.SVHumanLessonData)),{schema:1,videos:[]});
+  for(const file of readdirSync(build().out).filter(f=>/\.(js|mjs|html|json|css|webmanifest)$/.test(f)))assert.doesNotMatch(build().read(file),/youtube(-nocookie)?\.com|youtu\.be/i,file);
+  for(const file of ['assets/lessons/retorica-observation.mp4','human-lessons.js','technique-viewer.mjs','visuals/technique-v35/bow-full.webp'])assert.ok(build().has(file),file);
+  assert.match(read('dist/human-lesson-data.js'),/youtube-nocookie\.com/,'the global edition keeps its videos');
 });
 
 test('legal pages exist and cover what PIPL and the app stores ask for',()=>{

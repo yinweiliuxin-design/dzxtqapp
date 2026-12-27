@@ -23,8 +23,8 @@ const rules=[...sheets.flatMap(file=>parse(read(file),file)),...parse(edition('e
 const body=(selector,file)=>rules.filter(r=>r.selector===selector&&(!file||r.file===file)).map(r=>r.body).join(';');
 
 test('no colour made for the light theme is left behind in the dark one',()=>{
-  // Same colours in both themes on purpose: white chips on a cover or the camera image, and course pictures with their own pastel background.
-  const onPictures=new Set(['.song-cover .favorite','.song-card.has-artwork .song-cover>.favorite','.song-cover .favorite.active','.song-cover-cta','.recording-center .rc-expand',
+  // Same colours in both themes on purpose: white chips on a cover or the camera image, course pictures with their own pastel background, and a sheet of music, black on white.
+  const onPictures=new Set(['.song-cover .favorite','.song-card.has-artwork .song-cover>.favorite','.song-cover .favorite.active','.song-cover-cta','.recording-center .rc-expand','.lb-score-view',
     '.svcu-art','.svcu-theme-beginner .svcu-art','.svcu-theme-intermediate .svcu-art']);
   // Not on screen in the dark theme: brand colour of a sign-in provider, text behind the logo picture, styles of a retired layout.
   const unused=new Set(['.sv-account-google','#startup-layer .startup-logo','.hero-visual','.lesson-home-entry .button.primary','.lesson-home-entry .button.primary:hover']);
@@ -135,10 +135,10 @@ test('drawings: scale diagram, string letters, bow and captions follow the theme
   assert.match(scale,/text-anchor="middle" fill="var\(--paper,#fff\)" font-size="12">\$\{f\}/);
   assert.match(body('.sva-teaching .st-caption'),/fill:var\(--muted,/);
   assert.match(theme,/:root\[data-theme=dark\] :is\(\.sva-bow-frog,\.sva-bow-tip\) \{ stroke:#93a4b5; \}/);
-  // Lesson pictures leave a strip for the caption, and the bow close-up shows the whole body.
+  // Lesson pictures leave a strip for the caption.
   assert.match(body('.sl-scene-pane'),/height:calc\(100% - 28px\)/);
-  const [,height,cy,ry]=/viewBox="0 0 480 (\d+)" class="sva-bow-detail"[^>]*><ellipse cx="240" cy="(\d+)" rx="91" ry="(\d+)"/.exec(read('violin-art.js').replace(/'\+\([^)]*\)\+'/g,'x')).map(Number);
-  assert.ok(cy+ry<height);
+  // The pictures of hands and bow have a see-through ground, so the page's own colour shows in both themes.
+  assert.match(body('.sv35-teaching'),/background:var\(--am-surface,/);
   assert.match(body('[data-theme=dark] .svt-brand .brand-wordmark img','tutorial.css'),/filter:invert\(1\)/);
 });
 

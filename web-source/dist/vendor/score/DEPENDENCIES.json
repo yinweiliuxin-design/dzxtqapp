@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-06",
+  "records": [
+    {
+      "package": "opensheetmusicdisplay",
+      "version": "1.9.6",
+      "license": "BSD-3-Clause",
+      "source": {
+        "url": "git+https://github.com/opensheetmusicdisplay/opensheetmusicdisplay.git",
+        "type": "git"
+      },
+      "integrity": "sha512-yboQMAgNX9JcEGAnO+UEAOnzQypC7KrOxkq9FeAY/ljzgDBwwdSmqyLZnyqN7opBMERgVu98BvZ+eCppqit2XQ==",
+      "tarball": "https://registry.npmjs.org/opensheetmusicdisplay/-/opensheetmusicdisplay-1.9.6.tgz",
+      "files": [
+        {
+          "path": "opensheetmusicdisplay-LICENSE.txt",
+          "bytes": 1456,
+          "sha256": "261655f10cf6b90bd062fbe3c7fa4dd03e0324fdfc4b53a3c7d626e3aec694a8"
+        },
+        {
+          "path": "opensheetmusicdisplay.min.js",
+          "bytes": 1204867,
+          "sha256": "59e415edc5925cf25357de515679062a5f0fd45476b7ff5846770ac89753a4e6"
+        },
+        {
+          "path": "opensheetmusicdisplay.min.js.LICENSE.txt",
+          "bytes": 65715,
+          "sha256": "70f9890f837ff67e9e69b4342a790196ccddad6087a82ebfdf8d823411f994f3"
+        }
+      ]
+    },
+    {
+      "package": "fflate",
+      "version": "0.8.3",
+      "license": "MIT",
+      "source": {
+        "url": "git+https://github.com/101arrowz/fflate.git",
+        "type": "git"
+      },
+      "integrity": "sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==",
+      "tarball": "https://registry.npmjs.org/fflate/-/fflate-0.8.3.tgz",
+      "files": [
+        {
+          "path": "fflate-LICENSE.txt",
+          "bytes": 1069,
+          "sha256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551"
+        },
+        {
+          "path": "fflate.min.js",
+          "bytes": 33044,
+          "sha256": "462ef8041fc970e3615a20a9dd2b2e3047a073b2da729ef4f02b634bba8b7b83"
+        }
+      ]
+    }
+  ]
+}

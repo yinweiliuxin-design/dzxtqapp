@@ -107,7 +107,7 @@ function page({melody='A4:1 B4:1 C5:1 D5:1 E5:2 F5:2',meter='4/4',pickup=0,count
     engine:{stop(){calls.push('stop');},stopTuner(){calls.push('stopTuner');tuner=null;},startTuner:async fn=>{tuner=fn;return {};},countIn:(clicks,length,on)=>{counts.push({clicks,length,on});return engineCount();}},
     SVScoreModel:{...model,observeCoverage:(state,sample,a,b)=>heard.push([a,b])},SVNoteTiming:timing,SVPitch:{freqToNote:()=>null},practiceLog:{record(){},bars:()=>({})},SVPracticeLog:{marks:()=>({}),panel:()=>'',hint:()=>'',fingerprint:()=>'x'},practicePickup:()=>0,title:s=>s.id,SVNoteReview:{panel:()=>'',problems:()=>[],detail:()=>''},shownPitch:x=>x,scoreSVG:()=>'',noteCards:()=>'',
     setInterval:fn=>{timers.set(++timer,fn);return timer;},clearInterval:key=>timers.delete(key)};
-  vm.createContext(context);vm.runInContext(code,context);
+  context.recordingSessionBusy=()=>false;vm.createContext(context);vm.runInContext(code,context);
   return {context,counts,heard,sessions,notices,calls,circles,box,timers,api:context.practice,live:()=>controls.get('#practice-live').textContent,advance(ms){now+=ms;for(const fn of [...timers.values()])fn();},lit:()=>circles.map((c,i)=>c.on.has('on')?i+1:0).filter(Boolean),sing:()=>tuner?.(440,{valid:true,confidence:.99}),failCount:e=>engineCount=()=>Promise.reject(e)};
 }
 

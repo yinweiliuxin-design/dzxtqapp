@@ -13,7 +13,7 @@ for(const file of ['index.html','client.html']){
  if(!html.includes('src="theme-boot.js?'))html=html.replace('</title>','</title><script src="theme-boot.js?v='+release.assetsVersion+'"></script>');
  // The Apple-style theme (V29.3) must load after every other stylesheet.
  if(!html.includes('href="theme-apple.css?'))html=html.replace('</head>','<link rel="stylesheet" href="theme-apple.css?v='+release.assetsVersion+'"></head>');
- html=html.replace(/((?:src|href)="[^"]+\.(?:js|css)\?v=)[^"]+/g,(_,prefix)=>prefix+release.assetsVersion).replace(/Studio · V[\d.]+/g,'Studio · '+release.label);
+ html=html.replace(/((?:src|href)="[^"]+\.(?:js|css)\?v=)[^"]+/g,(_,prefix)=>prefix+release.assetsVersion).replace(/((?:src|href)=")((?!https?:|\/\/)[^"?]+\.(?:js|css))"/g,(_,prefix,name)=>prefix+name+'?v='+release.assetsVersion+'"').replace(/Studio · V[\d.]+/g,'Studio · '+release.label);
  fs.writeFileSync(path.join(dist,file),html);
 }
 for(const file of ['sw.js','offline.js']){
@@ -21,4 +21,9 @@ for(const file of ['sw.js','offline.js']){
  if(file==='sw.js')for(const name of ['release.js','violin-tuner.js','score-staff.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js','fingering.js','stand-mode.js','note-finder.js','workspace-backup.js','lesson-progress-cloud.js','reliability-ui.js','reliability-v29.css','theme-apple.css','theme-boot.js'])if(!code.includes("'"+name+"'")&&!code.includes(JSON.stringify(name)))code=code.replace('const FILES=Object.freeze([','const FILES=Object.freeze([\n  '+JSON.stringify(name)+',');
  fs.writeFileSync(path.join(dist,file),code);
 }
+const techniqueViewer=path.join(dist,'technique-viewer.mjs');if(fs.existsSync(techniqueViewer)){const content=fs.readFileSync(techniqueViewer,'utf8').replace(/technique-models\.mjs(?:\?v=[^'"]+)?/g,'technique-models.mjs?v='+release.assetsVersion);fs.writeFileSync(techniqueViewer,content);}
 console.log(JSON.stringify(release));
+
+for(const [file,modules]of [['technique-models.mjs',['hand-anatomy.mjs']],['hand-anatomy.mjs',['hand-anatomy-data.mjs','hand-subdivision.mjs']]]){
+ const p=path.join(dist,file);let s=fs.readFileSync(p,'utf8');for(const name of modules){const escaped=name.replaceAll('.',String.fromCharCode(92)+'.');s=s.replace(new RegExp(escaped+'(?:\\?v=[^\'\"]+)?','g'),name+'?v='+release.assetsVersion);}fs.writeFileSync(p,s);
+}

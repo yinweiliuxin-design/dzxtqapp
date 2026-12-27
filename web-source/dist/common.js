@@ -11,7 +11,12 @@ let noticeTimer;
 const DEVICE_ERROR_TEXT={NotAllowedError:'没有获得权限。请在浏览器或系统设置中允许本站使用该设备后重试。',PermissionDeniedError:'没有获得权限。请在浏览器或系统设置中允许本站使用该设备后重试。',SecurityError:'没有获得权限。请在浏览器或系统设置中允许本站使用该设备后重试。',NotFoundError:'没有找到可用的设备，或已取消选择。',DevicesNotFoundError:'没有找到可用的设备，或已取消选择。',NotReadableError:'设备正被其他应用占用或暂时无法读取，请关闭其他应用后重试。',AbortError:'操作被中断，请重试。',NotSupportedError:'当前浏览器不支持这项功能。',NetworkError:'设备连接中断，请靠近设备后重试。'};
 function userError(error,fallback='操作没有完成，请重试。'){const text=String(error?.message||'');if(/[\u3400-\u9fff]/.test(text))return text;return DEVICE_ERROR_TEXT[error?.name]||fallback;}
 function notify(message){const el=$('#notice');if(!el)return;el.textContent=window.SVLocale?.text(message)||message;el.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{el.style.display='none';},4200);}
-function modal(html){$('#modal-body').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();icons();window.SVLocale?.translate($('#modal'));}
+function modal(html){
+  const dialog=$('#modal'),body=$('#modal-body');body.innerHTML=html;
+  const heading=body.querySelector('h2,h3');if(heading){heading.id='sv-modal-title';dialog.setAttribute('aria-labelledby',heading.id);dialog.removeAttribute('aria-label');}else{dialog.removeAttribute('aria-labelledby');dialog.setAttribute('aria-label',window.SVLocale?.text('操作与设置')||'操作与设置');}
+  if(!dialog.open)dialog.showModal();icons();window.SVLocale?.translate(dialog);
+  const initial=dialog.querySelector('[data-dialog-initial],input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not(.danger):not([disabled])');initial?.focus({preventScroll:true});
+}
 function fmtMoney(n,code){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:code}).format(n);}catch{return code+' '+Number(n).toFixed(2);}}
 function download(name,value,type='application/json'){name=name.replace(/^SmartVio(?=[- ])/,(window.SVLocale?.brand()||'Silvio'));const b=value instanceof Blob?value:new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 const MOBILE_STATE_KEY='smartvio-mobile-state-v12-v1';
@@ -249,11 +254,11 @@ function mutateMobileState(next,a){
       next.reports=next.reports.slice(0,200);break;
     case 'clear-user':
       next.sessions=[];next.posts=[];next.reports=[];next.binding=null;next.orders=[];
-      next.presets=[];next.projects=[];next.userPractice={dailyGoal:20,completedLessons:[]};break;
+      next.presets=[];next.projects=[];next.codes=[];next.audit=[];next.songs=next.songs.filter(song=>song.category!=='custom');next.userPractice={dailyGoal:20,completedLessons:[]};break;
   }
   if(next.revision>=Number.MAX_SAFE_INTEGER)throw Error('记录版本已到上限，请导出后清理。');
   next.revision++;
-  next.audit.unshift({at:new Date().toISOString(),action:a.type,mode:'mobile-browser-local',id:mobileId()});
+  if(a.type!=='clear-user')next.audit.unshift({at:new Date().toISOString(),action:a.type,mode:'mobile-browser-local',id:mobileId()});
   next.audit=next.audit.slice(0,300);
   return next;
 }

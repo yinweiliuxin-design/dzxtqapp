@@ -73,3 +73,17 @@ test('guard rejection and failed navigation leave useful localized feedback and 
 test('mounting repeatedly does not accumulate listeners and disposal releases all event hooks',()=>{
   const h=harness();h.journey.mount(h.host);h.journey.mount(h.host);assert.equal(h.host.count(),2);assert.equal(h.doc.count(),1);assert.equal(h.mq.count(),1);h.journey.dispose();assert.equal(h.host.count()+h.doc.count()+h.mq.count(),0);assert.throws(()=>h.journey.mount(h.host));assert.throws(()=>h.journey.setStep('hold'));assert.throws(()=>h.journey.setPhase('try'));
 });
+
+test('ordered drill buttons use the actual catalog titles in each language and reject unrelated lesson IDs',async()=>{
+ const m={exports:{}};vm.runInNewContext(fs.readFileSync(new URL('../dist/lesson-data.js',import.meta.url),'utf8'),{module:m});
+ const h=harness(),calls=[];h.environment.SVLessonData=m.exports;
+ for(const lang of ['zh','en','ja','de']){h.journey.mount(h.host,{lang,onNavigate:(page,meta)=>calls.push({page,meta})});for(const step of learning.steps().filter(s=>s.drills?.length)){h.journey.setStep(step.id);let previous=-1;for(const id of step.drills){const at=h.host.innerHTML.indexOf('data-lj-course="'+id+'"');assert.ok(at>previous);previous=at;assert.ok(h.host.innerHTML.includes(m.exports.lessons.find(l=>l.id===id).title[lang]));}}}
+ h.journey.setStep('fingers');const click=id=>{const target={dataset:{ljCourse:id},closest:()=>target};h.host.emit('click',{target,preventDefault(){}});};
+ click('vibrato');await new Promise(setImmediate);assert.equal(calls.length,0);click('first-finger');await new Promise(setImmediate);
+ assert.equal(calls.length,1);assert.equal(calls[0].page,'practice');assert.equal(calls[0].meta.lessonId,'first-finger');assert.equal(calls[0].meta.returnTo,'learn');assert.deepEqual(plain(h.journey.state().reviewedStepIds),[]);assert.equal(h.permissionCalls(),0);
+});
+test('existing six-step progress remains intact when choosing a new prerequisite drill',async()=>{
+ const prior={...initial(),currentStepId:'fingers',phase:'try',reviewedStepIds:['prepare','hold','tune','open']};
+ const h=harness({raw:JSON.stringify(prior)});h.journey.mount(h.host,{onNavigate:()=>{}});assert.deepEqual(plain(h.journey.state()),prior);
+ h.host.click('open');await new Promise(setImmediate);assert.deepEqual(plain(h.journey.state()),prior);assert.equal(h.writes.length,0);
+});

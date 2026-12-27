@@ -1,2 +1,6 @@
 *.cmd text eol=crlf
 *.command text eol=lf
+web-source/dist/vendor/** -text
+web-source/dist/visuals/*.webp -text
+web-source/dist/visuals/**/*.webp -text
+web-source/dist/assets/audio/violin/LICENSE.txt -text

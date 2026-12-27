@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.SVWorkspaceBackup=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const MiB=1024*1024,LIMITS=Object.freeze({packageBytes:80*MiB,mediaBytes:64*MiB,mediaCount:500,entries:512,storageBytes:5*MiB,storageEntryBytes:2*MiB});
- const KEYS=Object.freeze(['smartvio-mobile-state-v12-v1','sv12-prefs','smartvio-workspaces-v1','smartvio-midi-studio-v1','smartvio-learning-journey-v1','smartvio-learning-path-v1','smartvio-curriculum-progress-v1','smartvio-sync-lessons-progress-v1','smartvio-practice-log-v1']);
+ const KEYS=Object.freeze(['smartvio-mobile-state-v12-v1','sv12-prefs','smartvio-workspaces-v1','smartvio-midi-studio-v1','smartvio-learning-journey-v1','smartvio-learning-path-v1','smartvio-curriculum-progress-v1','smartvio-sync-lessons-progress-v1','smartvio-practice-log-v1','sv36-learning-v1']);
  const CORE=KEYS[0],PREFS=KEYS[1],JOURNEY=KEYS[4],LEGACY=KEYS[5],CURRICULUM=KEYS[6],LESSONS=KEYS[7],LOG=KEYS[8];
  class BackupError extends Error{constructor(code,message){super(message);this.name='WorkspaceBackupError';this.code=code;}}
  const fail=(code,message)=>new BackupError(code,message),own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k),object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),clone=v=>JSON.parse(JSON.stringify(v));
@@ -79,6 +79,7 @@
    if(key===LEGACY)return validators.SVLearningPath.validate(value);
    if(key===LOG)return validators.SVPracticeLog.validate(value);
    if(key===CURRICULUM){const ids=(options.curriculumStageIds||validators.SVCurriculumData?.stages?.map(s=>s.id)||['prepare','open-tone','fingers','cross-strings','first-phrase','vibrato-study','position-and-bow','expression']);const v=validators.SVCurriculum.validateProgress(value,ids),r=fields(v,['schema','level','lastStageId']);r.stages={};for(const [k,s]of Object.entries(v.stages))r.stages[k]=fields(s,['step','reviewed','completed']);return r;}
+   if(key==='sv36-learning-v1'){if(!validators.SVLearningB?.valid(value))throw fail('INVALID_DATA','学习计划与复盘数据无效。');return clone(value);}
    const v=validators.SVLessons.validateProgress(value),r=fields(v,['schema','lastLessonId','reduceMotion']);r.lessons={};for(const [k,l]of Object.entries(v.lessons))r.lessons[k]=fields(l,['stage','position','completed']);return r;
   }
   function normalizedStorage(snapshot){
@@ -93,6 +94,7 @@
    if(key===LOG)return v.tunes.length>0;
    if(key===LEGACY)return v.understoodStepIds.length||v.currentStepId!=='instrument';
    if(key===CURRICULUM)return Object.values(v.stages).some(s=>s.reviewed||s.completed||s.step>0);
+   if(key==='sv36-learning-v1')return v.games.length||v.sessions.length||Object.values(v.tasks).some(t=>Object.values(t).some(Boolean));
    return Object.values(v.lessons).some(l=>l.completed||l.position>0||l.stage>0);
   }
   async function library(){
