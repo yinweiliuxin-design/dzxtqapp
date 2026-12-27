@@ -592,6 +592,7 @@ node tools/text-audit.cjs     # 界面文字检查（漏翻译、过期版本号
 | `web-source/` | V29 完整网页源码：客户端 `dist/`、后台 `dist/admin.*`、服务端 `worker/`、数据库 `db/` 与 `drizzle/`、测试 `tests/`（266 个文件） |
 | `android-source/` | V29 Android WebView 壳源码（13 个文件） |
 | `SOURCE-MANIFEST.json` | 上述 279 个源文件的逐文件 SHA256 清单 |
+| `docs/未完成工作总表.md` | 还没做完的工作：方向、功能、曲库、教学素材、上线、安装包、实测、R5 硬件、归档，共 70 条 |
 | `docs/V29-交付说明.txt` | V29 原交付说明（R01–R14 状态、验证范围） |
 | `start-preview.mjs`、`一键预览.cmd`、`一键预览.command` | 一键预览启动器 |
 | `tools/acceptance.cjs`、`docs/一键预览验收结果.json` | 功能验收脚本及最近一次结果 |
@@ -622,5 +623,7 @@ node scripts/preview.mjs        # http://127.0.0.1:18912
 - `vio` / `main`：V15–V18 源码检查点（Base64 分卷，附恢复脚本）
 
 ## 尚未验证
+
+全部未完成的工作见 [`docs/未完成工作总表.md`](docs/未完成工作总表.md)。
 
 没有实体手机、平板或真实小提琴的验收；调音准确度、延迟与功耗未实测。Google、Apple、Microsoft、邮箱登录未开通。Android 壳没有原生 BLE / MIDI 桥接。详见 `docs/V29-交付说明.txt`。
