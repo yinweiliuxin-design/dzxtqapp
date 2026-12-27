@@ -1,8 +1,8 @@
 {
   "base": "http://127.0.0.1:18960/",
-  "at": "2026-12-27T02:03:24.391Z",
-  "passed": 49,
-  "total": 49,
+  "at": "2026-12-27T05:09:56.034Z",
+  "passed": 50,
+  "total": 50,
   "results": [
     {
       "name": "开机动画与国家语言选择",
@@ -61,7 +61,7 @@
       "detail": {
         "state": "running",
         "advanced": 1.26,
-        "peakRms": 0.0166
+        "peakRms": 0.016
       }
     },
     {
@@ -118,7 +118,7 @@
       "detail": {
         "order": "示范,数拍,你拉,结果,示范,数拍",
         "missed": "数拍,你拉,结果,示范",
-        "loud": 0.01575997639459865
+        "loud": 0.014686922942709367
       }
     },
     {
@@ -138,7 +138,7 @@
         "hz": 440,
         "contrast": 7.1,
         "parts": "示范,我刚才拉的 1",
-        "loud": 0.03361250433580252
+        "loud": 0.0321010812340568
       }
     },
     {
@@ -164,13 +164,13 @@
         "sum": "9 个音里，2 个没在拍子上",
         "seen": {
           "arrow": true,
-          "early": 0.3,
+          "early": 0.28,
           "bar": "第 2 小节",
           "card": "D5晚了",
           "wide": 0
         },
         "first": "F♯5 第 2 小节 ✓ 拉准了 ← 早了 拉准了 100% 的时长 早了大约四分之一拍。前一个音要拉满一整拍再换。 对比这个音 只练第 2 小节 · 放慢到 60 BPM 下一处",
-        "second": "D5 第 3 小节 ✓ 拉准了 → 晚了 拉准了 100% 的时长 晚了大约四分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。 对比这个音 只练第 3 小节 · 放慢到 60 BPM 下一处",
+        "second": "D5 第 3 小节 ✓ 拉准了 → 晚了 拉准了 100% 的时长 晚了大约八分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。 对比这个音 只练第 3 小节 · 放慢到 60 BPM 下一处",
         "clicks": 5
       }
     },
@@ -181,7 +181,7 @@
         "order": "123412341234123",
         "apart": 0,
         "clicks": 9,
-        "late": 31
+        "late": 40
       }
     },
     {
@@ -204,15 +204,24 @@
           0.896
         ],
         "seconds": 3.3,
-        "turns": 4,
+        "turns": 2,
         "says": "听清的 17 个音都拉准了 · 17 个音里，1 个没在拍子上 C♯5 · 晚了大约四分之一拍。前一个音还在响的时候就准备好手指和弓，拍子一到就换。"
+      }
+    },
+    {
+      "name": "慢慢认：谱面停在当前的音上等，拉对了才往下走；说出低了一点，还是听到别的音；放示范时不判断；停下后从那一小节接着找；拉完列出试了几次的音，不给分数；谱架上也能用",
+      "pass": true,
+      "detail": {
+        "low": "▼ 低了一点 手指往琴马方向挪一点",
+        "other": "✕ 听到的是 G♯5 高了，再找找",
+        "all": "14 个音都找到了 试得最多的是第 13 个音 B4，3 次，记进难点本。 第 13 个音：B4，A 弦 1 指 ✕ 别"
       }
     },
     {
       "name": "伴奏与弦乐：播放伴奏",
       "pass": true,
       "detail": {
-        "t": 1.611066,
+        "t": 1.609205,
         "paused": false,
         "muted": false,
         "vol": 0.75,
@@ -224,8 +233,8 @@
       "pass": true,
       "detail": {
         "state": "running",
-        "advanced": 1.02,
-        "peakRms": 0.0228
+        "advanced": 1.01,
+        "peakRms": 0.0224
       }
     },
     {
@@ -235,7 +244,7 @@
         "lessons": 6,
         "state": "running",
         "advanced": 1.51,
-        "peakRms": 0.0208,
+        "peakRms": 0.0209,
         "seek": 1.72
       }
     },
@@ -279,7 +288,7 @@
         "autoStopSeconds": 3.2,
         "state": "running",
         "advanced": 1.01,
-        "peakRms": 0.0154
+        "peakRms": 0.0152
       }
     },
     {
@@ -287,7 +296,7 @@
       "pass": true,
       "detail": {
         "preset": "Warm",
-        "peakRms": 0.0306,
+        "peakRms": 0.0308,
         "export": "download"
       }
     },
@@ -334,7 +343,7 @@
         "bpm": "85",
         "state": "running",
         "advanced": 1.26,
-        "peakRms": 0.0261
+        "peakRms": 0.0107
       }
     },
     {
@@ -356,7 +365,7 @@
       "name": "社区：上传短视频并加入投稿",
       "pass": true,
       "detail": {
-        "webmBytes": 182783,
+        "webmBytes": 182745,
         "rightsHint": "已添加附件：提交前请勾选此项，确认权属。",
         "title": "空弦短视频",
         "status": "pending",
@@ -384,7 +393,7 @@
           "一键预览验收"
         ],
         "video": {
-          "url": "/api/community/videos/b2d0d64f-71ad-4588-bae0-b6b31ad7cc7b",
+          "url": "/api/community/videos/2c49c0ca-2b19-4ad4-b94a-c7e83dbd8d70",
           "status": 206,
           "type": "video/webm",
           "decoded": true,
@@ -430,8 +439,8 @@
       "name": "设置：导出完整作品包（含录音录像）",
       "pass": true,
       "detail": {
-        "file": "Silvio-workspace-20261227-020243.zip",
-        "bytes": 346773,
+        "file": "Silvio-workspace-20261227-050914.zip",
+        "bytes": 347143,
         "media": 3
       }
     },
@@ -501,7 +510,7 @@
   ],
   "pageErrors": [],
   "environment": {
-    "release": "V29.27",
+    "release": "V29.28",
     "browser": "Playwright Chromium (headless), 390×844 touch viewport",
     "microphone": "generated 440 Hz sine via --use-file-for-fake-audio-capture",
     "camera": "Chromium fake video device",

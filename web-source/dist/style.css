@@ -1418,12 +1418,99 @@ main {
   stroke:var(--sv-pale);
   stroke-width:2
 }
-/* On a phone the way to the music stand takes what is left of the second row. */
-@media (max-width:760px) {
-  .transport .transport-main>[data-action="stand"] {
-    flex:1 1 68px;
-    max-width:240px
+/* Finding the notes one by one (see note-finder.js): what was heard, what to do and which note is next take the place of the line above the staff. There is always room for
+   all of the words, so that the staff does not jump from note to note. */
+.find-line {
+  display:grid;
+  gap:4px;
+  margin-bottom:6px
+}
+.find-line[hidden],.find-line:not([hidden])+.score-range {
+  display:none
+}
+.find-says {
+  display:grid;
+  align-content:center;
+  min-height:48px;
+  margin:0;
+  font-size:15px;
+  line-height:1.4
+}
+.find-says strong {
+  font-size:20px;
+  line-height:1.3
+}
+.find-says strong,.stand-find strong {
+  color:var(--verdict,var(--ink))
+}
+.find-note {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  font-size:15px;
+  line-height:1.4
+}
+.find-note span span {
+  white-space:nowrap
+}
+.find-tools {
+  display:flex;
+  gap:8px
+}
+.find-tools .button,.find-row {
+  min-height:44px
+}
+.find-tools .button {
+  padding-inline:16px;
+  font-size:14px
+}
+@media (max-width:600px) {
+  .find-says:not(:lang(zh)) {
+    min-height:68px
   }
+}
+@media (max-width:374px) {
+  .find-says {
+    min-height:68px
+  }
+  .find-says,.find-note {
+    font-size:14px
+  }
+  .find-tools .button {
+    padding-inline:12px
+  }
+}
+/* The status line of the page says the same for those who cannot see it. */
+.score-panel:has(.find-line:not([hidden])) .score-live {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  overflow:hidden;
+  clip-path:inset(50%)
+}
+.score-panel:has(.find-line:not([hidden])) .note-review {
+  margin-top:14px
+}
+.find-rows {
+  display:grid;
+  gap:6px;
+  margin:12px 0 0;
+  padding:0;
+  list-style:none
+}
+.find-row {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:2px 8px;
+  width:100%;
+  padding-inline:12px;
+  text-align:left
+}
+.find-row[aria-pressed=true] {
+  border-color:var(--am-solid)
 }
 /* The music stand (see stand-mode.js): the staff of the practice page fills the screen, under one line with the beat and one large button. */
 html[data-stand] {
@@ -1583,10 +1670,28 @@ html[data-stand] .staff-string .again {
 .stand-chip .drill-chip {
   font-size:20px
 }
+.stand-find {
+  display:grid;
+  font-size:15px;
+  line-height:1.25;
+  text-align:center;
+  text-wrap:balance
+}
+.stand-find strong {
+  font-size:23px;
+  line-height:1.2
+}
 /* A phone on its side: as much as possible of its little height is for the staff, and the line above it has to do without icons. */
 @media (orientation:landscape) and (max-height:599px) {
   .stand-actions .button svg {
     display:none
+  }
+  .stand-find:is(:lang(en),:lang(de)) {
+    font-size:13px;
+    line-height:1.2
+  }
+  .stand-find:is(:lang(en),:lang(de)) strong {
+    font-size:20px
   }
 }
 @media (orientation:landscape) and (max-width:760px) {
@@ -1597,7 +1702,25 @@ html[data-stand] .staff-string .again {
     padding-inline:12px
   }
   .stand-exit span {
-    display:none
+    position:absolute;
+    clip-path:inset(50%)
+  }
+  .stand-find {
+    font-size:13px;
+    line-height:1.2
+  }
+  .stand-find strong {
+    font-size:20px
+  }
+}
+/* Icons alone where three buttons have no room for their words; those are still read out. */
+@media (orientation:landscape) and (max-width:700px) {
+  .stand-actions .secondary:not(:lang(zh)) svg {
+    display:block
+  }
+  .stand-actions .secondary:not(:lang(zh)) span {
+    position:absolute;
+    clip-path:inset(50%)
   }
 }
 @media (orientation:landscape) and (max-width:600px) {
@@ -1605,7 +1728,22 @@ html[data-stand] .staff-string .again {
     display:block
   }
   .stand-actions .secondary span {
+    position:absolute;
+    clip-path:inset(50%)
+  }
+  .stand-actions .primary {
+    min-width:0;
+    font-size:15px
+  }
+  .stand-tools .small~.stand-turn {
     display:none
+  }
+  .stand-find.stand-find.stand-find {
+    font-size:12px
+  }
+  .stand-find.stand-find.stand-find strong {
+    font-size:17px;
+    line-height:1.15
   }
 }
 /* Lower still, as in Safari with its address bar. */
@@ -1635,9 +1773,42 @@ html[data-stand] .staff-string .again {
     border-top:1px solid var(--line)
   }
   .stand-actions .button {
-    flex:1 1 0;
+    flex:1 1 auto;
     min-height:58px;
+    padding-inline:12px;
     font-size:17px
+  }
+  .stand-actions .secondary {
+    font-size:16px
+  }
+  .stand-actions:has([data-action="find-notes"]) svg {
+    display:none
+  }
+  .stand-find {
+    align-content:center;
+    min-height:70px;
+    font-size:16px
+  }
+  .stand-find strong {
+    font-size:24px
+  }
+}
+@media (orientation:portrait) and (max-width:374px) {
+  .stand-exit span {
+    position:absolute;
+    clip-path:inset(50%)
+  }
+  .stand-actions .button {
+    padding-inline:6px
+  }
+  .stand-actions .button svg {
+    display:none
+  }
+  .stand-find {
+    font-size:14px
+  }
+  .stand-find strong {
+    font-size:21px
   }
 }
 /* The finger above a note and the string below it. */

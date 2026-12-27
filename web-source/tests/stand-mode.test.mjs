@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const read=file=>fs.readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
-const box={};box.globalThis=box;box.window=box;vm.createContext(box);for(const file of ['score-model.js','fingering.js','score-staff.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js','workspace-state.js','stand-mode.js','seed.js','i18n.js'])vm.runInContext(read(file),box);
+const box={};box.globalThis=box;box.window=box;vm.createContext(box);for(const file of ['score-model.js','fingering.js','score-staff.js','note-review.js','practice-log.js','bar-drill.js','daily-plan.js','replay.js','note-timing.js','workspace-state.js','note-finder.js','stand-mode.js','seed.js','i18n.js'])vm.runInContext(read(file),box);
 const {SVScoreModel:model,SVScoreStaff:staff,SVFingering:fingering,SVNoteReview:review,SVBarDrill:drill,SVNoteTiming:timing,SVStandMode:stand}=box,songs=box.SV_SEED.songs;
 const LANGS=['zh','en','ja','de'],plain=value=>JSON.parse(JSON.stringify(value)),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} ≠ ${b}`);
 const tuneScore=song=>{const [numerator,denominator]=song.practice.meter.split('/').map(Number);return model.createScore(song,{numerator,denominator,pickup:song.practice.pickup});};
@@ -75,9 +75,9 @@ test('every word exists in four languages',()=>{
   assert.equal(stand.copy('xx'),stand.copy('en'));assert.equal(new Set(LANGS.map(l=>stand.copy(l).title)).size,4);
 });
 test('what can be pressed follows what is going on',()=>{
-  const ready=stand.parts(view);assert.equal(actions(ready),'play mic-practice');assert.equal(main(ready),'mic-practice');assert.match(ready.where,/第 1–16 小节/);assert.match(ready.tools,/<option value="5" selected>架琴 5 秒</);assert.equal(ready.tools.match(/<option /g).length,3);assert.equal(ready.says,'');
+  const ready=stand.parts(view);assert.equal(actions(ready),'play find-notes mic-practice');assert.equal(main(ready),'mic-practice');assert.match(ready.where,/第 1–16 小节/);assert.match(ready.tools,/<option value="5" selected>架琴 5 秒</);assert.equal(ready.tools.match(/<option /g).length,3);assert.equal(ready.says,'');
   const on=stand.parts({...view,on:true,from:3,whole:'整首',says:{title:'x',text:'y'},only:2});assert.equal(actions(on),'stop');assert.equal(main(on),'stop');assert.equal(on.tools,'','nothing to press by mistake');assert.equal(on.says,'');assert.match(on.where,/第 1–16 小节/);
-  const again=stand.parts({...view,from:3,says:{title:'听清的 7 个音都拉准了',text:'D5 · 偏低'},only:2});assert.match(again.where,/从第 3 小节起/);assert.match(again.tools,/data-action="stand-restart">从头</);assert.equal(actions(again),'review-bar mic-practice');assert.match(again.actions,/data-bar="2"/);assert.match(again.says,/^<strong>听清的 7 个音都拉准了<\/strong> D5 · 偏低$/);
+  const again=stand.parts({...view,from:3,says:{title:'听清的 7 个音都拉准了',text:'D5 · 偏低'},only:2});assert.match(again.where,/从第 3 小节起/);assert.match(again.tools,/data-action="stand-restart">从头</);assert.equal(actions(again),'review-bar find-notes mic-practice');assert.match(again.actions,/data-bar="2"/);assert.match(again.says,/^<strong>听清的 7 个音都拉准了<\/strong> D5 · 偏低$/);
   const chosen=stand.parts({...view,whole:'整首'});assert.match(chosen.tools,/data-action="choose-all">整首</);
   const done=stand.parts({...view,done:true});assert.equal(actions(done),'mic-practice review-back');assert.equal(main(done),'review-back');
   assert.doesNotMatch(stand.parts({...view,wait:0}).tools,/select/,'the app plays first: there is time anyway');assert.equal(stand.parts({...view,chip:'<b>♪</b>'}).tools,'');

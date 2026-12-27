@@ -121,6 +121,8 @@ const SVPitch=(()=>{
     const cents=Math.round(1200*Math.log2(freq/(a4*Math.pow(2,(n-69)/12))));
     return {name:NOTE_NAMES[((n%12)+12)%12]+(Math.floor(n/12)-1),cents,midi:n};
   }
+  // How loud the eighths of the window are, oldest first. A bow that begins anew leaves a gap shorter than the window itself.
+  function levels(buf){const size=buf.length>>3;return Array.from({length:8},(_,k)=>rms(buf.subarray(k*size,(k+1)*size)));}
   function monitor(stream,cb,settings={}){
     const shared=settings?.context,ownsContext=!shared,Ctx=ownsContext&&(window.AudioContext||window.webkitAudioContext),context=shared||new Ctx();
     if(shared&&context.state!=='running')throw Error('Shared audio context must be running before pitch monitoring');
@@ -136,13 +138,13 @@ const SVPitch=(()=>{
         if(!alive)return;
         analyser.getFloatTimeDomainData(buf);
         const result=estimatePitch(buf,context.sampleRate);
-        cb(result.frequency,{...result,audioTime:context.currentTime,analysisWindowMs:buf.length/context.sampleRate*1000});
+        cb(result.frequency,{...result,levels:levels(buf),audioTime:context.currentTime,analysisWindowMs:buf.length/context.sampleRate*1000});
       },40);
       return {context,source,stop};
     }catch(cause){stop();throw cause;}
   }
   function setGate(v){gate=Math.min(0.05,Math.max(0.001,Number(v)||0.008));return gate;}
   function getGate(){return gate;}
-  return {rms,estimatePitch,detectPitch,freqToNote,monitor,setGate,getGate,MIN_HZ,MAX_HZ};
+  return {rms,levels,estimatePitch,detectPitch,freqToNote,monitor,setGate,getGate,MIN_HZ,MAX_HZ};
 })();
 if(typeof module==='object'&&module.exports)module.exports=SVPitch;
