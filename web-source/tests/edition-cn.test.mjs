@@ -71,7 +71,7 @@ test('legal pages exist and cover what PIPL and the app stores ask for',()=>{
   const privacy=read('editions/cn/legal/privacy.html');
   for(const phrase of ['存储在中华人民共和国境内','不向境外提供','6 个月','15 天冷静期','撤回同意','注销账号','未满 14 周岁','15 个工作日','不读取设备识别码'])assert.ok(privacy.includes(phrase),'隐私政策缺少：'+phrase);
   assert.ok(read('editions/cn/legal/community.html').includes('先审后发'));
-  assert.ok(read('editions/cn/legal/children.html').includes('不能在社区发布内容或评论'));
+  assert.ok(read('editions/cn/legal/children.html').includes('不能在社区发帖、评论、点赞和关注'));
   const permissions=read('editions/cn/legal/permissions.html');
   for(const p of ['RECORD_AUDIO','CAMERA','INTERNET'])assert.ok(permissions.includes(p),p);
   // Every Android permission the shell declares is explained.
@@ -174,12 +174,16 @@ test('community rules: the shared feed reacts to the mainland settings only when
   assert.match(js,/cloud\.settings\.readOnlyReason\|\|T\('postingDisabled'\)/,'under-14s see why they can only read');
   assert.match(js,/\(cloud&&cloud\.settings\.videoUploadsEnabled===false\?'':'<label class="svc-file">'\+E\(T\('uploadVideo'\)\)/,'no video upload while video posts are closed');
   assert.match(js,/k!=='clips'\|\|!\(cloud&&cloud\.settings\.videoUploadsEnabled===false\)/,'no short-video tab while video posts are closed');
-  assert.match(js,/cloud&&cloud\.settings\.blockingEnabled&&viewer\(\)\?button\(T\('block'\),'block-author'/,'block button only where the server offers blocking');
-  assert.match(js,/request\('\/api\/community\/blocks',\{method:'POST'/);
+  assert.match(js,/!on&&!!\(cloud&&cloud\.settings\.readOnlyReason\)/,'under-14s can stop following, but not start');
+  assert.doesNotMatch(js+read('editions/cn/edition.js')+read('server-cn/community-cn.mjs'),/\/api\/community\/blocks|blockingEnabled/,'blocking is the shared one in both editions');
   const copy=/block:\[('[^']*'),('[^']*'),('[^']*'),('[^']*')\]/.exec(js);assert.ok(copy,'block copy in four languages');
   assert.doesNotMatch(read('worker/community.mjs'),/blockingEnabled|videoUploadsEnabled|readOnlyReason/,'the overseas API never sends these, so its feed is unchanged');
   const edition=read('editions/cn/edition.js');
-  assert.ok(edition.includes('data-sve-action="account-unblock"'));assert.ok(edition.includes('href="/admin-cn.html"'));
+  assert.ok(edition.includes('data-sve-action="account-unblock"'));assert.match(edition,/fetch\('\/api\/community\/social\?view=blocks'/);assert.match(edition,/post\('\/api\/community\/social',\{type:'block-set',authorKey:key,blocked:false\}\)/);
+  const legal=name=>read('editions/cn/legal/'+name+'.html');
+  for(const [name,words] of [['community',['你们互相看不到对方的帖子、评论和通知','屏蔽名单']],['collection',['点赞、关注、收藏','社区通知','屏蔽名单']],['privacy',['带有你昵称的通知','不会推送','只看你关注的人']],['children',['收藏的帖子、屏蔽名单和提交的举报']]])for(const word of words)assert.ok(legal(name).includes(word),name+' says: '+word);
+  for(const name of ['community','privacy','children'])assert.match(legal(name),/不能发帖、评论、点赞和关注|不能在社区发帖、评论、点赞和关注/,name+' names what under-14s cannot do');
+assert.ok(edition.includes('href="/admin-cn.html"'));
   const b=build();
   for(const file of ['admin-cn.html','admin-cn.js','admin-cn.css'])assert.ok(b.has(file),file);
   assert.ok(!b.read('admin-cn.html').includes('{{'),'placeholders filled');assert.doesNotMatch(b.read('admin-cn.html'),/<script>|onclick=/,'no inline script (the server CSP forbids it)');

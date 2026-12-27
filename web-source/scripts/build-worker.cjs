@@ -27,12 +27,7 @@ const sandbox={window:{}};vm.runInNewContext(fs.readFileSync(path.join(dist,'see
 const seed=Object.values(sandbox.window).find(value=>value&&Array.isArray(value.songs));
 if(!seed)throw Error('Song catalog source was not found');
 const catalog=seed.songs.map(s=>({id:s.id,title:s.title,titles:s.titles,author:s.author,category:s.category,regions:s.regions,rightsStatus:s.rights?.status||'pending'}));
-let api=fs.readFileSync(path.join(root,'worker/community.mjs'),'utf8');
-if(api.includes("from './social.mjs'")){const socialAPI=fs.readFileSync(path.join(root,'worker/social.mjs'),'utf8').replace(/^export\s+(?=(?:async\s+)?function|const|class)/gm,'');api=socialAPI+'\n'+api.replace(/^import\s+\{[^}]+\}\s+from\s+'\.\/social\.mjs';?\s*$/m,'');}
-if(api.includes("from './lessons.mjs'")){const lessonAPI=fs.readFileSync(path.join(root,'worker/lessons.mjs'),'utf8').replace(/^export\s+(?=(?:async\s+)?function|const|class)/gm,'');api=lessonAPI+'\n'+api.replace(/^import\s+\{[^}]+\}\s+from\s+'\.\/lessons\.mjs';?\s*$/m,'');}
-if(api.includes("from './video-inspection.mjs'")){const inspection=fs.readFileSync(path.join(root,'worker/video-inspection.mjs'),'utf8').replace(/^export\s+(?=(?:async\s+)?function|const|class)/gm,'');api=inspection+'\n'+api.replace(/^import\s+\{[^}]+\}\s+from\s+'\.\/video-inspection\.mjs';?\s*$/m,'');}
-if(api.includes("from './library.mjs'")){const libraryAPI=fs.readFileSync(path.join(root,'worker/library.mjs'),'utf8').replace(/^import[^\n]+\n/m,'').replace(/^export\s+(?=(?:async\s+)?function|const|class)/gm,'');api=libraryAPI+'\n'+api.replace(/^import\s+\{[^}]+\}\s+from\s+'\.\/library\.mjs';?\s*$/m,'');}
-if(/^\s*import\s/m.test(api))throw Error('Community Worker must be standalone');
+const api=require('./join-worker.cjs')(path.join(root,'worker'));
 const lessonSandbox={window:{}};const lessonFile=path.join(dist,'lesson-data.js');if(fs.existsSync(lessonFile))vm.runInNewContext(fs.readFileSync(lessonFile,'utf8'),lessonSandbox,{timeout:1000});
 const lessonSource=lessonSandbox.window.SVLessonData?.lessons||[];
 const lessonMediaPaths=Object.keys(assets).filter(key=>/^\/assets\/lessons\/.+\.(mp4|webm)$/.test(key));

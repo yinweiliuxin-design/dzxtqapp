@@ -56,11 +56,21 @@ function svpMigrate(){
     catch(error){svpDb.exec('ROLLBACK');throw error;}
   }
 }
+// The example posts come in once, dated a little before the first visit; what is already there stays.
+function svpSamples(){
+  const tag='sample-community';if(svpDb.exec(`SELECT tag FROM __local_d1_migrations WHERE tag='${tag}'`).length)return;
+  const later=Date.now()-SVP_SAMPLES.at,date=/^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
+  svpDb.exec('BEGIN IMMEDIATE');
+  try{
+    for(const {name,rows} of SVP_SAMPLES.tables)for(const row of rows){const keys=Object.keys(row);svpDb.run(`INSERT OR IGNORE INTO ${name} (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`,keys.map(k=>date.test(row[k])?new Date(Date.parse(row[k])+later).toISOString():row[k]));}
+    svpDb.run('INSERT INTO __local_d1_migrations (tag,hash,applied_at) VALUES (?,?,?)',[tag,'',new Date().toISOString()]);svpDb.exec('COMMIT');svpDirty=true;
+  }catch(error){svpDb.exec('ROLLBACK');throw error;}
+}
 function svpVersion(){try{return localStorage.getItem(SVP_VERSION_KEY);}catch{return null;}}
 async function svpOpen(){
   const bytes=await svpGet('kv','database');
   svpDb?.close();svpDb=bytes?new svpSQL.Database(bytes):new svpSQL.Database();
-  svpDb.exec('PRAGMA foreign_keys=ON');svpMigrate();svpLoaded=svpVersion();
+  svpDb.exec('PRAGMA foreign_keys=ON');svpMigrate();svpSamples();svpLoaded=svpVersion();
 }
 async function svpPersist(){
   if(!svpDirty)return;
@@ -82,7 +92,7 @@ const svpBucket={
   async delete(key){await svpDel('objects',key);}
 };
 
-const svpEnv={DB:null,BUCKET:svpBucket,ADMIN_USER_IDS:JSON.stringify([SVP_IDENTITY.admin]),CATALOG_SOURCE,LESSON_SOURCE,LESSON_MEDIA_PATHS};
+const svpEnv={DB:null,BUCKET:svpBucket,ADMIN_USER_IDS:JSON.stringify([SVP_IDENTITY.admin]),APP_RELEASE:SVP_RELEASE,PRODUCT_REALM:'international',CATALOG_SOURCE,LESSON_SOURCE,LESSON_MEDIA_PATHS};
 const svpReady=(async()=>{svpSQL=await initSqlJs({});await svpOpen();svpEnv.DB=svpD1();await svpPersist();})();
 svpReady.catch(error=>console.error('Online preview backend failed to start',error));
 

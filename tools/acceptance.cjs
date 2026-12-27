@@ -423,15 +423,18 @@ function launchPreview(){
     ok((v.status===206||v.status===200)&&v.decoded,'公开视频不可播放 '+JSON.stringify(v));return {publicPosts:r,video:v};
   });
 
-  await step('社区：点赞与评论',async()=>{
+  await step('社区：点赞、收藏、评论和引用',async()=>{
     await click('[data-svc-action="tab"][data-tab="feed"]');await wait(1200);
     const like=p.locator('#main [data-svc-action="like"]').first();const before=await like.textContent();await like.click();await wait(1500);
     const after=await p.locator('#main [data-svc-action="like"]').first().textContent();
-    await click('#main [data-svc-action="comment"]');await wait(800);
+    await click('#main [data-svc-action="save"]');await wait(900);const kept=await p.locator('#main [data-svc-action="save"]').first().textContent();ok(kept.trim()==='已收藏','收藏后的按钮：'+kept);
+    await click('#main [data-svc-action="thread"]');await wait(900);await click('#main [data-svc-action="comment"]');await wait(800);
     await p.fill('dialog[open] [data-svc-field="comment"]','长弓很稳，加油！');await click('dialog[open] [data-svc-action="send-comment"]');await wait(2000);
     const mine=await p.evaluate(async()=>(await (await fetch('/api/community/state',{credentials:'same-origin'})).json()).myComments?.length||0);
     await p.keyboard.press('Escape');
-    ok(before!==after&&mine>0,'点赞 '+before+'→'+after+' 评论 '+mine);return {like:before+'→'+after,comments:mine};
+    await click('#main [data-svc-action="quote"]');await wait(600);await p.fill('dialog[open] [data-svc-field="comment"]','换一根弦再试。');await p.locator('dialog[open] [data-svc-field="rights"]').check();await click('dialog[open] [data-svc-action="send-comment"]');await wait(2000);
+    const quoted=await p.evaluate(async()=>((await (await fetch('/api/community/state',{credentials:'same-origin'})).json()).mine||[]).find(x=>x.text==='换一根弦再试。'));ok(quoted?.quotePostId&&quoted.status==='pending','引用没有进入审核 '+JSON.stringify(quoted||null).slice(0,160));
+    ok(before!==after&&mine>0,'点赞 '+before+'→'+after+' 评论 '+mine);return {like:before+'→'+after,comments:mine,quote:quoted.status};
   });
   await step('后台：九个管理页面',async()=>{
     const a=await ctx.newPage();const errors=[];a.on('pageerror',e=>errors.push(e.message));

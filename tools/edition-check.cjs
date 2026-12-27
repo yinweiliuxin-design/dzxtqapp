@@ -3,7 +3,8 @@
    1. served as static files with no server API (basic mode, consent, settings, legal pages);
    2. served by the mainland server (web-source/server-cn) with a test SMS outbox: phone
       sign-in, age declaration, account panel, export, deletion cooling-off, sign-out, admin.
-   Usage: node tools/edition-check.cjs [--dir build/cn] [--shots <dir>] [--static-only]
+   Usage: node tools/edition-check.cjs [--dir build/cn] [--shots <dir>] [--static-only | --server-only]
+   The parts are independent: run both at once to have the result sooner.
    Needs Playwright (NODE_PATH="$(npm root -g)"). Writes <tmp>/edition-check.json. */
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
@@ -24,7 +25,8 @@ const server=http.createServer((req,res)=>{
 });
 const results=[];let failed=0;
 const ok=(c,m)=>{if(!c)throw Error(m);};
-async function step(name,fn){try{const detail=await fn();results.push({name,pass:true,detail});console.log('PASS',name,JSON.stringify(detail??''));}catch(e){failed++;results.push({name,pass:false,error:e.message});console.log('FAIL',name,e.message);}}
+let serverPartRuns=false;
+async function step(name,fn){if(args.includes('--server-only')&&!serverPartRuns)return;try{const detail=await fn();results.push({name,pass:true,detail});console.log('PASS',name,JSON.stringify(detail??''));}catch(e){failed++;results.push({name,pass:false,error:e.message});console.log('FAIL',name,e.message);}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 server.listen(0,'127.0.0.1',async()=>{
@@ -255,7 +257,7 @@ server.listen(0,'127.0.0.1',async()=>{
   });
   await step('页面没有报错',async()=>{ok(!errors.length,errors.join(' | '));return {errors:0};});
 
-  if(!args.includes('--static-only'))await serverPart(browser,newPage,shot,prefs,go,errors);
+  serverPartRuns=true;if(!args.includes('--static-only'))await serverPart(browser,newPage,shot,prefs,go,errors);
   await browser.close();server.close();
   const report={dir,at:new Date().toISOString(),passed:results.length-failed,total:results.length,results};
   const out=fs.mkdtempSync(path.join(os.tmpdir(),'silvio-edition-'));fs.writeFileSync(path.join(out,'edition-check.json'),JSON.stringify(report,null,2));
@@ -418,7 +420,7 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     ok(approved==='published','审核结果：'+approved);
     const r=await enterAs('13800138003','adult');
     await go(r,'community');await r.waitForFunction(()=>document.querySelector('#main').textContent.includes('今天的长弓'),null,{timeout:10000});
-    await r.locator('.svc-post',{hasText:'今天的长弓'}).locator('[data-svc-action="block-author"]').click();
+    await r.locator('.svc-post',{hasText:'今天的长弓'}).locator('[data-svc-action="menu"]').click();await r.locator('.svc-post',{hasText:'今天的长弓'}).locator('[data-svc-action="block-author"]').click();
     await r.waitForSelector('dialog[open] [data-svc-action="confirm-block"]');ok(/不会收到通知/.test(await r.textContent('dialog[open]')),'屏蔽说明不完整');await shot(r,'server-block-confirm');
     await r.click('dialog[open] [data-svc-action="confirm-block"]');await r.waitForFunction(()=>!document.querySelector('dialog[open]')&&!document.querySelector('#main').textContent.includes('今天的长弓'),null,{timeout:10000});
     const done=await notice(r);ok(/已屏蔽/.test(done),'屏蔽后提示：'+done);await shot(r,'server-blocked-feed');
@@ -429,6 +431,18 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     await r.context().close();
     return {approved,blocked:done.trim().slice(0,30)};
   });
+  await step('社区互动：关注、点赞、评论通过审核后，作者收到通知，点开就是那条评论；返回时还在通知里',async()=>{
+    const r=await enterAs('13800138005','adult');await go(r,'community');const card=r.locator('.svc-post',{hasText:'今天的长弓'});await card.waitFor({timeout:10000});
+    await card.locator('[data-svc-action="follow"]').click();await card.locator('[data-svc-action="follow"].svc-on').waitFor({timeout:6000});
+    await card.locator('[data-svc-action="like"]').click();await card.locator('[data-svc-action="like"][aria-pressed="true"]').waitFor({timeout:6000});
+    await card.locator('[data-svc-action="thread"]').click();await card.locator('[data-svc-action="comment"]').click();await r.fill('dialog[open] [data-svc-field="comment"]','长弓听起来很稳。');await r.click('dialog[open] [data-svc-action="send-comment"]');await card.locator('.svc-comment',{hasText:'长弓听起来很稳。'}).waitFor({timeout:8000});
+    await r.click('[data-svc-action="tab"][data-tab="following"]');await r.locator('.svc-post',{hasText:'今天的长弓'}).waitFor({timeout:6000});await shot(r,'server-community-following');
+    const status=await admin.evaluate(async()=>{const s=await (await fetch('/api/admin/state')).json();const c=s.comments.find(x=>x.text==='长弓听起来很稳。');const done=await fetch('/api/admin/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'moderate',targetType:'comment',id:c.id,version:c.version,action:'approve'})});return (await done.json()).result?.status;});ok(status==='published','评论审核结果：'+status);
+    const w=author;await go(w,'community');await w.click('[data-svc-action="refresh"]');await w.locator('.svc-bell .svc-count').waitFor({timeout:8000});const unread=await w.textContent('.svc-bell .svc-count');ok(unread==='3','未读通知数：'+unread);
+    await w.click('[data-svc-action="notices"]');await w.locator('.svc-notice',{hasText:'评论了你的投稿'}).click();await w.locator('.svc-comment.is-marked',{hasText:'长弓听起来很稳。'}).waitFor({timeout:8000});await shot(w,'server-community-notice');
+    await w.goBack();await w.locator('.svc-notice').first().waitFor({timeout:6000});const left=await w.locator('.svc-notice.is-unread').count();ok(left===2,'返回后未读：'+left);await w.click('[data-svc-action="back"]');await w.waitForSelector('.svc-tabs');
+    await r.context().close();return {unread,left};
+  });
   await step('未满 14 周岁：社区只能浏览，显示原因，不能提交',async()=>{
     const c=await enterAs('13800138004','child');
     await go(c,'community');await c.waitForFunction(()=>/未满 14 周岁的用户只能浏览社区/.test(document.querySelector('#main').textContent),null,{timeout:10000});
@@ -436,7 +450,8 @@ async function serverPart(browser,newPage,shot,prefs,go,errors){
     await shot(c,'server-community-child');
     await c.click('[data-svc-action="new"]');await c.waitForSelector('dialog[open] [data-svc-action="submit"]');
     ok(await c.locator('dialog[open] [data-svc-action="submit"]').isDisabled(),'仍可提交');
-    const like=await c.locator('.svc-post [data-svc-action="like"]').first().isDisabled();ok(like,'仍可点赞');
+    const like=await c.locator('.svc-post [data-svc-action="like"]').first().isDisabled();ok(like,'仍可点赞');await c.keyboard.press('Escape');
+    ok(await c.locator('.svc-post [data-svc-action="follow"]').first().isDisabled(),'仍可关注');await c.locator('.svc-post [data-svc-action="save"]').first().click();await c.locator('.svc-post [data-svc-action="save"].svc-on').first().waitFor({timeout:6000});
     const api=await c.evaluate(async()=>{const r=await fetch('/api/community/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'profile-save',name:'小琴手'})});return (await r.json()).error?.code;});
     ok(api==='MINOR_READ_ONLY','服务端没有拦住：'+api);
     await c.context().close();

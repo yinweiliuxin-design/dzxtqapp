@@ -260,7 +260,7 @@ body { background:var(--bg); }
 .svc-post { padding:24px; border-radius:21px; }
 .svc-post h3 { font-size:21px; }
 .svc-avatar { background:var(--am-soft); }
-.svc-tabs .svc-button,.svc-topics .svc-button,.svc-post-actions .svc-button,.svc-comments>summary { min-height:44px; }
+.svc-tabs .svc-button,.svc-topics .svc-button,.svc-post-actions .svc-button { min-height:44px; }
 .svc-tabs { white-space:normal; }
 .svc-post:has(.svc-video) { border-color:var(--line-strong); }
 .svc-video-frame { border-radius:16px; }
